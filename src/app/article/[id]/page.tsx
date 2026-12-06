@@ -73,8 +73,13 @@ export default function ArticlePage({ params }: { params: { id: string } }) {
           />
         </div>
         <div className="col-span-12 lg:col-span-5 xl:col-span-4">
-          <div className="article-sidebar-scroll lg:sticky lg:top-[150px] lg:max-h-[calc(100vh-170px)] lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
-            <ArticleSidebar latest={latest} popular={popular} moreHref={moreHref} />
+          <div className="lg:sticky lg:top-[150px]" data-article-sidebar>
+            <ArticleSidebar
+              latest={latest}
+              popular={popular}
+              moreHref={moreHref}
+              stickyMode
+            />
           </div>
         </div>
       </div>

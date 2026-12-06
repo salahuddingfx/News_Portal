@@ -82,7 +82,7 @@ Top-level: প্রচ্ছদ, কক্সবাজার, আন্তর�
 - `src/lib/locationNews.ts`: normalises Bengali spellings and ranks location-matched stories.
 - `src/components/article/ReadingProgress.tsx`: fixed top reading-progress bar on article pages.
 - `src/components/article/ArticleFooter.tsx`: related stories plus previous/next article navigation.
-- Article right sidebar uses `lg:sticky` with a capped internal scroll area, so the article column moves while the sidebar stays in view.
+- Article right sidebar uses `lg:sticky` with no internal page scroll; it shows a compact six-item list so the whole panel fits in view while the article column scrolls.
 - `src/lib/readingTime.ts`: Bangla reading-time estimate used on article pages.
 - Content images use `next/image` with responsive `sizes`; lead/article images use `priority`. Inline WordPress body images remain plain `<img>` inside the stored HTML.
 
