@@ -234,6 +234,59 @@ body {
   animation-play-state: paused;
 }
 
+@keyframes rss-wave {
+  0%,
+  55%,
+  100% {
+    opacity: 0.5;
+    transform: scale(0.985);
+  }
+  20%,
+  35% {
+    opacity: 1;
+    transform: scale(1.025);
+  }
+}
+
+@keyframes rss-dot {
+  0%,
+  55%,
+  100% {
+    opacity: 0.75;
+    transform: scale(0.95);
+  }
+  22% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+.rss-wave,
+.rss-dot {
+  transform-box: view-box;
+  transform-origin: 9.9px 15.3px;
+}
+
+.rss-wave {
+  animation: rss-wave 2.8s ease-in-out infinite;
+}
+
+.rss-wave-1 {
+  animation-delay: 0.36s;
+}
+
+.rss-wave-2 {
+  animation-delay: 0.18s;
+}
+
+.rss-wave-3 {
+  animation-delay: 0s;
+}
+
+.rss-dot {
+  animation: rss-dot 2.8s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -241,6 +294,13 @@ body {
 
   .animate-dm-marquee {
     animation: none;
+  }
+
+  .rss-wave,
+  .rss-dot {
+    animation: none;
+    opacity: 1;
+    transform: none;
   }
 }
 
