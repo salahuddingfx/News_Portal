@@ -93,15 +93,15 @@ export function Header() {
           </div>
         </header>
 
-        {/* Dark desktop category bar (as on the real site) */}
-        <div className="hidden lg:block bg-[#2F343F] h-[38px]">
-          <nav className="main-container h-full">
-            <ul className="flex items-center h-full gap-0.5">
+        {/* Category bar — same navigation on every screen size */}
+        <div className="block h-10 bg-[#2F343F] lg:h-[38px]">
+          <nav className="main-container h-full overflow-x-auto overflow-y-hidden scrollbar-hide lg:overflow-visible" aria-label="প্রধান মেনু">
+            <ul className="flex h-full w-max items-center gap-0.5">
               {NAV_CATEGORIES.map((cat) => (
                 <li key={cat.slug} className="relative group h-full flex items-center shrink-0">
                   <a
                     href={cat.href}
-                    className="flex items-center gap-1 px-3 xl:px-4 text-[13px] xl:text-[14px] font-medium text-gray-200 hover:text-white hover:bg-[#D12026] h-full transition-colors whitespace-nowrap"
+                    className="flex items-center gap-1 px-2.5 sm:px-3 xl:px-4 text-[13px] xl:text-[14px] font-medium text-gray-200 hover:text-white hover:bg-[#D12026] h-full transition-colors whitespace-nowrap"
                   >
                     {cat.name}
                     {cat.subcategories.length > 0 && <ChevronDown className="w-3 h-3 opacity-70" />}
@@ -125,9 +125,18 @@ export function Header() {
                 </li>
               ))}
 
-              {/* More dropdown */}
+              {/* More dropdown — on touch screens open the full drawer */}
               <li className="relative group h-full flex items-center shrink-0">
-                <button className="flex items-center gap-1 px-3 xl:px-4 text-[13px] xl:text-[14px] font-medium text-gray-200 hover:text-white hover:bg-[#D12026] h-full transition-colors whitespace-nowrap">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (window.matchMedia('(max-width: 1023px)').matches) {
+                      setMobileMenuOpen(true)
+                    }
+                  }}
+                  className="flex items-center gap-1 px-2.5 sm:px-3 xl:px-4 text-[13px] xl:text-[14px] font-medium text-gray-200 hover:text-white hover:bg-[#D12026] h-full transition-colors whitespace-nowrap"
+                  aria-haspopup="true"
+                >
                   আরও
                   <ChevronDown className="w-3 h-3 opacity-70" />
                 </button>
