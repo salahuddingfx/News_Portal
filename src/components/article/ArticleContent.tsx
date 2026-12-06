@@ -39,16 +39,16 @@ export function ArticleContent({ article }: { article: ArticleDetail }) {
             )}
           </span>
 
-          <div className="flex flex-row md:flex-col lg:flex-row items-center md:items-start lg:items-center justify-between gap-2">
+          <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-2">
             <span className="text-[1rem] text-gray-700 dark:text-gray-300">
               প্রকাশিত: {article.published}
             </span>
-            <div className="flex flex-col md:flex-row lg:flex-col items-end md:items-start lg:items-end justify-end gap-2">
+            <div className="flex flex-col md:flex-row lg:flex-col items-start lg:items-end justify-end gap-2">
               <p className="text-[1.125rem] max-md:hidden mr-2 text-right dark:text-white">শেয়ার করুন:</p>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
                 <button
                   onClick={() => setFontSize((s) => Math.max(0.8, +(s - 0.1).toFixed(1)))}
-                  className="w-10 h-10 rounded-full bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 flex items-center justify-center text-sm font-bold hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
+                  className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 flex items-center justify-center text-sm font-bold hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
                   aria-label="ফন্ট ছোট করুন"
                   title="ফন্ট ছোট করুন"
                 >
@@ -56,7 +56,7 @@ export function ArticleContent({ article }: { article: ArticleDetail }) {
                 </button>
                 <button
                   onClick={() => setFontSize((s) => Math.min(2, +(s + 0.1).toFixed(1)))}
-                  className="w-10 h-10 rounded-full bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 flex items-center justify-center text-sm font-bold hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
+                  className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 flex items-center justify-center text-sm font-bold hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
                   aria-label="ফন্ট বড় করুন"
                   title="ফন্ট বড় করুন"
                 >
@@ -67,7 +67,7 @@ export function ArticleContent({ article }: { article: ArticleDetail }) {
                   href={`https://www.facebook.com/sharer/sharer.php?u=${enc}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-10 h-10 rounded-full bg-[#1877F2] text-white flex items-center justify-center hover:opacity-90 transition-opacity"
+                  className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#1877F2] text-white flex items-center justify-center hover:opacity-90 transition-opacity"
                   aria-label="ফেসবুকে শেয়ার করুন"
                 >
                   <Facebook className="w-4 h-4" />
@@ -76,7 +76,7 @@ export function ArticleContent({ article }: { article: ArticleDetail }) {
                   href={`https://twitter.com/intent/tweet?text=${txt}&url=${enc}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-10 h-10 rounded-full bg-black text-white flex items-center justify-center hover:opacity-90 transition-opacity"
+                  className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-black text-white flex items-center justify-center hover:opacity-90 transition-opacity"
                   aria-label="এক্সে শেয়ার করুন"
                 >
                   <Twitter className="w-4 h-4" />
@@ -85,14 +85,14 @@ export function ArticleContent({ article }: { article: ArticleDetail }) {
                   href={`https://wa.me/?text=${txt}%20${enc}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-10 h-10 rounded-full bg-[#25D366] text-white flex items-center justify-center hover:opacity-90 transition-opacity"
+                  className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#25D366] text-white flex items-center justify-center hover:opacity-90 transition-opacity"
                   aria-label="হোয়াটসঅ্যাপে শেয়ার করুন"
                 >
                   <MessageCircle className="w-4 h-4" />
                 </a>
                 <button
                   onClick={copy}
-                  className="w-10 h-10 rounded-full bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 flex items-center justify-center hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
+                  className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 flex items-center justify-center hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
                   aria-label="লিংক কপি করুন"
                   title="লিংক কপি করুন"
                 >
