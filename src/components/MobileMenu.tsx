@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { X, ChevronDown } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
+import { HamburgerIcon } from './HamburgerIcon'
 import { ThemeToggle } from './ThemeToggle'
 import { NAV_CATEGORIES, NAV_MORE } from '@/lib/data'
 import { SITE_NAME } from '@/lib/site'
@@ -50,6 +51,7 @@ export function MobileMenu({ isOpen, onToggle }: { isOpen: boolean; onToggle: ()
 
       {/* Drawer */}
       <aside
+        id="mobile-menu"
         className={`absolute top-0 left-0 h-full w-[85%] max-w-sm bg-white dark:bg-[#121212] shadow-2xl flex flex-col transform transition-transform duration-300 ease-in-out ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
@@ -65,10 +67,13 @@ export function MobileMenu({ isOpen, onToggle }: { isOpen: boolean; onToggle: ()
           </a>
           <button
             onClick={onToggle}
-            className="p-2 rounded-lg text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+            className="group flex h-10 w-10 items-center justify-center rounded-lg text-gray-600 transition-all duration-300 hover:bg-gray-100 hover:text-[#D12026] active:scale-90 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-[#ff7a7e]"
             aria-label="বন্ধ করুন"
           >
-            <X className="w-6 h-6" />
+            <HamburgerIcon
+              open
+              className="transition-transform duration-500 group-hover:rotate-90"
+            />
           </button>
         </div>
 

@@ -1,9 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import { Search, Menu, ChevronDown } from 'lucide-react'
+import { Search, ChevronDown } from 'lucide-react'
 import { SearchModal } from './SearchModal'
 import { MobileMenu } from './MobileMenu'
+import { HamburgerIcon } from './HamburgerIcon'
 import { ThemeToggle } from './ThemeToggle'
 import { HeaderDate } from './HeaderDate'
 import { NotificationBell } from './NotificationBell'
@@ -25,10 +26,19 @@ export function Header() {
               <div className="flex items-center gap-1.5 sm:gap-4 flex-1 min-w-0">
                 <button
                   onClick={() => setMobileMenuOpen(true)}
-                  className="border border-gray-300 dark:border-gray-600 rounded px-[4px] py-[2.5px] text-black dark:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors shrink-0"
+                  className="group relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-gray-300 text-black transition-all duration-300 hover:border-[#D12026]/50 hover:bg-[#D12026]/5 hover:text-[#D12026] active:scale-90 dark:border-gray-600 dark:text-white dark:hover:bg-white/5 dark:hover:text-[#ff7a7e]"
                   aria-label="মেনু খুলুন"
+                  aria-expanded={mobileMenuOpen}
+                  aria-controls="mobile-menu"
                 >
-                  <Menu className="w-6 h-6" />
+                  <span
+                    className="pointer-events-none absolute inset-0 rounded-lg bg-[#D12026]/10 opacity-0 blur-md transition-opacity duration-300 group-hover:opacity-100"
+                    aria-hidden="true"
+                  />
+                  <HamburgerIcon
+                    open={mobileMenuOpen}
+                    className="transition-transform duration-300 group-hover:rotate-6"
+                  />
                 </button>
 
                 <div className="hidden lg:block">

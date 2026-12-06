@@ -30,15 +30,31 @@ export function ThemeToggle() {
   return (
     <button
       onClick={toggleTheme}
-      className="p-1.5 sm:p-2 rounded-lg bg-gray-100 dark:bg-gray-800 text-black dark:text-white transition-colors hover:bg-gray-200 dark:hover:bg-gray-700"
+      className="group relative overflow-hidden rounded-lg bg-gray-100 p-1.5 text-black transition-all duration-300 hover:bg-gray-200 active:scale-90 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700 sm:p-2"
       aria-label="থিম পরিবর্তন করুন"
+      aria-pressed={theme === 'dark'}
       title="থিম পরিবর্তন করুন"
     >
-      {theme === 'light' ? (
-        <Moon className="w-5 h-5" />
-      ) : (
-        <Sun className="w-5 h-5" />
-      )}
+      <span
+        className="pointer-events-none absolute inset-0 rounded-lg bg-gradient-to-br from-[#D12026]/15 via-transparent to-[#2F343F]/10 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+        aria-hidden="true"
+      />
+      <span className="relative block h-5 w-5">
+        <Sun
+          className={`absolute inset-0 h-5 w-5 transition-all duration-500 ease-out motion-reduce:transition-none ${
+            theme === 'dark' ? 'rotate-0 scale-100 opacity-100' : '-rotate-90 scale-0 opacity-0'
+          }`}
+        />
+        <Moon
+          className={`absolute inset-0 h-5 w-5 transition-all duration-500 ease-out motion-reduce:transition-none ${
+            theme === 'light' ? 'rotate-0 scale-100 opacity-100' : 'rotate-90 scale-0 opacity-0'
+          }`}
+        />
+      </span>
+      <span
+        className="pointer-events-none absolute inset-0 rounded-lg ring-1 ring-transparent transition-all duration-300 group-hover:ring-[#D12026]/30"
+        aria-hidden="true"
+      />
     </button>
   )
 }

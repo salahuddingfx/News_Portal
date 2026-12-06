@@ -104,4 +104,6 @@ Top-level: প্রচ্ছদ, কক্সবাজার, আন্তর�
 - Responsive audit at 320/360/390/768 px: no horizontal overflow after fixing the article share controls (they now stack/wrap on mobile).
 - Mobile home top: compacted the `আলোচিত খবর` ticker bar and reduced the placeholder ad height so the scrolling headline stays visible on narrow screens.
 - Mobile home: added a category lead block directly below the ad (large image, headline, excerpt) using the top story; the compact ticker follows it, and desktop layout is unchanged.
+- Header hamburger uses `HamburgerIcon` and morphs into an X; the theme toggle cross-fades/rotates the sun and moon icons.
+- Route-level `loading.tsx` skeletons cover home, article, topic, search, and static pages via `src/components/Skeletons.tsx`.
 - Navbar dropdown contains Focus's own categories; all dropdown links resolve.
