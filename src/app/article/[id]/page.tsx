@@ -4,7 +4,9 @@ import { ARTICLE_DATA, type ArticleDetail } from '@/lib/articleData'
 import { CATEGORY_DATA, BN_TO_SLUG } from '@/lib/categoryData'
 import { ALL_HOME_STORIES } from '@/lib/homeData'
 import { ArticleContent } from '@/components/article/ArticleContent'
+import { ArticleFooter } from '@/components/article/ArticleFooter'
 import { ArticleSidebar } from '@/components/article/ArticleSidebar'
+import { ReadingProgress } from '@/components/article/ReadingProgress'
 import { AdBanner } from '@/components/home/AdBanner'
 import { SITE_NAME, SITE_URL } from '@/lib/site'
 
@@ -48,13 +50,27 @@ export default function ArticlePage({ params }: { params: { id: string } }) {
   const latest = latestFromCategory.length ? latestFromCategory : ALL_HOME_STORIES.slice(0, 8)
   const popular = ALL_HOME_STORIES.filter((story) => story.id !== article.id).slice(0, 8)
   const moreHref = `/topic/${encodeURIComponent(category?.title || article.category)}`
+  const related = latest.filter((story) => story.id !== article.id).slice(0, 3)
+  const storyIndex = ALL_HOME_STORIES.findIndex((story) => story.id === article.id)
+  const previous = storyIndex > 0 ? ALL_HOME_STORIES[storyIndex - 1] : null
+  const next =
+    storyIndex >= 0 && storyIndex < ALL_HOME_STORIES.length - 1
+      ? ALL_HOME_STORIES[storyIndex + 1]
+      : null
 
   return (
     <>
+      <ReadingProgress />
       <AdBanner />
       <div className="main-container-inner grid grid-cols-12 gap-x-2.5 place-content-between py-2.5">
         <div className="col-span-12 lg:col-span-7 xl:col-span-8">
           <ArticleContent article={article} />
+          <ArticleFooter
+            related={related}
+            previous={previous}
+            next={next}
+            moreHref={moreHref}
+          />
         </div>
         <div className="col-span-12 lg:col-span-5 xl:col-span-4">
           <ArticleSidebar latest={latest} popular={popular} moreHref={moreHref} />

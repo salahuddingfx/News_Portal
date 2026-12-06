@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Image from 'next/image'
 import { Facebook, Twitter, MessageCircle, Linkedin } from 'lucide-react'
 import { SITE_CAREER_EMAIL, SITE_NAME } from '@/lib/site'
 
@@ -16,7 +17,13 @@ export default function CareerPage() {
       <div className="relative h-40 sm:h-[370px] md:h-[170px] lg:h-[370px] bg-[#121212] flex items-center justify-center overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(209,32,38,0.38),transparent_65%)]" />
         <div className="relative flex flex-col items-center gap-2 px-4 text-center">
-          <img src="/media/logoDark.png" alt={SITE_NAME} className="h-10 sm:h-16 w-auto" />
+          <Image
+            src="/media/logoDark.png"
+            alt={SITE_NAME}
+            width={183}
+            height={64}
+            className="h-10 sm:h-16 w-auto"
+          />
           <p className="text-white text-sm sm:text-lg font-semibold">ক্যারিয়ার</p>
         </div>
       </div>

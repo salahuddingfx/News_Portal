@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import Image from 'next/image'
 import { Bell, ChevronRight, X } from 'lucide-react'
 import { NOTIFICATIONS } from '@/lib/notificationData'
 
@@ -80,10 +81,12 @@ export function NotificationBell() {
                 onClick={() => setOpen(false)}
                 className="flex gap-3 border-b border-gray-100 px-4 py-3 transition-colors last:border-0 hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-800/60"
               >
-                <img
+                <Image
                   src={story.image}
                   alt=""
-                  loading="lazy"
+                  width={56}
+                  height={56}
+                  sizes="56px"
                   className="h-14 w-14 shrink-0 rounded-md object-cover"
                 />
                 <div className="min-w-0">

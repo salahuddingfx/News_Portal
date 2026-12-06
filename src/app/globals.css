@@ -234,6 +234,16 @@ body {
   animation-play-state: paused;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .animate-dm-marquee {
+    animation: none;
+  }
+}
+
 /* ===== Article / category page typography ===== */
 .main-container-inner {
   width: 100%;

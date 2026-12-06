@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import Link from 'next/link'
 import { FOOTER_DATA } from '@/lib/data'
 import { SocialIcon } from './SocialIcons'
@@ -71,8 +72,20 @@ export function Footer() {
           {/* Editors + social */}
           <div className="mt-1">
             <div className="flex flex-col justify-center items-center gap-y-2">
-              <img src="/media/logoLight.png" alt={SITE_NAME} className="h-14 w-auto dark:hidden" />
-              <img src="/media/logoDark.png" alt={SITE_NAME} className="hidden dark:block h-14 w-auto" />
+              <Image
+                src="/media/logoLight.png"
+                alt={SITE_NAME}
+                width={160}
+                height={56}
+                className="h-14 w-auto dark:hidden"
+              />
+              <Image
+                src="/media/logoDark.png"
+                alt={SITE_NAME}
+                width={160}
+                height={56}
+                className="hidden h-14 w-auto dark:block"
+              />
               <p className="text-sm font-semibold text-center">{SITE_TAGLINE}</p>
               <p className="text-xs text-center text-gray-500 dark:text-gray-400">{SITE_NAME_BN}</p>
               {FOOTER_DATA.editors.map((editor) => (

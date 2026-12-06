@@ -66,7 +66,8 @@ Top-level: প্রচ্ছদ, কক্সবাজার, আন্তর�
 - কক্সবাজার dropdown: 9 upazilas — কক্সবাজার সদর, উখিয়া, টেকনাফ, চকরিয়া, রামু, মহেশখালী, কুতুবদিয়া, পেকুয়া, ঈদগাঁও.
 - রাজনীতি dropdown: জাতীয়, হাইকোর্ট.
 - More: জলবায়ু, মেধাবৃত্তি, সব খবর, ফোকাস কক্সবাজার, আমাদের টিম, ক্যারিয়ার, যোগাযোগ, কনভার্টার.
-- The desktop bar left-aligns the items and shows a “সর্বশেষ” latest-headline ticker on `xl+`.
+- The category bar is visible at every breakpoint. On mobile it scrolls horizontally; tap the chevron on a category to open the drawer with that category expanded. The latest-headline ticker is shown on `xl+`.
+- Active category is highlighted from `usePathname()`; desktop dropdowns also support click/tap and close on outside click/Escape.
 - Known pending decision: “জাতীয়” appears both top-level and under রাজনীতি. Do not change it without asking; it may be intentional.
 
 ## Header features
@@ -79,6 +80,10 @@ Top-level: প্রচ্ছদ, কক্সবাজার, আন্তর�
 - `src/components/home/LocationNewsFinder.tsx`: home/reusable division → district → upazila selector; `/location` filters local stories by location metadata.
 - `src/lib/locationData.ts`: Bangladesh divisions/districts and Cox's Bazar's 9 upazilas.
 - `src/lib/locationNews.ts`: normalises Bengali spellings and ranks location-matched stories.
+- `src/components/article/ReadingProgress.tsx`: fixed top reading-progress bar on article pages.
+- `src/components/article/ArticleFooter.tsx`: related stories plus previous/next article navigation.
+- `src/lib/readingTime.ts`: Bangla reading-time estimate used on article pages.
+- Content images use `next/image` with responsive `sizes`; lead/article images use `priority`. Inline WordPress body images remain plain `<img>` inside the stored HTML.
 
 ## Editing rules
 
@@ -112,3 +117,6 @@ Top-level: প্রচ্ছদ, কক্সবাজার, আন্তর�
 - Route-level `loading.tsx` skeletons cover home, article, topic, search, and static pages via `src/components/Skeletons.tsx`.
 - Navbar dropdown contains Focus's own categories; all dropdown links resolve.
 - Home includes “আমার এলাকার খবর” with বিভাগ/জেলা/উপজেলা filters; `/location` returns ranked local results. Cox's Bazar has all 9 upazilas; other districts currently have no upazila sub-list.
+- Modernization pass: all component images converted to `next/image`; article pages now show reading progress, reading time, author box, related stories, and previous/next navigation.
+- Category bar is now visible on mobile as a horizontal swipeable row with an edge fade; active nav item is highlighted and mobile submenu chevrons open the drawer.
+- Accessibility: added a skip-to-content link and reduced-motion handling for smooth scrolling and the ticker animation.

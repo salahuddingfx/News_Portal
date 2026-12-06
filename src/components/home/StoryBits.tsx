@@ -1,3 +1,5 @@
+import Image from 'next/image'
+
 export interface StoryLike {
   id: string
   title: string
@@ -19,12 +21,13 @@ export function toBn(n: number) {
 export function SmallStory({ story }: { story: StoryLike }) {
   return (
     <a href={`/article/${story.id}`} className="group grid grid-cols-9 gap-2">
-      <div className="relative col-span-4 rounded aspect-video overflow-hidden bg-cover bg-no-repeat bg-gray-100 dark:bg-gray-800">
-        <img
+      <div className="relative col-span-4 rounded aspect-video overflow-hidden bg-gray-100 dark:bg-gray-800">
+        <Image
           src={story.image}
           alt={story.title}
-          loading="lazy"
-          className="w-full h-full object-cover"
+          fill
+          sizes="(min-width: 1024px) 150px, (min-width: 640px) 18vw, 38vw"
+          className="object-cover"
         />
       </div>
       <div className="col-span-5 w-full pl-1">
@@ -53,12 +56,13 @@ export function TextStory({ story }: { story: StoryLike }) {
 export function ImageCard({ story, showSubtitle = false }: { story: StoryLike; showSubtitle?: boolean }) {
   return (
     <a href={`/article/${story.id}`} className="group block">
-      <div className="relative w-full rounded aspect-video overflow-hidden bg-cover bg-no-repeat bg-gray-100 dark:bg-gray-800">
-        <img
+      <div className="relative w-full rounded aspect-video overflow-hidden bg-gray-100 dark:bg-gray-800">
+        <Image
           src={story.image}
           alt={story.title}
-          loading="lazy"
-          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+          fill
+          sizes="(min-width: 1024px) 320px, (min-width: 768px) 45vw, 100vw"
+          className="object-cover transition-transform duration-300 group-hover:scale-105"
         />
       </div>
       <h3 className="main-title-post dark:text-white pt-2 group-hover:text-blue-800 dark:group-hover:text-blue-300 transition-colors line-clamp-3">

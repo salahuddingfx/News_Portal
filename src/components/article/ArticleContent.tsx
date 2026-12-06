@@ -1,13 +1,16 @@
 'use client'
 
-import { useState, type CSSProperties } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
+import Image from 'next/image'
 import { Facebook, Twitter, Link2, MessageCircle, Check } from 'lucide-react'
 import type { ArticleDetail } from '@/lib/articleData'
 import { SITE_FACEBOOK, SITE_URL } from '@/lib/site'
+import { estimateReadingMinutes, toBnNumber } from '@/lib/readingTime'
 
 export function ArticleContent({ article }: { article: ArticleDetail }) {
   const [fontSize, setFontSize] = useState(1.2)
   const [copied, setCopied] = useState(false)
+  const readingMinutes = useMemo(() => estimateReadingMinutes(article.body), [article.body])
 
   const url = `${SITE_URL}/article/${article.id}`
   const enc = encodeURIComponent(url)
@@ -40,9 +43,13 @@ export function ArticleContent({ article }: { article: ArticleDetail }) {
           </span>
 
           <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-2">
-            <span className="text-[1rem] text-gray-700 dark:text-gray-300">
-              প্রকাশিত: {article.published}
-            </span>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[1rem] text-gray-700 dark:text-gray-300">
+              <span>প্রকাশিত: {article.published}</span>
+              <span className="hidden h-1 w-1 rounded-full bg-gray-400 sm:block" aria-hidden="true" />
+              <span className="inline-flex items-center gap-1.5">
+                পড়ার সময়: {toBnNumber(readingMinutes)} মিনিট
+              </span>
+            </div>
             <div className="flex flex-col md:flex-row lg:flex-col items-start lg:items-end justify-end gap-2">
               <p className="text-[1.125rem] max-md:hidden mr-2 text-right dark:text-white">শেয়ার করুন:</p>
               <div className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
@@ -104,11 +111,14 @@ export function ArticleContent({ article }: { article: ArticleDetail }) {
 
           <div className="py-2 max-md:pt-0">
             <figure>
-              <div className="w-full aspect-video">
-                <img
+              <div className="relative w-full aspect-video overflow-hidden rounded bg-gray-100 dark:bg-gray-800">
+                <Image
                   src={article.image}
                   alt={article.alt}
-                  className="w-full h-full object-cover rounded"
+                  fill
+                  priority
+                  sizes="(min-width: 1024px) 800px, 100vw"
+                  className="object-cover"
                 />
               </div>
               {article.caption && (
@@ -163,6 +173,33 @@ export function ArticleContent({ article }: { article: ArticleDetail }) {
                 ))}
               </div>
             )}
+
+            <div className="mt-8 flex items-start gap-3 rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-900/40">
+              <div
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#D12026] text-xl font-bold text-white"
+                aria-hidden="true"
+              >
+                {article.author.trim().charAt(0) || 'ফ'}
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                  লেখক
+                </p>
+                {article.authorUrl ? (
+                  <a
+                    href={article.authorUrl}
+                    className="font-bold text-[#D12026] hover:underline dark:text-[#ff7a7e]"
+                  >
+                    {article.author}
+                  </a>
+                ) : (
+                  <p className="font-bold text-[#121212] dark:text-white">{article.author}</p>
+                )}
+                <p className="mt-1 text-sm leading-relaxed text-gray-600 dark:text-gray-300">
+                  কক্সবাজার ও দেশ-বিদেশের নির্ভরযোগ্য সংবাদ পরিবেশনে নিয়োজিত।
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       </div>

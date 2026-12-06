@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Image from 'next/image'
 import { CATEGORY_DATA, BN_TO_SLUG } from '@/lib/categoryData'
 import { TOPIC_DATA } from '@/lib/data'
 import { ALL_HOME_STORIES } from '@/lib/homeData'
@@ -87,11 +88,14 @@ export default function TopicPage({ params }: TopicPageProps) {
                 <div className="col-span-12 lg:col-span-6 group">
                   <a href={`/article/${lead.id}`} title={lead.title}>
                     <div className="relative overflow-hidden bg-cover bg-no-repeat">
-                      <div className="relative aspect-video overflow-hidden rounded">
-                        <img
+                      <div className="relative aspect-video overflow-hidden rounded bg-gray-100 dark:bg-gray-800">
+                        <Image
                           src={lead.image}
                           alt={lead.title}
-                          className="w-full h-full object-cover object-center transition duration-100 ease-out group-hover:scale-105"
+                          fill
+                          priority
+                          sizes="(min-width: 1024px) 420px, (min-width: 768px) 50vw, 100vw"
+                          className="object-cover object-center transition duration-100 ease-out group-hover:scale-105"
                         />
                       </div>
                     </div>

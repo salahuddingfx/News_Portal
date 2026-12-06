@@ -1,3 +1,4 @@
+import Image from 'next/image'
 import { LEAD_STORIES } from '@/lib/homeData'
 import { SmallStory } from './StoryBits'
 
@@ -22,10 +23,13 @@ export function TopNews() {
           <div className="lg:col-span-6">
             <div className="hidden lg:block group relative aspect-video w-full overflow-hidden rounded-md bg-gray-100 dark:bg-gray-800">
               <a href={`/article/${main.id}`}>
-                <img
+                <Image
                   src={main.image}
                   alt={main.title}
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  fill
+                  priority
+                  sizes="(min-width: 1024px) 640px, 100vw"
+                  className="object-cover transition-transform duration-500 group-hover:scale-105"
                 />
                 <div className="absolute bottom-0 w-full custom-gradient-lead-story p-3 sm:p-4">
                   <h2 className="text-xl sm:text-2xl lg:text-[1.7rem] font-bold text-white leading-snug line-clamp-3">

@@ -1,3 +1,4 @@
+import Image from 'next/image'
 import { LEAD_STORIES } from '@/lib/homeData'
 
 export function MobileLead() {
@@ -20,10 +21,13 @@ export function MobileLead() {
       <div className="group mb-5">
         <a href={`/article/${main.id}`} title={main.title}>
           <div className="relative aspect-video w-full overflow-hidden rounded bg-gray-100 dark:bg-gray-800">
-            <img
+            <Image
               src={main.image}
               alt={main.title}
-              className="w-full h-full object-cover object-center transition duration-100 ease-out group-hover:scale-105"
+              fill
+              priority
+              sizes="100vw"
+              className="object-cover object-center transition duration-100 ease-out group-hover:scale-105"
             />
           </div>
           <h2 className="category-title-catSec pt-2.5 pl-1 text-[#2F343F] dark:text-white group-hover:text-blue-800 group-hover:dark:text-blue-300 line-clamp-3">

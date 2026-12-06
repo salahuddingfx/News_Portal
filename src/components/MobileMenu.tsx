@@ -1,19 +1,29 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Image from 'next/image'
 import { ChevronDown } from 'lucide-react'
 import { HamburgerIcon } from './HamburgerIcon'
 import { ThemeToggle } from './ThemeToggle'
 import { NAV_CATEGORIES, NAV_MORE } from '@/lib/data'
 import { SITE_NAME } from '@/lib/site'
 
-export function MobileMenu({ isOpen, onToggle }: { isOpen: boolean; onToggle: () => void }) {
+export function MobileMenu({
+  isOpen,
+  initialCategory = null,
+  onToggle,
+}: {
+  isOpen: boolean
+  initialCategory?: string | null
+  onToggle: () => void
+}) {
   const [openCat, setOpenCat] = useState<string | null>(null)
 
   // Lock body scroll while the drawer is open
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden'
+      setOpenCat(initialCategory)
     } else {
       document.body.style.overflow = ''
       setOpenCat(null)
@@ -21,7 +31,7 @@ export function MobileMenu({ isOpen, onToggle }: { isOpen: boolean; onToggle: ()
     return () => {
       document.body.style.overflow = ''
     }
-  }, [isOpen])
+  }, [isOpen, initialCategory])
 
   // Close on Escape
   useEffect(() => {
@@ -62,8 +72,20 @@ export function MobileMenu({ isOpen, onToggle }: { isOpen: boolean; onToggle: ()
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-4 border-b border-gray-200 dark:border-gray-800 shrink-0">
           <a href="/" className="flex items-center gap-2">
-            <img src="/media/logoLight.png" alt={SITE_NAME} className="h-8 w-auto dark:hidden" />
-            <img src="/media/logoDark.png" alt={SITE_NAME} className="hidden dark:block h-8 w-auto" />
+            <Image
+              src="/media/logoLight.png"
+              alt={SITE_NAME}
+              width={160}
+              height={56}
+              className="h-8 w-auto dark:hidden"
+            />
+            <Image
+              src="/media/logoDark.png"
+              alt={SITE_NAME}
+              width={160}
+              height={56}
+              className="hidden h-8 w-auto dark:block"
+            />
           </a>
           <button
             onClick={onToggle}

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Image from 'next/image'
 import { TEAM_GROUPS, type TeamMember } from '@/lib/teamData'
 import { SITE_EDITOR, SITE_NAME } from '@/lib/site'
 
@@ -11,10 +12,12 @@ function TeamCard({ member }: { member: TeamMember }) {
   const inner = (
     <div className="flex flex-col items-center group-hover:text-blue-700 group-hover:-translate-y-1 group-hover:scale-[1.015] transition-all duration-200">
       {member.image ? (
-        <img
+        <Image
           src={member.image}
           alt={member.name}
-          loading="lazy"
+          width={160}
+          height={160}
+          sizes="(min-width: 768px) 160px, (min-width: 640px) 140px, 120px"
           className="aspect-square object-cover rounded-md w-[120px] h-[120px] sm:w-[140px] sm:h-[140px] md:w-[160px] md:h-[160px]"
         />
       ) : (
