@@ -48,7 +48,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="bn" className="scroll-smooth" suppressHydrationWarning>
-      <body className={`${inter.variable} font-sans antialiased bg-white dark:bg-[#121212] text-black dark:text-white transition-colors duration-300`}>
+      <body
+        className={`${inter.variable} font-sans antialiased bg-white dark:bg-[#121212] text-black dark:text-white transition-colors duration-300`}
+        suppressHydrationWarning
+      >
         <Header />
         <main>{children}</main>
         <Footer />
