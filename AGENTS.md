@@ -54,6 +54,7 @@ This is a rebrand of a Dhaka Mail clone. Preserve the cloned layout and responsi
 - `/article/[id]`
 - `/topic/[slug]`
 - `/search`
+- `/location` — আমার এলাকার খবর (বিভাগ → জেলা → উপজেলা ফিল্টার)
 - `/about`, `/contact`, `/team`, `/career`
 - `/converter`
 - `/static-page/privacy`, `/static-page/terms`
@@ -75,6 +76,9 @@ Top-level: প্রচ্ছদ, কক্সবাজার, আন্তর�
 - `src/components/NotificationBell.tsx`: bell with a red count badge; opens the latest 5 headlines from `notificationData.ts`. This is an in-site panel, not browser push.
 - `src/components/ScrollToTop.tsx`: floating bottom-right button with a circular scroll-progress ring; appears after 320px and smooth-scrolls to the top.
 - `src/components/SearchModal.tsx`, `ThemeToggle.tsx`, `Footer.tsx`, `ShareButtons.tsx`, `SocialIcons.tsx`, `FontControls.tsx`.
+- `src/components/home/LocationNewsFinder.tsx`: home/reusable division → district → upazila selector; `/location` filters local stories by location metadata.
+- `src/lib/locationData.ts`: Bangladesh divisions/districts and Cox's Bazar's 9 upazilas.
+- `src/lib/locationNews.ts`: normalises Bengali spellings and ranks location-matched stories.
 
 ## Editing rules
 
@@ -107,3 +111,4 @@ Top-level: প্রচ্ছদ, কক্সবাজার, আন্তর�
 - Header hamburger uses `HamburgerIcon` and morphs into an X; the theme toggle cross-fades/rotates the sun and moon icons.
 - Route-level `loading.tsx` skeletons cover home, article, topic, search, and static pages via `src/components/Skeletons.tsx`.
 - Navbar dropdown contains Focus's own categories; all dropdown links resolve.
+- Home includes “আমার এলাকার খবর” with বিভাগ/জেলা/উপজেলা filters; `/location` returns ranked local results. Cox's Bazar has all 9 upazilas; other districts currently have no upazila sub-list.

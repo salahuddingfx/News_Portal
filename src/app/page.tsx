@@ -3,6 +3,7 @@ import { AdBanner } from '@/components/home/AdBanner'
 import { FeaturedBar } from '@/components/home/FeaturedBar'
 import { MobileLead } from '@/components/home/MobileLead'
 import { TopNews } from '@/components/home/TopNews'
+import { LocationNewsFinder } from '@/components/home/LocationNewsFinder'
 import { NationalSection } from '@/components/home/NationalSection'
 import { PoliticsSection } from '@/components/home/PoliticsSection'
 import { CountrySection } from '@/components/home/CountrySection'
@@ -18,6 +19,7 @@ export default function HomePage() {
       <MobileLead />
       <FeaturedBar />
       <TopNews />
+      <LocationNewsFinder />
       <NationalSection />
       <PoliticsSection />
       <CountrySection />
