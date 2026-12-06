@@ -5,6 +5,11 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    background-color: #fff;
+  }
+
+  html.dark {
+    background-color: #121212;
   }
 
   body {

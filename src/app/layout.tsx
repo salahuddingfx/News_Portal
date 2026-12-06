@@ -52,6 +52,12 @@ export default function RootLayout({
         className={`${inter.variable} font-sans antialiased bg-white dark:bg-[#121212] text-black dark:text-white transition-colors duration-300`}
         suppressHydrationWarning
       >
+        <script
+          id="theme-init"
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem('theme');if(t!=='dark'&&t!=='light'){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}var r=document.documentElement;r.classList.remove('light','dark');r.classList.add(t);r.style.colorScheme=t}catch(e){}})();`,
+          }}
+        />
         <Header />
         <main>{children}</main>
         <Footer />
