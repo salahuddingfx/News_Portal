@@ -1,0 +1,104 @@
+# AGENTS.md — The Focus Cox's Bazar
+
+## Project
+
+- **Brand:** The Focus Cox's Bazar / কক্সবাজার ফোকাস
+- **Tagline:** The Home of Meaningful News
+- **Editor & Publisher:** এইচএম ফরিদুল আলম শাহীন
+- **Domain:** https://focuscoxsbazar.com
+- **Facebook:** https://www.facebook.com/profile.php?id=61592006015417
+- **Repo:** https://github.com/salahuddingfx/News_Portal (public)
+- **Deployment:** Vercel (Next.js auto-detected; no environment variables required)
+- **Local path:** `/home/darkness/dhakamail-clone`
+
+This is a rebrand of a Dhaka Mail clone. Preserve the cloned layout and responsive behavior, but replace all Dhaka Mail content and branding with The Focus Cox's Bazar. The home page was approved by the user before the later header changes.
+
+## Stack & commands
+
+- Next.js 14.2 (App Router), React 18, TypeScript, Tailwind CSS 3.3, lucide-react
+- Install: `npm install`
+- Dev: `npm run dev` → http://localhost:3000
+- Build: `npm run build`
+- Production: `npm run start`
+- Lint: `npm run lint`
+- Do not run `next build` while `next dev` is running; they share `.next`.
+
+## Design tokens
+
+- Primary red: `#D12026`
+- Desktop nav / dark bar: `#2F343F`
+- Footer background: `#F9F9F9`
+- Body font: SolaimanLipi, 18px / 26px
+- Logos are mode-based and transparent:
+  - `public/media/logoLight.png` — light mode
+  - `public/media/logoDark.png` — dark mode
+- Favicon/OG assets are in `src/app` and `public/media/focus-og.png`.
+- Keep the existing header/nav/footer structure, spacing, and responsive behavior. Avoid redesigning unless requested.
+
+## Content & data
+
+- No CMS or backend. All content is local/static.
+- `src/lib/site.ts`: brand constants, editor, emails, socials.
+- `src/lib/articleData.ts`: 43 articles; article IDs are used in `/article/<id>`.
+- `src/lib/categoryData.ts`: 17 categories and `BN_TO_SLUG`.
+- `src/lib/homeData.ts`: home story collections.
+- `src/lib/data.ts`: `NAV_CATEGORIES`, `NAV_MORE`, `TOPIC_DATA`, footer data.
+- `src/lib/notificationData.ts`: latest 5 headlines for the header notification panel.
+- `src/lib/teamData.ts`: minimal team page data.
+- Images: `public/media/focus` (40 local images). Use local images; do not hotlink the live site.
+- Source was the Focus Cox's Bazar WordPress REST API. The live domain has a TLS mismatch, so use local copies; use `http://` only for reference.
+
+## Routes
+
+- `/` home
+- `/article/[id]`
+- `/topic/[slug]`
+- `/search`
+- `/about`, `/contact`, `/team`, `/career`
+- `/converter`
+- `/static-page/privacy`, `/static-page/terms`
+
+## Navbar (current)
+
+Top-level: প্রচ্ছদ, কক্সবাজার, আন্তর্জাতিক, পার্বত্য চট্টগ্রাম, রাজনীতি, জাতীয়, আরও.
+
+- কক্সবাজার dropdown: 9 upazilas — কক্সবাজার সদর, উখিয়া, টেকনাফ, চকরিয়া, রামু, মহেশখালী, কুতুবদিয়া, পেকুয়া, ঈদগাঁও.
+- রাজনীতি dropdown: জাতীয়, হাইকোর্ট.
+- More: জলবায়ু, মেধাবৃত্তি, সব খবর, ফোকাস কক্সবাজার, আমাদের টিম, ক্যারিয়ার, যোগাযোগ, কনভার্টার.
+- The desktop bar left-aligns the items and shows a “সর্বশেষ” latest-headline ticker on `xl+`.
+- Known pending decision: “জাতীয়” appears both top-level and under রাজনীতি. Do not change it without asking; it may be intentional.
+
+## Header features
+
+- `src/components/Header.tsx`: sticky header, search, date, theme toggle, converter link, `NotificationBell`, desktop nav/dropdowns, latest ticker.
+- `src/components/MobileMenu.tsx`: mobile drawer with nested categories.
+- `src/components/NotificationBell.tsx`: bell with a red count badge; opens the latest 5 headlines from `notificationData.ts`. This is an in-site panel, not browser push.
+- `src/components/ScrollToTop.tsx`: floating bottom-right button with a circular scroll-progress ring; appears after 320px and smooth-scrolls to the top.
+- `src/components/SearchModal.tsx`, `ThemeToggle.tsx`, `Footer.tsx`, `ShareButtons.tsx`, `SocialIcons.tsx`, `FontControls.tsx`.
+
+## Editing rules
+
+- Keep visible copy in Bengali where the site is Bengali; the brand name may remain English.
+- Do not introduce Dhaka Mail articles, staff, logos, links, or references.
+- Do not replace real Focus content with lorem ipsum.
+- Use local images and existing design tokens.
+- Keep article IDs stable; URLs and share links use `/article/<id>`.
+- If adding categories, add `TOPIC_DATA` and ensure `/topic/<encoded Bengali>` resolves.
+- Verify desktop and mobile after layout changes.
+- Run `npm run build` before pushing/deploying.
+- Never commit `node_modules`, `.next`, `.env*`, logs, or local screenshots.
+- Privacy/terms are generic placeholders; flag them for legal review before launch.
+- Contact emails are placeholders (`info@focuscoxsbazar.com`, `hr@focuscoxsbazar.com`); no phone. The team page is minimal because there is no public roster/photos. Ad slots are placeholders. Replace them when real data is available.
+
+## Deployment
+
+1. Push to `https://github.com/salahuddingfx/News_Portal` (`main`).
+2. Import the repo in Vercel; framework preset Next.js; build `npm run build`; install `npm install`.
+3. No environment variables are required.
+4. Add `focuscoxsbazar.com` as the custom domain in Vercel when ready.
+
+## Last verified
+
+- 2026-12-06: `npx next build` passed (57 pages).
+- Desktop/mobile screenshots verified: tightened header, left-aligned nav + ticker, notification bell/panel, and scroll-progress button.
+- Navbar dropdown contains Focus's own categories; all dropdown links resolve.

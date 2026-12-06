@@ -1,0 +1,137 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { X, ChevronDown } from 'lucide-react'
+import { ThemeToggle } from './ThemeToggle'
+import { NAV_CATEGORIES, NAV_MORE } from '@/lib/data'
+import { SITE_NAME } from '@/lib/site'
+
+export function MobileMenu({ isOpen, onToggle }: { isOpen: boolean; onToggle: () => void }) {
+  const [openCat, setOpenCat] = useState<string | null>(null)
+
+  // Lock body scroll while the drawer is open
+  useEffect(() => {
+    if (isOpen) {
+      document.body.style.overflow = 'hidden'
+    } else {
+      document.body.style.overflow = ''
+      setOpenCat(null)
+    }
+    return () => {
+      document.body.style.overflow = ''
+    }
+  }, [isOpen])
+
+  // Close on Escape
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onToggle()
+    }
+    if (isOpen) window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [isOpen, onToggle])
+
+  const linkClass =
+    'block px-4 py-3 rounded-lg text-base font-medium text-black dark:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors'
+
+  return (
+    <div
+      className={`fixed inset-0 z-[100] ${isOpen ? '' : 'pointer-events-none'}`}
+      aria-hidden={!isOpen}
+    >
+      {/* Backdrop */}
+      <div
+        className={`absolute inset-0 bg-black/50 transition-opacity duration-300 ${
+          isOpen ? 'opacity-100' : 'opacity-0'
+        }`}
+        onClick={onToggle}
+        aria-hidden="true"
+      />
+
+      {/* Drawer */}
+      <aside
+        className={`absolute top-0 left-0 h-full w-[85%] max-w-sm bg-white dark:bg-[#121212] shadow-2xl flex flex-col transform transition-transform duration-300 ease-in-out ${
+          isOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+        role="dialog"
+        aria-modal="true"
+        aria-label="মোবাইল মেনু"
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between px-4 py-4 border-b border-gray-200 dark:border-gray-800 shrink-0">
+          <a href="/" className="flex items-center gap-2">
+            <img src="/media/logoLight.png" alt={SITE_NAME} className="h-8 w-auto dark:hidden" />
+            <img src="/media/logoDark.png" alt={SITE_NAME} className="hidden dark:block h-8 w-auto" />
+          </a>
+          <button
+            onClick={onToggle}
+            className="p-2 rounded-lg text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+            aria-label="বন্ধ করুন"
+          >
+            <X className="w-6 h-6" />
+          </button>
+        </div>
+
+        {/* Scrollable body */}
+        <div className="flex-1 overflow-y-auto px-3 py-4">
+          <nav className="space-y-1">
+            {NAV_CATEGORIES.map((cat) => {
+              const expanded = openCat === cat.slug
+              return (
+                <div key={cat.slug}>
+                  <div className="flex items-center">
+                    <a href={cat.href} className={`${linkClass} flex-1`}>
+                      {cat.name}
+                    </a>
+                    <button
+                      onClick={() => setOpenCat(expanded ? null : cat.slug)}
+                      className={`p-2.5 rounded-lg text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors ${
+                        cat.subcategories.length === 0 ? 'invisible' : ''
+                      }`}
+                      aria-label={`${cat.name} সাবমেনু`}
+                      aria-expanded={expanded}
+                    >
+                      <ChevronDown
+                        className={`w-4 h-4 transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`}
+                      />
+                    </button>
+                  </div>
+                  {expanded && (
+                    <div className="pl-4 pb-1 space-y-1">
+                      {cat.subcategories.map((sub) => (
+                        <a
+                          key={sub}
+                          href={`/topic/${encodeURIComponent(sub)}`}
+                          className="block px-4 py-2 rounded-lg text-sm text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-[#D12026] transition-colors"
+                        >
+                          {sub}
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+          </nav>
+
+          <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-800 space-y-1">
+            <p className="px-4 py-1 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+              আরও
+            </p>
+            {NAV_MORE.map((item) => (
+              <a key={item.name} href={item.href} className={linkClass}>
+                {item.name}
+              </a>
+            ))}
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="px-4 py-4 border-t border-gray-200 dark:border-gray-800 flex items-center justify-between shrink-0">
+          <span className="text-sm text-gray-600 dark:text-gray-400">থিম পরিবর্তন</span>
+          <ThemeToggle />
+        </div>
+      </aside>
+    </div>
+  )
+}
