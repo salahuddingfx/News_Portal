@@ -3,7 +3,7 @@ import { TICKER_STORIES } from '@/lib/homeData'
 function RssIcon() {
   return (
     <svg
-      className="h-[43px] w-[43px] shrink-0"
+      className="h-7 w-7 shrink-0 sm:h-[43px] sm:w-[43px]"
       fill="#D12026"
       viewBox="0 0 20 20"
       xmlns="http://www.w3.org/2000/svg"
@@ -21,25 +21,25 @@ export function FeaturedBar() {
 
   return (
     <div className="main-container overflow-hidden">
-      <div className="flex items-center gap-x-3 py-1.5">
+      <div className="flex items-center gap-x-2 py-1.5 sm:gap-x-3">
         <RssIcon />
 
-        <div className="curveD flex text-white text-[.9rem] leading-7 font-medium shrink-0">
+        <div className="curveD flex text-white text-[.72rem] leading-5 font-medium shrink-0 sm:text-[.9rem] sm:leading-7">
           <div className="curveDesign">
-            <span className="block pl-1">আলোচিত</span>
+            <span className="block pl-0.5 sm:pl-1">আলোচিত</span>
           </div>
           <div className="curveDesign2">
-            <span className="block pl-4 pr-3">খবর</span>
+            <span className="block pl-2 pr-2 sm:pl-4 sm:pr-3">খবর</span>
           </div>
         </div>
 
-        <div className="ml-3 flex-1 min-w-0 overflow-hidden border-l-2 border-[#E9E9E9] pl-3">
+        <div className="ml-2 flex-1 min-w-0 overflow-hidden border-l-2 border-[#E9E9E9] pl-2 sm:ml-3 sm:pl-3">
           <div className="flex w-max gap-8 animate-dm-marquee">
             {items.map((story, i) => (
               <a
                 key={`${story.id}-${i}`}
                 href={`/article/${story.id}`}
-                className="text-[15px] text-[#2F343F] dark:text-gray-200 hover:text-[#D12026] whitespace-nowrap"
+                className="text-[13px] text-[#2F343F] dark:text-gray-200 hover:text-[#D12026] whitespace-nowrap sm:text-[15px]"
               >
                 {story.title}
               </a>

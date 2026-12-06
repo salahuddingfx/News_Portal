@@ -102,4 +102,5 @@ Top-level: প্রচ্ছদ, কক্সবাজার, আন্তর�
 - 2026-12-06: `npx next build` passed (57 pages).
 - Desktop/mobile screenshots verified: tightened header, left-aligned nav + ticker, notification bell/panel, and scroll-progress button.
 - Responsive audit at 320/360/390/768 px: no horizontal overflow after fixing the article share controls (they now stack/wrap on mobile).
+- Mobile home top: compacted the `আলোচিত খবর` ticker bar and reduced the placeholder ad height so the scrolling headline stays visible on narrow screens.
 - Navbar dropdown contains Focus's own categories; all dropdown links resolve.
