@@ -103,4 +103,5 @@ Top-level: প্রচ্ছদ, কক্সবাজার, আন্তর�
 - Desktop/mobile screenshots verified: tightened header, left-aligned nav + ticker, notification bell/panel, and scroll-progress button.
 - Responsive audit at 320/360/390/768 px: no horizontal overflow after fixing the article share controls (they now stack/wrap on mobile).
 - Mobile home top: compacted the `আলোচিত খবর` ticker bar and reduced the placeholder ad height so the scrolling headline stays visible on narrow screens.
+- Mobile home: added a category lead block below the ticker (large image, headline, excerpt) using the top story; desktop layout is unchanged.
 - Navbar dropdown contains Focus's own categories; all dropdown links resolve.
