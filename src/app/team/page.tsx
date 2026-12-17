@@ -1,59 +1,20 @@
 import type { Metadata } from 'next'
-import Image from 'next/image'
-import { ArrowUpRight, Mail, Newspaper, PenLine, Users } from 'lucide-react'
+import { ArrowUpRight, Mail, Newspaper, Users } from 'lucide-react'
 import { TEAM_GROUPS, type TeamMember } from '@/lib/teamData'
+import { TeamAvatar } from '@/components/team/TeamAvatar'
 import { SITE_EDITOR, SITE_EMAIL, SITE_NAME, SITE_TAGLINE } from '@/lib/site'
 import { toBnNumber } from '@/lib/readingTime'
 
 export const metadata: Metadata = {
-  title: `আমাদের টিম | ${SITE_NAME}`,
+  title: `Focus Cox's Bazar Teams | ${SITE_NAME}`,
   description: `${SITE_NAME}-এর সম্পাদক, সংবাদকর্মী ও ডেস্কের পরিচিতি।`,
-}
-
-function MemberAvatar({ member, featured }: { member: TeamMember; featured: boolean }) {
-  if (member.image) {
-    return (
-      <Image
-        src={member.image}
-        alt={member.name}
-        width={160}
-        height={160}
-        sizes="(min-width: 640px) 96px, 80px"
-        className={`shrink-0 rounded-2xl object-cover shadow-lg shadow-[#D12026]/15 ${
-          featured ? 'h-24 w-24' : 'h-20 w-20'
-        }`}
-      />
-    )
-  }
-
-  const role = `${member.name} ${member.role}`
-  const Icon = role.includes('সম্পাদক')
-    ? PenLine
-    : role.includes('প্রতিবেদক')
-      ? PenLine
-      : role.includes('ডেস্ক') || role.includes('সংবাদ')
-        ? Newspaper
-        : Users
-
-  return (
-    <div
-      className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-[#E33A40] via-[#D12026] to-[#7d1115] text-white shadow-lg shadow-[#D12026]/20 ${
-        featured ? 'h-24 w-24' : 'h-20 w-20'
-      }`}
-      aria-hidden="true"
-    >
-      <span className="absolute inset-0 bg-[radial-gradient(circle_at_28%_18%,rgba(255,255,255,0.38),transparent_48%)]" />
-      <span className="absolute -bottom-5 -right-4 h-16 w-16 rounded-full border border-white/20" />
-      <Icon className={featured ? 'relative h-9 w-9' : 'relative h-8 w-8'} strokeWidth={1.8} />
-    </div>
-  )
 }
 
 function TeamCard({ member, featured = false }: { member: TeamMember; featured?: boolean }) {
   const content = (
     <div className="relative flex h-full flex-col gap-4 p-5">
       <div className="flex items-start justify-between gap-3">
-        <MemberAvatar member={member} featured={featured} />
+        <TeamAvatar member={member} featured={featured} />
         <span
           className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
             featured
@@ -78,14 +39,10 @@ function TeamCard({ member, featured = false }: { member: TeamMember; featured?:
         <span className="text-[11px] font-medium uppercase tracking-wide text-gray-400 dark:text-gray-500">
           {SITE_NAME}
         </span>
-        {member.href ? (
-          <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#D12026]">
-            প্রোফাইল
-            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </span>
-        ) : (
-          <span className="text-[11px] text-gray-400 dark:text-gray-500">শীঘ্রই</span>
-        )}
+        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#D12026]">
+          প্রোফাইল
+          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+        </span>
       </div>
     </div>
   )
@@ -96,15 +53,11 @@ function TeamCard({ member, featured = false }: { member: TeamMember; featured?:
       : 'border-gray-200 hover:border-[#D12026]/30 dark:border-gray-700'
   }`
 
-  if (member.href) {
-    return (
-      <a href={member.href} className={cardClass}>
-        {content}
-      </a>
-    )
-  }
-
-  return <article className={cardClass}>{content}</article>
+  return (
+    <a href={`/team/${member.slug}`} className={cardClass}>
+      {content}
+    </a>
+  )
 }
 
 function SectionHeader({
@@ -159,7 +112,7 @@ export default function TeamPage() {
             <Users className="h-3.5 w-3.5 text-[#ff8b8f]" aria-hidden="true" />
             আমাদের পরিচিতি
           </span>
-          <h1 className="mt-4 text-3xl font-bold leading-tight sm:text-4xl">আমাদের টিম</h1>
+          <h1 className="mt-4 text-3xl font-bold leading-tight sm:text-4xl">Focus Cox&apos;s Bazar Teams</h1>
           <p className="mt-3 max-w-3xl text-sm leading-relaxed text-gray-300 sm:text-base">
             {SITE_NAME}-এর সম্পাদনা, সংবাদ ও অনলাইন ডেস্কের মানুষজন। কক্সবাজার ও
             দেশ-বিদেশের নির্ভরযোগ্য সংবাদ পাঠকের কাছে পৌঁছে দেওয়াই আমাদের লক্ষ্য।

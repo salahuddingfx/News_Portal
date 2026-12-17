@@ -44,7 +44,7 @@ This is a rebrand of a Dhaka Mail clone. Preserve the cloned layout and responsi
 - `src/lib/homeData.ts`: home story collections.
 - `src/lib/data.ts`: `NAV_CATEGORIES`, `NAV_MORE`, `TOPIC_DATA`, footer data.
 - `src/lib/notificationData.ts`: latest 5 headlines for the header notification panel.
-- `src/lib/teamData.ts`: minimal team page data.
+- `src/lib/teamData.ts`: team members with `slug` (drives `/team/[slug]` detail pages) and optional `bio`; bios/photos are placeholders until real data arrives. Shared avatar in `src/components/team/TeamAvatar.tsx`.
 - Images: `public/media/focus` (40 local images). Use local images; do not hotlink the live site.
 - Source was the Focus Cox's Bazar WordPress REST API. The live domain has a TLS mismatch, so use local copies; use `http://` only for reference.
 
@@ -55,7 +55,7 @@ This is a rebrand of a Dhaka Mail clone. Preserve the cloned layout and responsi
 - `/topic/[slug]`
 - `/search`
 - `/location` — আমার এলাকার খবর (বিভাগ → জেলা → উপজেলা ফিল্টার)
-- `/about`, `/contact`, `/team`, `/career`
+- `/about`, `/contact`, `/team`, `/team/[slug]`, `/career`
 - `/converter`
 - `/static-page/privacy`, `/static-page/terms`
 
@@ -102,7 +102,7 @@ Top-level: প্রচ্ছদ, কক্সবাজার, চট্টগ�
 - Run `npm run build` before pushing/deploying.
 - Never commit `node_modules`, `.next`, `.env*`, logs, or local screenshots.
 - Privacy/terms are generic placeholders; flag them for legal review before launch.
-- Contact emails are placeholders (`info@focuscoxsbazar.com`, `hr@focuscoxsbazar.com`); no phone. The team page is minimal because there is no public roster/photos. Ad slots are placeholders. Replace them when real data is available.
+- Contact emails are placeholders (`info@focuscoxsbazar.com`, `hr@focuscoxsbazar.com`); no phone. The team page (hero title “Focus Cox's Bazar Teams”) links each member card to `/team/[slug]`; detail pages show a placeholder bio until real roster/photos are supplied. Ad slots are placeholders. Replace them when real data is available.
 
 ## Deployment
 
@@ -113,6 +113,7 @@ Top-level: প্রচ্ছদ, কক্সবাজার, চট্টগ�
 
 ## Last verified
 
+- 2026-12-17 (2): home “ভিডিও” section added (`VideoSection` + `videoData.ts`, empty state until YouTube data is added); converter link removed from header and `NAV_MORE` (route still live). Team page hero renamed “Focus Cox's Bazar Teams”, cards link to new `/team/[slug]` detail pages (SSG, placeholder bios). `npm run build` passed (37 pages); team routes verified via HTTP + content checks.
 - 2026-12-17: navbar reordered/renamed (প্রচ্ছদ, কক্সবাজার, চট্টগ্রাম, জাতীয়, আন্তর্জাতিক, রাজনীতি, জলবায়ু ও পরিবেশ, শিক্ষা, খেলাধুলা, বিনোদন); 25 junk posts (division/district lists, PPP/gov lists, ফোকাস কক্সবাজার) deleted from articleData/homeData/categoryData — 43 → 18 articles. `npm run build` passed (33 pages); home/topic/search/article routes verified via HTTP 200 and content checks (junk absent, new nav present, `/topic/চট্টগ্রাম` resolves). Note: missing article IDs render the not-found UI but return HTTP 200 (pre-existing streaming/loading-boundary behavior, also affects never-existing IDs).
 - 2026-12-06: `npx next build` passed (57 pages).
 - Desktop/mobile screenshots verified: tightened header, left-aligned nav + ticker, notification bell/panel, and scroll-progress button.

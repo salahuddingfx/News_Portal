@@ -1,9 +1,11 @@
 // Team data for The Focus Cox's Bazar
 export interface TeamMember {
+  slug: string
   name: string
   role: string
   image: string
-  href: string
+  /** Optional life story shown on /team/[slug]; leave empty to show a placeholder. */
+  bio?: string
 }
 
 export interface TeamGroup {
@@ -18,16 +20,16 @@ export const TEAM_GROUPS: TeamGroup[] = [
     subtitle: '',
     members: [
       {
+        slug: 'hm-faridul-alam-shahin',
         name: 'এইচএম ফরিদুল আলম শাহীন',
         role: 'সম্পাদক ও প্রকাশক',
         image: '',
-        href: '',
       },
       {
+        slug: 'focus-coxs-bazar',
         name: 'ফোকাস কক্সবাজার',
         role: 'সংবাদ ও সম্পাদনা ডেস্ক',
         image: '',
-        href: '',
       },
     ],
   },
@@ -36,16 +38,16 @@ export const TEAM_GROUPS: TeamGroup[] = [
     subtitle: 'নিউজ ডেস্ক',
     members: [
       {
+        slug: 'focus-desk',
         name: 'ফোকাস ডেস্ক',
         role: 'বার্তা ও অনলাইন',
         image: '',
-        href: '',
       },
       {
+        slug: 'focus-reporter',
         name: 'ফোকাস প্রতিবেদক',
         role: 'মাঠ প্রতিবেদন ও অনুসন্ধান',
         image: '',
-        href: '',
       },
     ],
   },
