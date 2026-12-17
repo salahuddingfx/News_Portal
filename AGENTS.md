@@ -39,7 +39,7 @@ This is a rebrand of a Dhaka Mail clone. Preserve the cloned layout and responsi
 
 - No CMS or backend. All content is local/static.
 - `src/lib/site.ts`: brand constants, editor, emails, socials.
-- `src/lib/articleData.ts`: 43 articles; article IDs are used in `/article/<id>`.
+- `src/lib/articleData.ts`: 18 articles; article IDs are used in `/article/<id>`.
 - `src/lib/categoryData.ts`: 17 categories and `BN_TO_SLUG`.
 - `src/lib/homeData.ts`: home story collections.
 - `src/lib/data.ts`: `NAV_CATEGORIES`, `NAV_MORE`, `TOPIC_DATA`, footer data.
@@ -61,14 +61,15 @@ This is a rebrand of a Dhaka Mail clone. Preserve the cloned layout and responsi
 
 ## Navbar (current)
 
-Top-level: প্রচ্ছদ, কক্সবাজার, আন্তর্জাতিক, পার্বত্য চট্টগ্রাম, রাজনীতি, জাতীয়, আরও.
+Top-level: প্রচ্ছদ, কক্সবাজার, চট্টগ্রাম, জাতীয়, আন্তর্জাতিক, রাজনীতি, জলবায়ু ও পরিবেশ, শিক্ষা, খেলাধুলা, বিনোদন, আরও.
 
 - কক্সবাজার dropdown: 9 upazilas — কক্সবাজার সদর, উখিয়া, টেকনাফ, চকরিয়া, রামু, মহেশখালী, কুতুবদিয়া, পেকুয়া, ঈদগাঁও.
-- রাজনীতি dropdown: জাতীয়, হাইকোর্ট.
-- More: জলবায়ু, মেধাবৃত্তি, সব খবর, ফোকাস কক্সবাজার, আমাদের টিম, ক্যারিয়ার, যোগাযোগ, কনভার্টার.
+- রাজনীতি dropdown: হাইকোর্ট only.
+- More: মেধাবৃত্তি, সব খবর, ফোকাস কক্সবাজার, আমাদের টিম, ক্যারিয়ার, যোগাযোগ, কনভার্টার.
+- "চট্টগ্রাম" nav label maps to `/topic/চট্টগ্রাম` → `BN_TO_SLUG` → `CATEGORY_DATA["পার্বত্য-চট্টগ্রাম"]` (category title/meta now say চট্টগ্রাম; old slugs still resolve).
+- শিক্ষা/খেলাধুলা/বিনোদন have no dedicated stories yet — their topic pages fall back to `ALL_HOME_STORIES` (existing fallback behavior).
 - The category bar is visible at every breakpoint. On mobile it scrolls horizontally; tap the chevron on a category to open the drawer with that category expanded. The latest-headline ticker is shown on `xl+`.
 - Active category is highlighted from `usePathname()`; desktop dropdowns also support click/tap and close on outside click/Escape.
-- Known pending decision: “জাতীয়” appears both top-level and under রাজনীতি. Do not change it without asking; it may be intentional.
 
 ## Header features
 
@@ -109,6 +110,7 @@ Top-level: প্রচ্ছদ, কক্সবাজার, আন্তর�
 
 ## Last verified
 
+- 2026-12-17: navbar reordered/renamed (প্রচ্ছদ, কক্সবাজার, চট্টগ্রাম, জাতীয়, আন্তর্জাতিক, রাজনীতি, জলবায়ু ও পরিবেশ, শিক্ষা, খেলাধুলা, বিনোদন); 25 junk posts (division/district lists, PPP/gov lists, ফোকাস কক্সবাজার) deleted from articleData/homeData/categoryData — 43 → 18 articles. `npm run build` passed (33 pages); home/topic/search/article routes verified via HTTP 200 and content checks (junk absent, new nav present, `/topic/চট্টগ্রাম` resolves). Note: missing article IDs render the not-found UI but return HTTP 200 (pre-existing streaming/loading-boundary behavior, also affects never-existing IDs).
 - 2026-12-06: `npx next build` passed (57 pages).
 - Desktop/mobile screenshots verified: tightened header, left-aligned nav + ticker, notification bell/panel, and scroll-progress button.
 - Responsive audit at 320/360/390/768 px: no horizontal overflow after fixing the article share controls (they now stack/wrap on mobile).

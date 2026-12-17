@@ -23,15 +23,21 @@ export const NAV_CATEGORIES = [
     ]
   },
   {
-    "name": "আন্তর্জাতিক",
-    "slug": "আন্তর্জাতিক",
-    "href": "/topic/আন্তর্জাতিক",
+    "name": "চট্টগ্রাম",
+    "slug": "চট্টগ্রাম",
+    "href": "/topic/চট্টগ্রাম",
     "subcategories": []
   },
   {
-    "name": "পার্বত্য চট্টগ্রাম",
-    "slug": "পার্বত্য চট্টগ্রাম",
-    "href": "/topic/পার্বত্য চট্টগ্রাম",
+    "name": "জাতীয়",
+    "slug": "জাতীয়",
+    "href": "/topic/জাতীয়",
+    "subcategories": []
+  },
+  {
+    "name": "আন্তর্জাতিক",
+    "slug": "আন্তর্জাতিক",
+    "href": "/topic/আন্তর্জাতিক",
     "subcategories": []
   },
   {
@@ -39,23 +45,36 @@ export const NAV_CATEGORIES = [
     "slug": "রাজনীতি",
     "href": "/topic/রাজনীতি",
     "subcategories": [
-      "জাতীয়",
       "হাইকোর্ট"
     ]
   },
   {
-    "name": "জাতীয়",
-    "slug": "জাতীয়",
-    "href": "/topic/জাতীয়",
+    "name": "জলবায়ু ও পরিবেশ",
+    "slug": "জলবায়ু",
+    "href": "/topic/জলবায়ু",
+    "subcategories": []
+  },
+  {
+    "name": "শিক্ষা",
+    "slug": "শিক্ষা",
+    "href": "/topic/শিক্ষা",
+    "subcategories": []
+  },
+  {
+    "name": "খেলাধুলা",
+    "slug": "খেলাধুলা",
+    "href": "/topic/খেলাধুলা",
+    "subcategories": []
+  },
+  {
+    "name": "বিনোদন",
+    "slug": "বিনোদন",
+    "href": "/topic/বিনোদন",
     "subcategories": []
   }
 ]
 
 export const NAV_MORE = [
-  {
-    "name": "জলবায়ু",
-    "href": "/topic/জলবায়ু"
-  },
   {
     "name": "মেধাবৃত্তি",
     "href": "/topic/মেধাবৃত্তি"
@@ -131,9 +150,9 @@ export const TOPIC_DATA: Record<string, { title: string; description: string }> 
     "title": "টেকনাফ",
     "description": "টেকনাফ সম্পর্কে সর্বশেষ ও নির্ভরযোগ্য সংবাদ, ছবি ও বিশেষ প্রতিবেদন পড়ুন The Focus Cox's Bazar-এ।"
   },
-  "পার্বত্য চট্টগ্রাম": {
-    "title": "পার্বত্য চট্টগ্রাম",
-    "description": "পার্বত্য চট্টগ্রাম সম্পর্কে সর্বশেষ ও নির্ভরযোগ্য সংবাদ, ছবি ও বিশেষ প্রতিবেদন পড়ুন The Focus Cox's Bazar-এ।"
+  "চট্টগ্রাম": {
+    "title": "চট্টগ্রাম",
+    "description": "চট্টগ্রাম সম্পর্কে সর্বশেষ ও নির্ভরযোগ্য সংবাদ, ছবি ও বিশেষ প্রতিবেদন পড়ুন The Focus Cox's Bazar-এ।"
   },
   "পেকুয়া": {
     "title": "পেকুয়া",
@@ -150,6 +169,18 @@ export const TOPIC_DATA: Record<string, { title: string; description: string }> 
   "রাজনীতি": {
     "title": "রাজনীতি",
     "description": "রাজনীতি সম্পর্কে সর্বশেষ ও নির্ভরযোগ্য সংবাদ, ছবি ও বিশেষ প্রতিবেদন পড়ুন The Focus Cox's Bazar-এ।"
+  },
+  "শিক্ষা": {
+    "title": "শিক্ষা",
+    "description": "শিক্ষা সম্পর্কে সর্বশেষ ও নির্ভরযোগ্য সংবাদ, ছবি ও বিশেষ প্রতিবেদন পড়ুন The Focus Cox's Bazar-এ।"
+  },
+  "খেলাধুলা": {
+    "title": "খেলাধুলা",
+    "description": "খেলাধুলা সম্পর্কে সর্বশেষ ও নির্ভরযোগ্য সংবাদ, ছবি ও বিশেষ প্রতিবেদন পড়ুন The Focus Cox's Bazar-এ।"
+  },
+  "বিনোদন": {
+    "title": "বিনোদন",
+    "description": "বিনোদন সম্পর্কে সর্বশেষ ও নির্ভরযোগ্য সংবাদ, ছবি ও বিশেষ প্রতিবেদন পড়ুন The Focus Cox's Bazar-এ।"
   },
   "রামু": {
     "title": "রামু",
