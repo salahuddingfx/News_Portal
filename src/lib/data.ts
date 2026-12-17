@@ -98,10 +98,6 @@ export const NAV_MORE = [
   {
     "name": "যোগাযোগ",
     "href": "/contact"
-  },
-  {
-    "name": "কনভার্টার",
-    "href": "/converter"
   }
 ]
 

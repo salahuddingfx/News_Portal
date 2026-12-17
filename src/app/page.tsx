@@ -7,6 +7,7 @@ import { LocationNewsFinder } from '@/components/home/LocationNewsFinder'
 import { NationalSection } from '@/components/home/NationalSection'
 import { PoliticsSection } from '@/components/home/PoliticsSection'
 import { CountrySection } from '@/components/home/CountrySection'
+import { VideoSection } from '@/components/home/VideoSection'
 
 export const metadata: Metadata = {
   alternates: { canonical: '/' },
@@ -23,6 +24,7 @@ export default function HomePage() {
       <NationalSection />
       <PoliticsSection />
       <CountrySection />
+      <VideoSection />
     </div>
   )
 }

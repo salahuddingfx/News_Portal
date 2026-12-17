@@ -65,7 +65,8 @@ Top-level: প্রচ্ছদ, কক্সবাজার, চট্টগ�
 
 - কক্সবাজার dropdown: 9 upazilas — কক্সবাজার সদর, উখিয়া, টেকনাফ, চকরিয়া, রামু, মহেশখালী, কুতুবদিয়া, পেকুয়া, ঈদগাঁও.
 - রাজনীতি dropdown: হাইকোর্ট only.
-- More: মেধাবৃত্তি, সব খবর, ফোকাস কক্সবাজার, আমাদের টিম, ক্যারিয়ার, যোগাযোগ, কনভার্টার.
+- More: মেধাবৃত্তি, সব খবর, ফোকাস কক্সবাজার, আমাদের টিম, ক্যারিয়ার, যোগাযোগ.
+- `/converter` is hidden from the header and navbar (removed from `NAV_MORE`); the route itself still works via direct URL.
 - "চট্টগ্রাম" nav label maps to `/topic/চট্টগ্রাম` → `BN_TO_SLUG` → `CATEGORY_DATA["পার্বত্য-চট্টগ্রাম"]` (category title/meta now say চট্টগ্রাম; old slugs still resolve).
 - শিক্ষা/খেলাধুলা/বিনোদন have no dedicated stories yet — their topic pages fall back to `ALL_HOME_STORIES` (existing fallback behavior).
 - The category bar is visible at every breakpoint. On mobile it scrolls horizontally; tap the chevron on a category to open the drawer with that category expanded. The latest-headline ticker is shown on `xl+`.
@@ -73,7 +74,7 @@ Top-level: প্রচ্ছদ, কক্সবাজার, চট্টগ�
 
 ## Header features
 
-- `src/components/Header.tsx`: sticky header, search, date, theme toggle, converter link, `NotificationBell`, desktop nav/dropdowns, latest ticker.
+- `src/components/Header.tsx`: sticky header, search, date, theme toggle, `NotificationBell`, desktop nav/dropdowns, latest ticker.
 - `src/components/MobileMenu.tsx`: mobile drawer with nested categories.
 - `src/components/NotificationBell.tsx`: bell with a red count badge; opens the latest 5 headlines from `notificationData.ts`. This is an in-site panel, not browser push.
 - `src/components/ScrollToTop.tsx`: floating bottom-right button with a circular scroll-progress ring; appears after 320px and smooth-scrolls to the top.
@@ -81,6 +82,8 @@ Top-level: প্রচ্ছদ, কক্সবাজার, চট্টগ�
 - `src/components/home/LocationNewsFinder.tsx`: home/reusable division → district → upazila selector; `/location` filters local stories by location metadata.
 - `src/lib/locationData.ts`: Bangladesh divisions/districts and Cox's Bazar's 9 upazilas.
 - `src/lib/locationNews.ts`: normalises Bengali spellings and ranks location-matched stories.
+- `src/components/home/VideoSection.tsx`: home "ভিডিও" section — YouTube grid with click-to-play modal (inline embed); shows an empty state until data is added.
+- `src/lib/videoData.ts`: fill `YOUTUBE_CHANNEL_URL` and `VIDEO_DATA` (YouTube video IDs + titles) when the channel is ready; thumbnails load from `i.ytimg.com` (allowed in `next.config.js`).
 - `src/components/article/ReadingProgress.tsx`: fixed top reading-progress bar on article pages.
 - `src/components/article/ArticleFooter.tsx`: related stories plus previous/next article navigation.
 - Article right sidebar uses `lg:sticky` with no internal page scroll; it shows a compact six-item list so the whole panel fits in view while the article column scrolls.
