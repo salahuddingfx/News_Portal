@@ -11,7 +11,7 @@ import { ThemeToggle } from './ThemeToggle'
 import { HeaderDate } from './HeaderDate'
 import { NotificationBell } from './NotificationBell'
 import { NAV_CATEGORIES, NAV_MORE } from '@/lib/data'
-import { NOTIFICATIONS } from '@/lib/notificationData'
+import { NOTIFICATIONS, type NotificationItem } from '@/lib/notificationData'
 import { SITE_NAME } from '@/lib/site'
 
 function normalizePath(value: string) {
@@ -22,7 +22,7 @@ function normalizePath(value: string) {
   }
 }
 
-export function Header() {
+export function Header({ headlines = NOTIFICATIONS }: { headlines?: NotificationItem[] }) {
   const pathname = normalizePath(usePathname() || '/')
   const [searchOpen, setSearchOpen] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -148,7 +148,7 @@ export function Header() {
                   <Search className="w-5 h-5" />
                 </button>
                 <ThemeToggle />
-                <NotificationBell />
+                <NotificationBell notifications={headlines} />
               </div>
             </div>
           </div>
@@ -266,17 +266,17 @@ export function Header() {
               </li>
 
               {/* Latest headline ticker */}
-              {NOTIFICATIONS.length > 0 && (
+              {headlines.length > 0 && (
                 <li className="ml-auto hidden xl:flex min-w-0 max-w-[560px] items-center pl-4">
                   <span className="mr-2 shrink-0 rounded-sm bg-[#D12026] px-2 py-0.5 text-[11px] font-bold leading-none text-white">
                     সর্বশেষ
                   </span>
                   <a
-                    href={`/article/${NOTIFICATIONS[0].id}`}
-                    title={NOTIFICATIONS[0].title}
+                    href={`/article/${headlines[0].id}`}
+                    title={headlines[0].title}
                     className="truncate text-[13px] text-gray-300 transition-colors hover:text-white"
                   >
-                    {NOTIFICATIONS[0].title}
+                    {headlines[0].title}
                   </a>
                 </li>
               )}

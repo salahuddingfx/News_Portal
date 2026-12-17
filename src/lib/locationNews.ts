@@ -1,4 +1,4 @@
-import { ARTICLE_DATA } from './articleData'
+import { ARTICLE_DATA, type ArticleDetail } from './articleData'
 import { ALL_HOME_STORIES } from './homeData'
 import { getDistrictLocation, getDivisionLocation } from './locationData'
 
@@ -67,7 +67,11 @@ export function formatLocationLabel(query: LocationQuery) {
   return 'সব এলাকা'
 }
 
-export function searchByLocation(query: LocationQuery, limit = 60): LocationNewsResult[] {
+export function searchByLocation(
+  query: LocationQuery,
+  limit = 60,
+  articles: ArticleDetail[] = Object.values(ARTICLE_DATA)
+): LocationNewsResult[] {
   const terms = getLocationTerms(query).map(normalizeBangla).filter(Boolean)
   if (!terms.length) return []
 
@@ -98,7 +102,7 @@ export function searchByLocation(query: LocationQuery, limit = 60): LocationNews
     if (score > 0) candidates.push({ result, score, order })
   }
 
-  Object.values(ARTICLE_DATA).forEach((article, index) => {
+  articles.forEach((article, index) => {
     seen.add(article.id)
     const result: LocationNewsResult = {
       id: article.id,
@@ -122,7 +126,7 @@ export function searchByLocation(query: LocationQuery, limit = 60): LocationNews
       time: story.time,
       category: story.category,
     }
-    scoreFor([], Object.keys(ARTICLE_DATA).length + index, result)
+    scoreFor([], articles.length + index, result)
   })
 
   return candidates

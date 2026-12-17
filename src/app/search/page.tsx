@@ -1,9 +1,10 @@
 import type { Metadata } from 'next'
-import { ARTICLE_DATA } from '@/lib/articleData'
+import { ARTICLE_DATA, type ArticleDetail } from '@/lib/articleData'
 import { CATEGORY_DATA } from '@/lib/categoryData'
 import { ALL_HOME_STORIES } from '@/lib/homeData'
 import { ArticleSidebar } from '@/components/article/ArticleSidebar'
 import { SITE_NAME } from '@/lib/site'
+import { getAllArticles, getLatestStories } from '@/lib/wp'
 
 interface SearchResult {
   id: string
@@ -22,7 +23,10 @@ export function generateMetadata({
   return { title: q ? `খুঁজুন: ${q} | ${SITE_NAME}` : `খুঁজুন | ${SITE_NAME}` }
 }
 
-function searchAll(raw: string): SearchResult[] {
+function searchAll(
+  raw: string,
+  articles: ArticleDetail[] = Object.values(ARTICLE_DATA)
+): SearchResult[] {
   const query = raw.trim().toLowerCase()
   if (!query) return []
 
@@ -35,7 +39,7 @@ function searchAll(raw: string): SearchResult[] {
     results.push(result)
   }
 
-  for (const article of Object.values(ARTICLE_DATA)) {
+  for (const article of articles) {
     const haystack =
       `${article.title} ${article.subtitle} ${article.body} ${article.tags.join(' ')} ${article.category}`.toLowerCase()
     if (haystack.includes(query)) {
@@ -81,15 +85,16 @@ function searchAll(raw: string): SearchResult[] {
   return results.slice(0, 40)
 }
 
-export default function SearchPage({
+export default async function SearchPage({
   searchParams,
 }: {
   searchParams: { q?: string }
 }) {
   const query = searchParams.q || ''
-  const results = searchAll(query)
-  const latest = ALL_HOME_STORIES.slice(0, 8)
-  const popular = ALL_HOME_STORIES.slice(8, 16)
+  const [articles, latestAll] = await Promise.all([getAllArticles(), getLatestStories(16)])
+  const results = searchAll(query, articles)
+  const latest = latestAll.slice(0, 8)
+  const popular = latestAll.slice(8, 16)
 
   return (
     <div className="main-container-inner">

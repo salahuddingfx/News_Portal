@@ -1,5 +1,4 @@
 import type { Metadata } from 'next'
-import { ALL_HOME_STORIES } from '@/lib/homeData'
 import { DEFAULT_LOCATION } from '@/lib/locationData'
 import {
   formatLocationLabel,
@@ -7,6 +6,7 @@ import {
   type LocationQuery,
 } from '@/lib/locationNews'
 import { SITE_NAME } from '@/lib/site'
+import { getAllArticles, getLatestStories } from '@/lib/wp'
 import { AdBanner } from '@/components/home/AdBanner'
 import { LocationNewsFinder } from '@/components/home/LocationNewsFinder'
 import { ImageCard, toBn } from '@/components/home/StoryBits'
@@ -46,12 +46,13 @@ export function generateMetadata({ searchParams }: LocationPageProps): Metadata 
   }
 }
 
-export default function LocationPage({ searchParams }: LocationPageProps) {
+export default async function LocationPage({ searchParams }: LocationPageProps) {
   const query = getQuery(searchParams)
-  const results = searchByLocation(query)
+  const [articles, latestAll] = await Promise.all([getAllArticles(), getLatestStories(16)])
+  const results = searchByLocation(query, 60, articles)
   const label = formatLocationLabel(query)
-  const latest = ALL_HOME_STORIES.slice(0, 8)
-  const popular = ALL_HOME_STORIES.slice(8, 16)
+  const latest = latestAll.slice(0, 8)
+  const popular = latestAll.slice(8, 16)
 
   return (
     <>

@@ -1,4 +1,4 @@
-import { TICKER_STORIES } from '@/lib/homeData'
+import { TICKER_STORIES, type HomeStory } from '@/lib/homeData'
 
 function RssIcon() {
   return (
@@ -17,8 +17,9 @@ function RssIcon() {
   )
 }
 
-export function FeaturedBar() {
-  const items = [...TICKER_STORIES, ...TICKER_STORIES]
+export function FeaturedBar({ stories = TICKER_STORIES }: { stories?: HomeStory[] }) {
+  const list = stories.length ? stories : TICKER_STORIES
+  const items = [...list, ...list]
 
   return (
     <div className="main-container overflow-hidden">

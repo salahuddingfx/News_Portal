@@ -37,7 +37,9 @@ This is a rebrand of a Dhaka Mail clone. Preserve the cloned layout and responsi
 
 ## Content & data
 
-- No CMS or backend. All content is local/static.
+- **WordPress is the CMS.** `src/lib/wp.ts` fetches the WP REST API (`https://focuscoxsbazar.com/wp-json/wp/v2`, override with `WP_API_URL`) with `revalidate: 300` (categories 3600) and maps posts to the local shapes. Every fetch falls back to the static files below when the API is unreachable, so the site never hard-fails. New WP posts appear automatically; WP category names map to topic pages.
+- `src/lib/wp.ts` also keeps `EXCLUDED_POST_IDS` — the 25 junk posts (division/district/PPP lists, ফোকাস কক্সবাজার placeholders) that were deleted from this site but still exist in WordPress. Remove ids there once they are trashed in the WP admin.
+- Static data files below are now the fallback corpus (also used for search/location defaults):
 - `src/lib/site.ts`: brand constants, editor, emails, socials.
 - `src/lib/articleData.ts`: 18 articles; article IDs are used in `/article/<id>`.
 - `src/lib/categoryData.ts`: 17 categories and `BN_TO_SLUG`.
@@ -46,7 +48,7 @@ This is a rebrand of a Dhaka Mail clone. Preserve the cloned layout and responsi
 - `src/lib/notificationData.ts`: latest 5 headlines for the header notification panel.
 - `src/lib/teamData.ts`: team members with `slug` (drives `/team/[slug]` detail pages) and optional `bio`; bios/photos are placeholders until real data arrives. Shared avatar in `src/components/team/TeamAvatar.tsx`.
 - Images: `public/media/focus` (40 local images). Use local images; do not hotlink the live site.
-- Source was the Focus Cox's Bazar WordPress REST API. The live domain has a TLS mismatch, so use local copies; use `http://` only for reference.
+- Source was the Focus Cox's Bazar WordPress REST API; the site now reads live from it (see Content & data). The SSL cert was reissued 2026-12-12 and `https://` works without `-k` — the old TLS-mismatch note is obsolete. Keep using local copies as the fallback corpus; do not hotlink media into new code.
 
 ## Routes
 
@@ -108,11 +110,12 @@ Top-level: প্রচ্ছদ, কক্সবাজার, চট্টগ�
 
 1. Push to `https://github.com/salahuddingfx/News_Portal` (`main`).
 2. Import the repo in Vercel; framework preset Next.js; build `npm run build`; install `npm install`.
-3. No environment variables are required.
+3. No environment variables are required (`WP_API_URL` optional; defaults to `https://focuscoxsbazar.com/wp-json/wp/v2` — Vercel's servers must be able to reach it, which they can while the site's SSL is valid).
 4. Add `focuscoxsbazar.com` as the custom domain in Vercel when ready.
 
 ## Last verified
 
+- 2026-12-17 (3): **WordPress headless integration** — new `src/lib/wp.ts` (REST client, junk-ID exclusion, static fallback); home/article/topic/search/location/header-ticker now read live WP data via server props (`revalidate: 300`); sections accept optional `stories` props (static defaults kept); `next.config.js` allows `focuscoxsbazar.com` images. WP still contains the 25 junk posts — excluded in code until trashed in WP admin. `npm run build` passed (19 pages); verified live WP images (`wp-content/uploads`) on home/article/topic, search “কক্সবাজার” → 14 results, location → 14 stories, junk IDs render not-found, and dead-API fallback (`WP_API_URL` → unreachable host) keeps every route working on static data.
 - 2026-12-17 (2): home “ভিডিও” section added (`VideoSection` + `videoData.ts`, empty state until YouTube data is added); converter link removed from header and `NAV_MORE` (route still live). Team page hero renamed “Focus Cox's Bazar Teams”, cards link to new `/team/[slug]` detail pages (SSG, placeholder bios). `npm run build` passed (37 pages); team routes verified via HTTP + content checks.
 - 2026-12-17: navbar reordered/renamed (প্রচ্ছদ, কক্সবাজার, চট্টগ্রাম, জাতীয়, আন্তর্জাতিক, রাজনীতি, জলবায়ু ও পরিবেশ, শিক্ষা, খেলাধুলা, বিনোদন); 25 junk posts (division/district lists, PPP/gov lists, ফোকাস কক্সবাজার) deleted from articleData/homeData/categoryData — 43 → 18 articles. `npm run build` passed (33 pages); home/topic/search/article routes verified via HTTP 200 and content checks (junk absent, new nav present, `/topic/চট্টগ্রাম` resolves). Note: missing article IDs render the not-found UI but return HTTP 200 (pre-existing streaming/loading-boundary behavior, also affects never-existing IDs).
 - 2026-12-06: `npx next build` passed (57 pages).

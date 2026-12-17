@@ -1,12 +1,13 @@
 import Image from 'next/image'
-import { LEAD_STORIES } from '@/lib/homeData'
+import { LEAD_STORIES, type HomeStory } from '@/lib/homeData'
 import { SmallStory } from './StoryBits'
 
-export function TopNews() {
-  const main = LEAD_STORIES[0]
-  const left = LEAD_STORIES.slice(1, 6)
-  const middleSub = LEAD_STORIES.slice(6, 8)
-  const right = LEAD_STORIES.slice(8, 10)
+export function TopNews({ stories = LEAD_STORIES }: { stories?: HomeStory[] }) {
+  const list = stories.length ? stories : LEAD_STORIES
+  const main = list[0]
+  const left = list.slice(1, 6)
+  const middleSub = list.slice(6, 8)
+  const right = list.slice(8, 10)
 
   return (
     <section className="section-padding">

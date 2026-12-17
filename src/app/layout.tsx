@@ -5,6 +5,7 @@ import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
 import { ScrollToTop } from '@/components/ScrollToTop'
 import { SITE_NAME, SITE_NAME_BN, SITE_URL, SITE_DESCRIPTION } from '@/lib/site'
+import { getHeadlines } from '@/lib/wp'
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
 
@@ -41,11 +42,13 @@ export const viewport: Viewport = {
   themeColor: '#2F343F',
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  const headlines = await getHeadlines(5)
+
   return (
     <html lang="bn" className="scroll-smooth" suppressHydrationWarning>
       <body
@@ -64,7 +67,7 @@ export default function RootLayout({
         >
           মূল কন্টেন্টে যান
         </a>
-        <Header />
+        <Header headlines={headlines} />
         <main id="main-content" tabIndex={-1}>
           {children}
         </main>

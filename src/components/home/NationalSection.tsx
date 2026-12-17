@@ -1,12 +1,13 @@
 import Image from 'next/image'
-import { NATIONAL_STORIES } from '@/lib/homeData'
+import { NATIONAL_STORIES, type HomeStory } from '@/lib/homeData'
 import { SectionHeading } from './SectionHeading'
 import { TextStory } from './StoryBits'
 
-export function NationalSection() {
-  const big = NATIONAL_STORIES[0]
-  const left = NATIONAL_STORIES.slice(1, 5)
-  const right = NATIONAL_STORIES.slice(5, 9)
+export function NationalSection({ stories = NATIONAL_STORIES }: { stories?: HomeStory[] }) {
+  const list = stories.length ? stories : NATIONAL_STORIES
+  const big = list[0]
+  const left = list.slice(1, 5)
+  const right = list.slice(5, 9)
 
   return (
     <section className="section-padding">

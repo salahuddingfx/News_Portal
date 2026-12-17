@@ -1,17 +1,31 @@
 'use client'
 
 import { useState } from 'react'
-import { COUNTRY_STORIES, NATIONAL_STORIES, POLITICS_STORIES } from '@/lib/homeData'
+import {
+  COUNTRY_STORIES,
+  NATIONAL_STORIES,
+  POLITICS_STORIES,
+  type HomeStory,
+} from '@/lib/homeData'
 import { SectionHeading } from './SectionHeading'
 import { ImageCard, toBn } from './StoryBits'
 
 type Tab = 'latest' | 'popular'
 
-export function CountrySection() {
+export function CountrySection({
+  stories = COUNTRY_STORIES,
+  popularStories = [...NATIONAL_STORIES.slice(0, 3), ...POLITICS_STORIES.slice(0, 3)],
+}: {
+  stories?: HomeStory[]
+  popularStories?: HomeStory[]
+}) {
   const [tab, setTab] = useState<Tab>('latest')
 
-  const latest = COUNTRY_STORIES.slice(0, 6)
-  const popular = [...NATIONAL_STORIES.slice(0, 3), ...POLITICS_STORIES.slice(0, 3)]
+  const grid = stories.length ? stories : COUNTRY_STORIES
+  const latest = grid.slice(0, 6)
+  const popular = popularStories.length
+    ? popularStories
+    : [...NATIONAL_STORIES.slice(0, 3), ...POLITICS_STORIES.slice(0, 3)]
   const list = tab === 'latest' ? latest : popular
 
   return (
@@ -23,7 +37,7 @@ export function CountrySection() {
             <SectionHeading title="আরও খবর" href="/topic/সব খবর" />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {COUNTRY_STORIES.map((story) => (
+              {grid.map((story) => (
                 <ImageCard key={story.id} story={story} showSubtitle />
               ))}
             </div>

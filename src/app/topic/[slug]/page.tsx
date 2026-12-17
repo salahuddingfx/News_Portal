@@ -5,8 +5,9 @@ import { TOPIC_DATA } from '@/lib/data'
 import { ALL_HOME_STORIES } from '@/lib/homeData'
 import { AdBanner } from '@/components/home/AdBanner'
 import { ArticleSidebar } from '@/components/article/ArticleSidebar'
-import { ImageCard } from '@/components/home/StoryBits'
+import { ImageCard, type StoryLike } from '@/components/home/StoryBits'
 import { SITE_NAME, SITE_URL } from '@/lib/site'
+import { getCategoryStories, getLatestStories } from '@/lib/wp'
 
 interface TopicPageProps {
   params: { slug: string }
@@ -56,18 +57,23 @@ export function generateMetadata({ params }: TopicPageProps): Metadata {
   }
 }
 
-export default function TopicPage({ params }: TopicPageProps) {
+export default async function TopicPage({ params }: TopicPageProps) {
   const category = resolveCategory(params.slug)
   const fallbackTitle = TOPIC_DATA[decode(params.slug)]?.title || decode(params.slug)
-
-  const stories = category?.stories?.length ? category.stories : ALL_HOME_STORIES
   const title = category?.title || fallbackTitle
+
+  const [wpStories, latestAll] = await Promise.all([
+    getCategoryStories([title, category?.slug || ''], 60),
+    getLatestStories(16),
+  ])
+  const staticStories = category?.stories?.length ? category.stories : ALL_HOME_STORIES
+  const stories: StoryLike[] = wpStories && wpStories.length ? wpStories : staticStories
 
   const lead = stories[0]
   const sideCards = stories.slice(1, 5)
   const remaining = stories.slice(5)
   const latest = stories.slice(0, 8)
-  const popular = ALL_HOME_STORIES.slice(0, 8)
+  const popular = latestAll.slice(0, 8)
 
   return (
     <>

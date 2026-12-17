@@ -3,11 +3,13 @@
 import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { Bell, ChevronRight, X } from 'lucide-react'
-import { NOTIFICATIONS } from '@/lib/notificationData'
+import { NOTIFICATIONS, type NotificationItem } from '@/lib/notificationData'
 
-const notifications = NOTIFICATIONS
-
-export function NotificationBell() {
+export function NotificationBell({
+  notifications = NOTIFICATIONS,
+}: {
+  notifications?: NotificationItem[]
+}) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 

@@ -1,8 +1,8 @@
 import Image from 'next/image'
-import { LEAD_STORIES } from '@/lib/homeData'
+import { LEAD_STORIES, type HomeStory } from '@/lib/homeData'
 
-export function MobileLead() {
-  const main = LEAD_STORIES[0]
+export function MobileLead({ stories = LEAD_STORIES }: { stories?: HomeStory[] }) {
+  const main = (stories.length ? stories : LEAD_STORIES)[0]
 
   return (
     <div className="main-container dark:text-white lg:hidden">

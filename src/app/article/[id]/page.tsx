@@ -1,25 +1,29 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { ARTICLE_DATA, type ArticleDetail } from '@/lib/articleData'
+import type { ArticleDetail } from '@/lib/articleData'
 import { CATEGORY_DATA, BN_TO_SLUG } from '@/lib/categoryData'
-import { ALL_HOME_STORIES } from '@/lib/homeData'
 import { ArticleContent } from '@/components/article/ArticleContent'
 import { ArticleFooter } from '@/components/article/ArticleFooter'
 import { ArticleSidebar } from '@/components/article/ArticleSidebar'
 import { ReadingProgress } from '@/components/article/ReadingProgress'
 import { AdBanner } from '@/components/home/AdBanner'
 import { SITE_NAME, SITE_URL } from '@/lib/site'
+import { getArticleDetail, getCategoryStories, getLatestStories } from '@/lib/wp'
 
-function getArticle(id: string): ArticleDetail | null {
-  return ARTICLE_DATA[id] || null
+type RelatedStory = {
+  id: string
+  title: string
+  subtitle: string
+  image: string
+  time: string
 }
 
-export function generateStaticParams() {
-  return Object.keys(ARTICLE_DATA).map((id) => ({ id }))
-}
-
-export function generateMetadata({ params }: { params: { id: string } }): Metadata {
-  const article = getArticle(params.id)
+export async function generateMetadata({
+  params,
+}: {
+  params: { id: string }
+}): Promise<Metadata> {
+  const article = await getArticleDetail(params.id)
   if (!article) return { title: `খবর | ${SITE_NAME}` }
 
   return {
@@ -37,26 +41,32 @@ export function generateMetadata({ params }: { params: { id: string } }): Metada
   }
 }
 
-export default function ArticlePage({ params }: { params: { id: string } }) {
-  const article = getArticle(params.id)
+export default async function ArticlePage({ params }: { params: { id: string } }) {
+  const [article, latestAll] = await Promise.all([
+    getArticleDetail(params.id),
+    getLatestStories(30),
+  ])
   if (!article) notFound()
 
   const slug = BN_TO_SLUG[article.category] || article.categorySlug
   const category = CATEGORY_DATA[slug]
 
-  const latestFromCategory = (category?.stories || [])
+  const categoryStories: RelatedStory[] =
+    (await getCategoryStories([article.category, article.categorySlug], 10)) ??
+    category?.stories ??
+    []
+
+  const latestFromCategory = categoryStories
     .filter((story) => story.id !== article.id)
     .slice(0, 8)
-  const latest = latestFromCategory.length ? latestFromCategory : ALL_HOME_STORIES.slice(0, 8)
-  const popular = ALL_HOME_STORIES.filter((story) => story.id !== article.id).slice(0, 8)
+  const latest = latestFromCategory.length ? latestFromCategory : latestAll.slice(0, 8)
+  const popular = latestAll.filter((story) => story.id !== article.id).slice(0, 8)
   const moreHref = `/topic/${encodeURIComponent(category?.title || article.category)}`
   const related = latest.filter((story) => story.id !== article.id).slice(0, 3)
-  const storyIndex = ALL_HOME_STORIES.findIndex((story) => story.id === article.id)
-  const previous = storyIndex > 0 ? ALL_HOME_STORIES[storyIndex - 1] : null
+  const storyIndex = latestAll.findIndex((story) => story.id === article.id)
+  const previous = storyIndex > 0 ? latestAll[storyIndex - 1] : null
   const next =
-    storyIndex >= 0 && storyIndex < ALL_HOME_STORIES.length - 1
-      ? ALL_HOME_STORIES[storyIndex + 1]
-      : null
+    storyIndex >= 0 && storyIndex < latestAll.length - 1 ? latestAll[storyIndex + 1] : null
 
   return (
     <>
