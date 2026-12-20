@@ -1,8 +1,11 @@
 import Image from 'next/image'
 import { LEAD_STORIES, type HomeStory } from '@/lib/homeData'
 import { SmallStory } from './StoryBits'
+import { AdSlot } from '../AdSlot'
+import { getSiteSettings, mergeSettings } from '@/lib/cmsSettings'
 
-export function TopNews({ stories = LEAD_STORIES }: { stories?: HomeStory[] }) {
+export async function TopNews({ stories = LEAD_STORIES }: { stories?: HomeStory[] }) {
+  const settings = mergeSettings(await getSiteSettings())
   const list = stories.length ? stories : LEAD_STORIES
   const main = list[0]
   const left = list.slice(1, 6)
@@ -49,9 +52,11 @@ export function TopNews({ stories = LEAD_STORIES }: { stories?: HomeStory[] }) {
 
           {/* Right column — ad + 2 small stories */}
           <div className="lg:col-span-3 w-full flex flex-col gap-4">
-            <div className="hidden lg:flex items-center justify-center border border-dashed border-gray-300 dark:border-gray-700 h-[250px] w-full text-gray-400 dark:text-gray-500 text-sm">
-              বিজ্ঞাপন
-            </div>
+            <AdSlot
+              ad={settings.ads.homeInline}
+              className="hidden lg:flex h-[250px] w-full items-center justify-center overflow-hidden text-sm text-gray-400 dark:text-gray-500"
+              placeholderClassName="hidden lg:flex items-center justify-center border border-dashed border-gray-300 dark:border-gray-700 h-[250px] w-full text-gray-400 dark:text-gray-500 text-sm"
+            />
             {right.map((story) => (
               <SmallStory key={story.id} story={story} />
             ))}

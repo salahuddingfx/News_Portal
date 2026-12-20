@@ -21,6 +21,14 @@ CREATE TABLE IF NOT EXISTS auth_tokens (
   CONSTRAINT fk_token_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Site-wide settings managed from the React admin (brand, navbar, team,
+-- contact, videos, ads …). One JSON value per key.
+CREATE TABLE IF NOT EXISTS settings (
+  skey VARCHAR(64) NOT NULL PRIMARY KEY,
+  svalue LONGTEXT NOT NULL,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS categories (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   wp_id INT UNSIGNED NULL UNIQUE,

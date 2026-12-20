@@ -5,8 +5,7 @@ import Image from 'next/image'
 import { ChevronDown } from 'lucide-react'
 import { HamburgerIcon } from './HamburgerIcon'
 import { ThemeToggle } from './ThemeToggle'
-import { NAV_CATEGORIES, NAV_MORE } from '@/lib/data'
-import { SITE_NAME } from '@/lib/site'
+import { useSiteSettings } from './SettingsProvider'
 
 export function MobileMenu({
   isOpen,
@@ -18,6 +17,7 @@ export function MobileMenu({
   onToggle: () => void
 }) {
   const [openCat, setOpenCat] = useState<string | null>(null)
+  const { brand, navCategories, navMore } = useSiteSettings()
 
   // Lock body scroll while the drawer is open
   useEffect(() => {
@@ -73,15 +73,15 @@ export function MobileMenu({
         <div className="flex items-center justify-between px-4 py-4 border-b border-gray-200 dark:border-gray-800 shrink-0">
           <a href="/" className="flex items-center gap-2">
             <Image
-              src="/media/logoLight.png"
-              alt={SITE_NAME}
+              src={brand.logoLight}
+              alt={brand.siteName}
               width={160}
               height={56}
               className="h-8 w-auto dark:hidden"
             />
             <Image
-              src="/media/logoDark.png"
-              alt={SITE_NAME}
+              src={brand.logoDark}
+              alt={brand.siteName}
               width={160}
               height={56}
               className="hidden h-8 w-auto dark:block"
@@ -102,7 +102,7 @@ export function MobileMenu({
         {/* Scrollable body */}
         <div className="flex-1 overflow-y-auto px-3 py-4">
           <nav className="space-y-1">
-            {NAV_CATEGORIES.map((cat) => {
+            {navCategories.map((cat) => {
               const expanded = openCat === cat.slug
               return (
                 <div key={cat.slug}>
@@ -145,7 +145,7 @@ export function MobileMenu({
             <p className="px-4 py-1 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
               আরও
             </p>
-            {NAV_MORE.map((item) => (
+            {navMore.map((item) => (
               <a key={item.name} href={item.href} className={linkClass}>
                 {item.name}
               </a>

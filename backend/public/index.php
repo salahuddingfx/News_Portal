@@ -6,9 +6,12 @@ use App\Admin\AuthController;
 use App\Admin\CategoryController;
 use App\Admin\DashboardController;
 use App\Admin\PostController;
+use App\Admin\SettingsController;
+use App\Admin\UploadController;
 use App\Api;
 use App\Auth;
 use App\Config;
+use App\Settings;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Factory\AppFactory;
@@ -98,6 +101,12 @@ $app->get('/api/health', function (Request $request, Response $response) {
     return json_response($response, array('status' => 'ok', 'db' => $db));
 });
 
+// Site settings consumed by the Next.js site (brand, nav, team, contact,
+// videos, ads …). Missing keys simply fall back to the frontend's static data.
+$app->get('/api/settings', function (Request $request, Response $response) {
+    return json_response($response, Settings::all());
+});
+
 // ---------------------------------------------------------------------------
 // Admin JSON API (React SPA at /admin/)
 // ---------------------------------------------------------------------------
@@ -117,6 +126,10 @@ $app->get('/api/admin/categories', array(CategoryController::class, 'index'));
 $app->post('/api/admin/categories', array(CategoryController::class, 'store'));
 $app->post('/api/admin/categories/{id:\d+}', array(CategoryController::class, 'update'));
 $app->post('/api/admin/categories/{id:\d+}/delete', array(CategoryController::class, 'delete'));
+
+$app->get('/api/admin/settings', array(SettingsController::class, 'index'));
+$app->post('/api/admin/settings', array(SettingsController::class, 'update'));
+$app->post('/api/admin/upload', array(UploadController::class, 'store'));
 
 // Default: admin SPA at root
 $app->get('/', function (Request $request, Response $response) {

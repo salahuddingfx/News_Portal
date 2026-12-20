@@ -1,14 +1,16 @@
 import type { Metadata } from 'next'
-import { FOOTER_DATA } from '@/lib/data'
-import { SITE_EDITOR, SITE_FACEBOOK, SITE_NAME } from '@/lib/site'
+import { getSiteSettings, mergeSettings } from '@/lib/cmsSettings'
+import { SITE_NAME } from '@/lib/site'
 
 export const metadata: Metadata = {
   title: `যোগাযোগ | ${SITE_NAME}`,
   description: `${SITE_NAME}-এর সাথে যোগাযোগ করুন।`,
 }
 
-export default function ContactPage() {
-  const contact = FOOTER_DATA.contact
+export default async function ContactPage() {
+  const settings = mergeSettings(await getSiteSettings())
+  const contact = settings.contact
+  const editor = settings.brand.editor
 
   return (
     <div className="min-h-screen">
@@ -23,7 +25,7 @@ export default function ContactPage() {
             <div className="space-y-6 text-gray-700 dark:text-gray-300">
               <div>
                 <h3 className="font-bold text-black dark:text-white mb-1">সম্পাদক ও প্রকাশক</h3>
-                <p>{SITE_EDITOR}</p>
+                <p>{editor}</p>
               </div>
               <div>
                 <h3 className="font-bold text-black dark:text-white mb-1">ঠিকানা</h3>
@@ -43,17 +45,19 @@ export default function ContactPage() {
                   {contact.email}
                 </a>
               </div>
-              <div>
-                <h3 className="font-bold text-black dark:text-white mb-1">ফেসবুক</h3>
-                <a
-                  href={SITE_FACEBOOK}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[#1877F2] hover:underline break-all"
-                >
-                  The Focus Cox&apos;s Bazar Facebook Page
-                </a>
-              </div>
+              {contact.facebook && (
+                <div>
+                  <h3 className="font-bold text-black dark:text-white mb-1">ফেসবুক</h3>
+                  <a
+                    href={contact.facebook}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[#1877F2] hover:underline break-all"
+                  >
+                    {settings.brand.siteName} Facebook Page
+                  </a>
+                </div>
+              )}
             </div>
 
             <form action={`mailto:${contact.email}`} method="post" encType="text/plain" className="space-y-4">

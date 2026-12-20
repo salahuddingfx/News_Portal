@@ -4,10 +4,13 @@ import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import { Play, X, Youtube } from 'lucide-react'
 import { SectionHeading } from './SectionHeading'
-import { VIDEO_DATA, YOUTUBE_CHANNEL_URL } from '@/lib/videoData'
+import { useSiteSettings } from '../SettingsProvider'
 
 export function VideoSection() {
   const [activeVideo, setActiveVideo] = useState<string | null>(null)
+  const { videos } = useSiteSettings()
+  const VIDEO_DATA = videos.items
+  const YOUTUBE_CHANNEL_URL = videos.channelUrl
 
   useEffect(() => {
     if (!activeVideo) return

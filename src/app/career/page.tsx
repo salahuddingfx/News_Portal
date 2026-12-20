@@ -1,14 +1,17 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import { Facebook, Twitter, MessageCircle, Linkedin } from 'lucide-react'
-import { SITE_CAREER_EMAIL, SITE_NAME } from '@/lib/site'
+import { SITE_NAME } from '@/lib/site'
+import { getSiteSettings, mergeSettings } from '@/lib/cmsSettings'
 
 export const metadata: Metadata = {
   title: `সাফল্যের সহযাত্রী হতে চাইলে | ${SITE_NAME}`,
   description: `প্রতিশ্রুতিশীল ও উদ্যমী তরুণদের জন্য ${SITE_NAME}-এ কাজ করার সুবর্ণ সুযোগ।`,
 }
 
-export default function CareerPage() {
+export default async function CareerPage() {
+  const brand = (await mergeSettings(await getSiteSettings())).brand
+  const careerEmail = brand.careerEmail
   const shareUrl = encodeURIComponent('https://focuscoxsbazar.com/career')
   const shareText = encodeURIComponent('সাফল্যের সহযাত্রী হতে চাইলে')
 
@@ -60,10 +63,10 @@ export default function CareerPage() {
                   সিদ্ধান্ত আপনার। {SITE_NAME}-এর সাফল্যের সঙ্গী হয়ে যারা অনেক দূর
                   যেতে চান তারা যোগাযোগ করতে পারেন। ই-মেইল:{' '}
                   <a
-                    href={`mailto:${SITE_CAREER_EMAIL}`}
+                    href={`mailto:${careerEmail}`}
                     className="text-blue-600 underline"
                   >
-                    {SITE_CAREER_EMAIL}
+                    {careerEmail}
                   </a>
                 </p>
               </div>

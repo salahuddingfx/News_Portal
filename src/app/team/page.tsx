@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
 import { ArrowUpRight, Mail, Newspaper, Users } from 'lucide-react'
-import { TEAM_GROUPS, type TeamMember } from '@/lib/teamData'
+import { type TeamMember } from '@/lib/teamData'
 import { TeamAvatar } from '@/components/team/TeamAvatar'
-import { SITE_EDITOR, SITE_EMAIL, SITE_NAME, SITE_TAGLINE } from '@/lib/site'
+import { SITE_EMAIL, SITE_NAME } from '@/lib/site'
+import { getSiteSettings, mergeSettings } from '@/lib/cmsSettings'
 import { toBnNumber } from '@/lib/readingTime'
 
 export const metadata: Metadata = {
@@ -87,7 +88,19 @@ function SectionHeader({
   )
 }
 
-export default function TeamPage() {
+export default async function TeamPage() {
+  const settings = mergeSettings(await getSiteSettings())
+  const brand = settings.brand
+  const TEAM_GROUPS = settings.team
+
+  if (TEAM_GROUPS.length === 0) {
+    return (
+      <div className="main-container py-16 text-center text-gray-500 dark:text-gray-400">
+        টিমের তথ্য এখনো যোগ করা হয়নি — শীঘ্রই যুক্ত হবে।
+      </div>
+    )
+  }
+
   const first = TEAM_GROUPS[0]
   const sections: { title: string; groups: typeof TEAM_GROUPS }[] = []
 
@@ -120,13 +133,13 @@ export default function TeamPage() {
 
           <div className="mt-6 flex flex-wrap gap-2 text-xs font-medium text-gray-200">
             <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1.5">
-              সম্পাদক ও প্রকাশক: {SITE_EDITOR}
+              সম্পাদক ও প্রকাশক: {brand.editor}
             </span>
             <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1.5">
               কক্সবাজার, বাংলাদেশ
             </span>
             <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1.5">
-              {SITE_TAGLINE}
+              {brand.tagline}
             </span>
           </div>
         </div>

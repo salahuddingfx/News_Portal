@@ -4,38 +4,45 @@ import './globals.css'
 import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
 import { ScrollToTop } from '@/components/ScrollToTop'
-import { SITE_NAME, SITE_NAME_BN, SITE_URL, SITE_DESCRIPTION } from '@/lib/site'
+import { SettingsProvider } from '@/components/SettingsProvider'
+import { SITE_URL, SITE_DESCRIPTION } from '@/lib/site'
 import { getHeadlines } from '@/lib/wp'
+import { getSiteSettings, mergeSettings } from '@/lib/cmsSettings'
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
 
-export const metadata: Metadata = {
-  metadataBase: new URL(SITE_URL),
-  title: `${SITE_NAME} | ${SITE_NAME_BN}: আজকের খবর, সর্বশেষ খবর, ব্রেকিং নিউজ`,
-  description: SITE_DESCRIPTION,
-  applicationName: SITE_NAME,
-  openGraph: {
-    title: `${SITE_NAME} | ${SITE_NAME_BN}`,
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = mergeSettings(await getSiteSettings())
+  const { siteName, siteNameBn } = settings.brand
+
+  return {
+    metadataBase: new URL(SITE_URL),
+    title: `${siteName} | ${siteNameBn}: আজকের খবর, সর্বশেষ খবর, ব্রেকিং নিউজ`,
     description: SITE_DESCRIPTION,
-    type: 'website',
-    siteName: SITE_NAME,
-    locale: 'bn_BD',
-    url: SITE_URL,
-    images: [
-      {
-        url: '/media/focus-og.png',
-        width: 1200,
-        height: 630,
-        alt: SITE_NAME,
-      },
-    ],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: `${SITE_NAME} | ${SITE_NAME_BN}`,
-    description: SITE_DESCRIPTION,
-    images: ['/media/focus-og.png'],
-  },
+    applicationName: siteName,
+    openGraph: {
+      title: `${siteName} | ${siteNameBn}`,
+      description: SITE_DESCRIPTION,
+      type: 'website',
+      siteName,
+      locale: 'bn_BD',
+      url: SITE_URL,
+      images: [
+        {
+          url: '/media/focus-og.png',
+          width: 1200,
+          height: 630,
+          alt: siteName,
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${siteName} | ${siteNameBn}`,
+      description: SITE_DESCRIPTION,
+      images: ['/media/focus-og.png'],
+    },
+  }
 }
 
 export const viewport: Viewport = {
@@ -48,6 +55,7 @@ export default async function RootLayout({
   children: React.ReactNode
 }>) {
   const headlines = await getHeadlines(5)
+  const settings = await getSiteSettings()
 
   return (
     <html lang="bn" className="scroll-smooth" suppressHydrationWarning>
@@ -67,11 +75,13 @@ export default async function RootLayout({
         >
           মূল কন্টেন্টে যান
         </a>
-        <Header headlines={headlines} />
-        <main id="main-content" tabIndex={-1}>
-          {children}
-        </main>
-        <Footer />
+        <SettingsProvider settings={settings}>
+          <Header headlines={headlines} />
+          <main id="main-content" tabIndex={-1}>
+            {children}
+          </main>
+          <Footer />
+        </SettingsProvider>
         <ScrollToTop />
       </body>
     </html>

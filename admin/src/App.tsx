@@ -5,6 +5,7 @@ import DashboardPage from './pages/DashboardPage'
 import LoginPage from './pages/LoginPage'
 import PostFormPage from './pages/PostFormPage'
 import PostsPage from './pages/PostsPage'
+import SettingsPage from './pages/SettingsPage'
 import { getToken } from './api'
 
 function RequireAuth({ children }: { children: JSX.Element }) {
@@ -30,6 +31,7 @@ export default function App() {
         <Route path="/posts/new" element={<PostFormPage />} />
         <Route path="/posts/:id/edit" element={<PostFormPage />} />
         <Route path="/categories" element={<CategoriesPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

@@ -185,6 +185,27 @@ export function deleteCategory(id: number) {
   return request<{ ok: boolean }>(`/api/admin/categories/${id}/delete`, { method: 'POST' })
 }
 
+/* ------------------------------- settings ------------------------------- */
+
+export type SettingsBag = Record<string, unknown>
+
+export const getSettings = () => request<SettingsBag>('/api/admin/settings')
+
+export function saveSetting(key: string, value: unknown) {
+  return request<{ ok: boolean; key: string }>('/api/admin/settings', {
+    method: 'POST',
+    body: { key, value },
+  })
+}
+
+/** Uploads an image (logo, team photo, ad creative) and returns its URL. */
+export async function uploadFile(file: File): Promise<string> {
+  const form = new FormData()
+  form.append('file', file)
+  const data = await request<{ url: string }>('/api/admin/upload', { method: 'POST', body: form })
+  return data.url
+}
+
 /* ------------------------------ helpers ------------------------------ */
 
 function toFormData(input: PostInput, imageFile?: File | null): FormData {

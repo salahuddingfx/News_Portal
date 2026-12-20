@@ -39,6 +39,9 @@ export default function Layout() {
           <NavLink to="/categories" className={({ isActive }) => (isActive ? 'on' : '')}>
             ক্যাটাগরি
           </NavLink>
+          <NavLink to="/settings" className={({ isActive }) => (isActive ? 'on' : '')}>
+            সেটিংস
+          </NavLink>
           <a href={SITE_HOME} target="_blank" rel="noopener noreferrer">
             সাইট দেখুন ↗
           </a>

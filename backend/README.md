@@ -73,10 +73,25 @@ the chain is CMS → WP → static (`src/lib/wp.ts`).
 | `GET /api/posts/{id}` | — | single post or `404` |
 | `GET /api/categories` | — | `{items:[{id,name,slug,postCount,…}]}` |
 | `GET /api/headlines` | `limit` (≤20) | `{items:[{id,title,image,time}]}` |
+| `GET /api/settings` | — | all site settings (brand, nav, footer, contact, videos, ads, team) |
 | `GET /api/health` | — | `{status, db}` |
 
 Posts carry `id` (public/WP-stable id → `/article/{id}`), `date`, `title`, `excerpt`,
 `content` (HTML), `image`, `category {name, slug}`, `tags[]`, `author`.
+
+## Site settings (managed in admin → "সেটিংস" tab)
+
+One JSON value per key in the `settings` table; keys: `brand`, `nav`, `footer`,
+`contact`, `videos`, `ads`, `team`. The Next.js site merges them over its static
+defaults (`src/lib/cmsSettings.ts`), so a missing key = old hardcoded data.
+
+- Seed the defaults once: `php bin/seed-settings.php` (add `--force` to
+  overwrite existing edits — careful).
+- `GET /api/settings` (public) — consumed by `getSiteSettings()` in the frontend.
+- `POST /api/admin/settings` `{key, value}` — key is allowlisted.
+- `POST /api/admin/upload` (multipart field `file`) — logos, team photos, ad
+  creatives; returns `{url}` under `APP_BASE_URL/uploads/…`.
+- Frontend picks up changes on its next ISR revalidation (~2 min).
 
 ## Admin API (Bearer token required except login)
 
@@ -92,6 +107,8 @@ Posts carry `id` (public/WP-stable id → `/article/{id}`), `date`, `title`, `ex
 | `POST /api/admin/posts/{id}` | update (same body; no image → keeps existing) |
 | `POST /api/admin/posts/{id}/delete` | `{permanent:true}` deletes, otherwise trashes |
 | `GET/POST /api/admin/categories`, `…/{id}`, `…/{id}/delete` | category CRUD |
+| `GET /api/admin/settings` · `POST /api/admin/settings` | read / write one settings key (`{key, value}`) |
+| `POST /api/admin/upload` | multipart field `file` → `{url}` (logos, photos, ad images) |
 
 Send `Authorization: Bearer <token>` on every protected call.
 

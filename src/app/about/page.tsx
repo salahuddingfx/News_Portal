@@ -1,12 +1,15 @@
 import type { Metadata } from 'next'
-import { SITE_EDITOR, SITE_NAME, SITE_NAME_BN, SITE_TAGLINE } from '@/lib/site'
+import { SITE_NAME } from '@/lib/site'
+import { getSiteSettings, mergeSettings } from '@/lib/cmsSettings'
 
 export const metadata: Metadata = {
   title: `আমাদের সম্পর্কে | ${SITE_NAME}`,
-  description: `${SITE_NAME} (${SITE_NAME_BN}) - কক্সবাজার ও দেশ-বিদেশের নির্ভরযোগ্য বাংলা অনলাইন নিউজ পোর্টাল সম্পর্কে জানুন।`,
+  description: `${SITE_NAME} (কক্সবাজার ফোকাস) - কক্সবাজার ও দেশ-বিদেশের নির্ভরযোগ্য বাংলা অনলাইন নিউজ পোর্টাল সম্পর্কে জানুন।`,
 }
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const brand = (await mergeSettings(await getSiteSettings())).brand
+
   return (
     <div className="min-h-screen">
       <section className="py-10">
@@ -17,14 +20,14 @@ export default function AboutPage() {
           </div>
 
           <div className="mb-6 rounded-lg border border-gray-200 dark:border-gray-700 bg-[#F9F9F9] dark:bg-[#1a1a1a] px-5 py-4">
-            <p className="text-sm font-semibold text-[#D12026]">{SITE_NAME_BN}</p>
-            <p className="text-xl font-bold text-black dark:text-white">{SITE_NAME}</p>
-            <p className="text-sm text-gray-600 dark:text-gray-400">{SITE_TAGLINE}</p>
+            <p className="text-sm font-semibold text-[#D12026]">{brand.siteNameBn}</p>
+            <p className="text-xl font-bold text-black dark:text-white">{brand.siteName}</p>
+            <p className="text-sm text-gray-600 dark:text-gray-400">{brand.tagline}</p>
           </div>
 
           <div className="text-gray-700 dark:text-gray-300 leading-relaxed space-y-5">
             <p>
-              <strong className="text-black dark:text-white">সম্পাদক ও প্রকাশক:</strong> {SITE_EDITOR}
+              <strong className="text-black dark:text-white">সম্পাদক ও প্রকাশক:</strong> {brand.editor}
             </p>
             <p>
               ফোকাস কক্সবাজার (focuscoxsbazar.com) একটি জনপ্রিয় বাংলা অনলাইন নিউজ পোর্টাল। নির্ভীক,

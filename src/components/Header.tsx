@@ -10,9 +10,9 @@ import { HamburgerIcon } from './HamburgerIcon'
 import { ThemeToggle } from './ThemeToggle'
 import { HeaderDate } from './HeaderDate'
 import { NotificationBell } from './NotificationBell'
-import { NAV_CATEGORIES, NAV_MORE } from '@/lib/data'
 import { NOTIFICATIONS, type NotificationItem } from '@/lib/notificationData'
-import { SITE_NAME } from '@/lib/site'
+import { useSiteSettings } from './SettingsProvider'
+import type { NavCategory } from '@/lib/cmsSettings'
 
 function normalizePath(value: string) {
   try {
@@ -28,10 +28,11 @@ export function Header({ headlines = NOTIFICATIONS }: { headlines?: Notification
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [mobileMenuCategory, setMobileMenuCategory] = useState<string | null>(null)
   const [openDropdown, setOpenDropdown] = useState<string | null>(null)
+  const { brand, navCategories, navMore } = useSiteSettings()
 
-  const topLevelHrefs = new Set(NAV_CATEGORIES.map((cat) => normalizePath(cat.href)))
+  const topLevelHrefs = new Set(navCategories.map((cat) => normalizePath(cat.href)))
 
-  const isCategoryActive = (cat: (typeof NAV_CATEGORIES)[number]) => {
+  const isCategoryActive = (cat: NavCategory) => {
     if (normalizePath(cat.href) === pathname) return true
     return cat.subcategories.some((sub) => {
       const href = normalizePath(`/topic/${encodeURIComponent(sub)}`)
@@ -39,7 +40,7 @@ export function Header({ headlines = NOTIFICATIONS }: { headlines?: Notification
     })
   }
 
-  const isMoreActive = NAV_MORE.some((item) => normalizePath(item.href) === pathname)
+  const isMoreActive = navMore.some((item) => normalizePath(item.href) === pathname)
 
   useEffect(() => {
     setOpenDropdown(null)
@@ -70,7 +71,7 @@ export function Header({ headlines = NOTIFICATIONS }: { headlines?: Notification
     setMobileMenuOpen(true)
   }
 
-  const activateSubmenu = (cat: (typeof NAV_CATEGORIES)[number]) => {
+  const activateSubmenu = (cat: NavCategory) => {
     if (window.matchMedia('(max-width: 1023px)').matches) {
       openMobileMenu(cat.slug)
       return
@@ -120,18 +121,18 @@ export function Header({ headlines = NOTIFICATIONS }: { headlines?: Notification
               </div>
 
               {/* Center: real logo */}
-              <a href="/" className="shrink-0 flex items-center justify-center" aria-label={`${SITE_NAME} হোম`}>
+              <a href="/" className="shrink-0 flex items-center justify-center" aria-label={`${brand.siteName} হোম`}>
                 <Image
-                  src="/media/logoLight.png"
-                  alt={SITE_NAME}
+                  src={brand.logoLight}
+                  alt={brand.siteName}
                   width={220}
                   height={77}
                   priority
                   className="w-[140px] sm:w-[220px] h-auto dark:hidden"
                 />
                 <Image
-                  src="/media/logoDark.png"
-                  alt={SITE_NAME}
+                  src={brand.logoDark}
+                  alt={brand.siteName}
                   width={220}
                   height={77}
                   className="hidden dark:block w-[140px] sm:w-[220px] h-auto"
@@ -158,7 +159,7 @@ export function Header({ headlines = NOTIFICATIONS }: { headlines?: Notification
         <div className="relative block h-10 bg-[#2F343F] lg:h-[38px]">
           <nav className="main-container h-full overflow-x-auto overflow-y-hidden scrollbar-hide lg:overflow-visible" aria-label="প্রধান মেনু">
             <ul className="flex h-full w-max items-center gap-0.5">
-              {NAV_CATEGORIES.map((cat) => {
+              {navCategories.map((cat) => {
                 const active = isCategoryActive(cat)
                 return (
                   <li
@@ -252,7 +253,7 @@ export function Header({ headlines = NOTIFICATIONS }: { headlines?: Notification
                   }`}
                 >
                   <div className="min-w-[190px] bg-white dark:bg-[#1a1a1a] border border-gray-200 dark:border-gray-700 rounded-b-md shadow-xl py-2">
-                    {NAV_MORE.map((item) => (
+                    {navMore.map((item) => (
                       <a
                         key={item.name}
                         href={item.href}

@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import { AdSlot } from '../AdSlot'
+import { useSiteSettings } from '../SettingsProvider'
 
 interface SideStory {
   id: string
@@ -29,6 +31,7 @@ export function ArticleSidebar({
   stickyMode?: boolean
 }) {
   const [tab, setTab] = useState<'latest' | 'popular'>('latest')
+  const { ads } = useSiteSettings()
   const list = tab === 'latest' ? latest : popular
   const visibleList = stickyMode ? list.slice(0, 6) : list
 
@@ -41,13 +44,13 @@ export function ArticleSidebar({
       }
     >
       {!compact && (
-        <div
-          className={`w-full flex items-center justify-center border border-dashed border-gray-300 dark:border-gray-700 text-gray-400 dark:text-gray-500 text-sm ${
+        <AdSlot
+          ad={ads.articleSidebar}
+          className="w-full flex items-center justify-center overflow-hidden text-sm text-gray-400 dark:text-gray-500"
+          placeholderClassName={`w-full flex items-center justify-center border border-dashed border-gray-300 dark:border-gray-700 text-gray-400 dark:text-gray-500 text-sm ${
             stickyMode ? 'min-h-[180px]' : 'min-h-[250px]'
           }`}
-        >
-          বিজ্ঞাপন
-        </div>
+        />
       )}
 
       <div className={compact ? 'w-full' : 'w-full pb-5'}>
@@ -116,9 +119,11 @@ export function ArticleSidebar({
       </div>
 
       {!compact && !stickyMode && (
-        <div className="w-full flex items-center justify-center border border-dashed border-gray-300 dark:border-gray-700 min-h-[100px] text-gray-400 dark:text-gray-500 text-sm">
-          বিজ্ঞাপন
-        </div>
+        <AdSlot
+          ad={ads.sidebarBottom}
+          className="w-full flex items-center justify-center overflow-hidden text-sm text-gray-400 dark:text-gray-500"
+          placeholderClassName="w-full flex items-center justify-center border border-dashed border-gray-300 dark:border-gray-700 min-h-[100px] text-gray-400 dark:text-gray-500 text-sm"
+        />
       )}
     </div>
   )

@@ -39,17 +39,27 @@ This is a rebrand of a Dhaka Mail clone. Preserve the cloned layout and responsi
 
 - **Custom PHP Slim + MySQL backend is the CMS** (`backend/`, see `backend/README.md`).
   JSON API only — public `/api/posts`, `/api/posts/{id}`, `/api/categories`,
-  `/api/headlines`, plus protected `/api/admin/*` (Bearer token) for the admin.
-  Local dev: `cd backend && php -S 127.0.0.1:8080 -t public public/router.php`, DB `focus_cms`
+  `/api/headlines`, `/api/settings`, plus protected `/api/admin/*` (Bearer token)
+  for the admin. Local dev: `cd backend && php -S 127.0.0.1:8080 -t public public/router.php`,
+  DB `focus_cms`
   (root/`Salah5537` in `backend/.env`), admin login `admin`/`Salah5537` (change it).
   `src/lib/wp.ts` reads `CMS_API_URL` first (e.g. `http://127.0.0.1:8080/api` in
   `.env.local`), falls back to the WordPress REST API, then to the static files below —
   the chain is **CMS → WP → static**, so the site never hard-fails.
 - **Admin panel = React + Vite** (`admin/`): Login, Dashboard, খবর CRUD (image
-  upload), ক্যাটাগরি CRUD — Bengali UI, token in localStorage. `npm run dev` serves
+  upload), ক্যাটাগরি CRUD, **সেটিংস** — Bengali UI, token in localStorage. `npm run dev` serves
   it at `http://localhost:5173/admin/` (proxies `/api` → :8080); `npm run build`
   outputs into `backend/public/admin/` (committed, so shared hosting needs no Node),
   served at `https://<api-host>/admin/`. No PHP views remain.
+- **Site settings are CMS-managed** (`settings` table, seeded by
+  `backend/bin/seed-settings.php`): brand/logo, navbar + "আরও" links (add/rename/
+  reorder/hide), footer links & socials, contact info, YouTube videos, ad slots
+  (banner / home inline / article sidebar ×2 — HTML code or image+link), team
+  groups/members (photo + bio). Frontend: `src/lib/cmsSettings.ts`
+  (`getSiteSettings()` server-side, `mergeSettings()` over static defaults) and
+  `src/components/SettingsProvider.tsx` (`useSiteSettings()` in client components);
+  `src/components/AdSlot.tsx` renders ad HTML/image/placeholder. Changes appear
+  after ISR revalidation (~2 min).
 - WP content was migrated with `backend/bin/migrate-wp.php` (18 posts, 17 categories,
   `wp_id` keeps `/article/<id>` URLs stable; WP images downloaded to
   `public/media/focus/wp/` so nothing hotlinks). Junk ids still excluded via
@@ -131,6 +141,7 @@ Top-level: প্রচ্ছদ, কক্সবাজার, চট্টগ�
 
 ## Last verified
 
+- 2026-12-17 (6): **whole site now CMS-managed from the admin panel** — new `settings` table + `Settings.php` + public `GET /api/settings` + admin `GET/POST /api/admin/settings` (key allowlist) + `POST /api/admin/upload` (logos/photos/ads) + `bin/seed-settings.php` (seeds defaults; `--force` overwrites). Admin got a **সেটিংস** tab (7 sections: brand/logo with upload, navbar add/rename/reorder/hide + আরও menu, footer links/socials, contact, YouTube videos, 4 ad slots [banner, homeInline, articleSidebar, sidebarBottom] as HTML or image+link, team groups/members with photo+bio) built on a generic reorderable `ListEditor`. Frontend: `src/lib/cmsSettings.ts` (fetch + merge over static defaults — missing key = old data), `SettingsProvider`/`useSiteSettings()` wired in the root layout (Header/MobileMenu/Footer/VideoSection/ArticleSidebar now CMS-driven), server pages call `getSiteSettings()` (AdBanner, TopNews, search ad, contact, about, career, team list; `team/[slug]` is on-demand ISR with `revalidate=300`, `generateStaticParams` removed), `AdSlot` renders ad HTML/image/dashed placeholder, layout metadata became `generateMetadata`. Verified: settings roundtrip via API (nav rename → home/contact/team pages updated after ISR revalidation, restored), bad key → 422, no token → 401, upload → URL, admin `tsc+vite` build pass, **`npm run build` (Next) exit 0**, all routes 200 (home/team/contact/about/career/article/topic/search/team-slug), ads placeholder + videos empty state render, `/search` needs URL-encoded `q`.
 - 2026-12-17 (5): **admin panel rebuilt as a separate React + Vite app** (`admin/`) — PHP views/controllers/`View.php`/`admin.css` deleted; backend is now JSON-only with **Bearer-token auth** (`auth_tokens` table, sha256-hashed, 7-day expiry, logout revokes) and `/api/admin/*` routes (login/logout/me, stats, posts CRUD incl. multipart image upload, categories CRUD). Vite `base: '/admin/'`, builds into committed `backend/public/admin/`, `router.php`+`.htaccess` serve the SPA shell for any `/admin*` path. Bengali UI (login/dashboard/posts/form/categories), token in localStorage, dev server proxies `/api` → :8080. Fixes: Bengali conjunct slugs (`\p{M}` kept → `জলবায়ু-ও-পরিবেশ`), create response now joins `categoryName`. Verified: login (wrong→401/right→token), `me`, stats, 401 without token, posts list/create/update/trash/permanent-delete, category CRUD, logout kills token, SPA shell at `/admin`, `/admin` and deep links, absolute assets, root→`/admin/` redirect, CORS preflight, Vite dev shell+proxy, public API unaffected, `npm run build` (Next) passed.
 - 2026-12-17 (4): **custom PHP Slim + MySQL backend built and wired in** — `backend/` (Slim 4, PDO, session auth + CSRF, admin panel: login/dashboard/খবর CRUD with image upload/ক্যাটাগরি CRUD, public REST API `/api/posts|categories|headlines|health`, `bin/migrate-wp.php`, `bin/create-admin.php`, Apache `.htaccess` + `php -S` router). DB `focus_cms` seeded: 18 posts (wp_id 78–396), 17 categories, 17 WP images downloaded to `public/media/focus/wp/`. `src/lib/wp.ts` now tries `CMS_API_URL` first, then WP, then static. Verified: API list/filter/search/single/headlines/404; admin login (wrong+right password), CSRF 403, auth redirect, post create with image upload → API shows it (wp_id 401), trash→permanent delete, category CRUD; Next build passed and home/article/topic/search render CMS content (34 local CMS images on home); dead-CMS rebuild (`CMS_API_URL` → 127.0.0.1:9) falls back to WP correctly.
 - 2026-12-17 (3): **WordPress headless integration** — new `src/lib/wp.ts` (REST client, junk-ID exclusion, static fallback); home/article/topic/search/location/header-ticker now read live WP data via server props (`revalidate: 300`); sections accept optional `stories` props (static defaults kept); `next.config.js` allows `focuscoxsbazar.com` images. WP still contains the 25 junk posts — excluded in code until trashed in WP admin. `npm run build` passed (19 pages); verified live WP images (`wp-content/uploads`) on home/article/topic, search “কক্সবাজার” → 14 results, location → 14 stories, junk IDs render not-found, and dead-API fallback (`WP_API_URL` → unreachable host) keeps every route working on static data.

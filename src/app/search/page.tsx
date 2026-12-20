@@ -3,8 +3,10 @@ import { ARTICLE_DATA, type ArticleDetail } from '@/lib/articleData'
 import { CATEGORY_DATA } from '@/lib/categoryData'
 import { ALL_HOME_STORIES } from '@/lib/homeData'
 import { ArticleSidebar } from '@/components/article/ArticleSidebar'
+import { AdSlot } from '@/components/AdSlot'
 import { SITE_NAME } from '@/lib/site'
 import { getAllArticles, getLatestStories } from '@/lib/wp'
+import { getSiteSettings, mergeSettings } from '@/lib/cmsSettings'
 
 interface SearchResult {
   id: string
@@ -91,7 +93,12 @@ export default async function SearchPage({
   searchParams: { q?: string }
 }) {
   const query = searchParams.q || ''
-  const [articles, latestAll] = await Promise.all([getAllArticles(), getLatestStories(16)])
+  const [articles, latestAll, siteSettings] = await Promise.all([
+    getAllArticles(),
+    getLatestStories(16),
+    getSiteSettings(),
+  ])
+  const settings = mergeSettings(siteSettings)
   const results = searchAll(query, articles)
   const latest = latestAll.slice(0, 8)
   const popular = latestAll.slice(8, 16)
@@ -99,9 +106,11 @@ export default async function SearchPage({
   return (
     <div className="main-container-inner">
       <div className="flex justify-center items-center dark:bg-inherit w-full h-[120px]">
-        <div className="w-[970px] h-[90px] max-w-full border border-dashed border-gray-300 dark:border-gray-700 flex items-center justify-center text-gray-400 dark:text-gray-500 text-sm">
-          বিজ্ঞাপন
-        </div>
+        <AdSlot
+          ad={settings.ads.banner}
+          className="w-[970px] h-[90px] max-w-full overflow-hidden text-sm text-gray-400 dark:text-gray-500"
+          placeholderClassName="w-[970px] h-[90px] max-w-full border border-dashed border-gray-300 dark:border-gray-700 flex items-center justify-center text-gray-400 dark:text-gray-500 text-sm"
+        />
       </div>
 
       <div className="grid grid-cols-3 gap-5">

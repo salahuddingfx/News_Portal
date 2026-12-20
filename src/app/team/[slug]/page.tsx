@@ -2,28 +2,32 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ArrowLeft, Mail, Users } from 'lucide-react'
-import { TEAM_GROUPS, type TeamMember } from '@/lib/teamData'
 import { TeamAvatar } from '@/components/team/TeamAvatar'
 import { SITE_EMAIL, SITE_NAME, SITE_URL, SITE_TAGLINE } from '@/lib/site'
+import { getSiteSettings, mergeSettings } from '@/lib/cmsSettings'
 
 interface TeamDetailProps {
   params: { slug: string }
 }
 
-function findMember(slug: string) {
-  for (const group of TEAM_GROUPS) {
+function findMember(slug: string, groups: Awaited<ReturnType<typeof loadTeam>>) {
+  for (const group of groups) {
     const member = group.members.find((item) => item.slug === slug)
     if (member) return { member, group }
   }
   return null
 }
 
-export function generateStaticParams() {
-  return TEAM_GROUPS.flatMap((group) => group.members.map((member) => ({ slug: member.slug })))
+async function loadTeam() {
+  return mergeSettings(await getSiteSettings()).team
 }
 
-export function generateMetadata({ params }: TeamDetailProps): Metadata {
-  const found = findMember(params.slug)
+// Team data lives in the CMS — render on demand and refresh every 5 minutes
+// so newly added members/profiles appear without a redeploy.
+export const revalidate = 300
+
+export async function generateMetadata({ params }: TeamDetailProps): Promise<Metadata> {
+  const found = findMember(params.slug, await loadTeam())
   if (!found) return { title: `টিম | ${SITE_NAME}` }
 
   return {
@@ -40,8 +44,8 @@ export function generateMetadata({ params }: TeamDetailProps): Metadata {
   }
 }
 
-export default function TeamDetailPage({ params }: TeamDetailProps) {
-  const found = findMember(params.slug)
+export default async function TeamDetailPage({ params }: TeamDetailProps) {
+  const found = findMember(params.slug, await loadTeam())
   if (!found) notFound()
 
   const { member, group } = found
