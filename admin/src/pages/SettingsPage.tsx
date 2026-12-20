@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { getSettings, saveSetting, uploadFile, type SettingsBag } from '../api'
+import { getSettings, saveSetting, type SettingsBag } from '../api'
 import ListEditor, { type Col } from '../components/settings/ListEditor'
+import { FileUploader } from '../components/FileUploader'
 
 type Bag = Record<string, any>
 type Tab = 'brand' | 'nav' | 'footer' | 'contact' | 'videos' | 'ads' | 'team'
@@ -193,40 +194,29 @@ function Text({
 
 function BrandSection({ value, onChange }: { value: Bag; onChange: (v: Bag) => void }) {
   const set = (k: string) => (v: string) => onChange({ ...value, [k]: v })
-  const pick = (k: string) => {
-    const input = document.createElement('input')
-    input.type = 'file'
-    input.accept = 'image/*'
-    input.onchange = async () => {
-      const file = input.files?.[0]
-      if (!file) return
-      try {
-        set(k)(await uploadFile(file))
-      } catch (err) {
-        window.alert(err instanceof Error ? err.message : 'আপলোড ব্যর্থ হয়েছে।')
-      }
-    }
-    input.click()
-  }
 
   return (
     <div className="stack">
       <div className="form-grid">
         <div>
-          <p style={{ margin: '0 0 5px', fontSize: 14.5, fontWeight: 600 }}>লোগো (লাইট মোড)</p>
-          {value.logoLight ? <img src={value.logoLight} alt="" style={{ maxHeight: 70, borderRadius: 8, border: '1px solid var(--line)', background: '#fff', padding: 4, display: 'block', marginBottom: 6 }} /> : null}
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button type="button" className="btn" onClick={() => pick('logoLight')}>ছবি বেছে নিন…</button>
-            {value.logoLight && <button type="button" className="btn btn-ghost" onClick={() => set('logoLight')('')}>মুছুন</button>}
-          </div>
+          <FileUploader
+            label="লোগো (লাইট মোড)"
+            value={value.logoLight ?? ''}
+            onChange={set('logoLight')}
+            onRemove={() => set('logoLight')('')}
+            hint="হালকা ব্যাকগ্রাউন্ডে দেখানো হবে"
+            previewBg="#ffffff"
+          />
         </div>
         <div>
-          <p style={{ margin: '0 0 5px', fontSize: 14.5, fontWeight: 600 }}>লোগো (ডার্ক মোড)</p>
-          {value.logoDark ? <img src={value.logoDark} alt="" style={{ maxHeight: 70, borderRadius: 8, border: '1px solid var(--line)', background: '#111', padding: 4, display: 'block', marginBottom: 6 }} /> : null}
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button type="button" className="btn" onClick={() => pick('logoDark')}>ছবি বেছে নিন…</button>
-            {value.logoDark && <button type="button" className="btn btn-ghost" onClick={() => set('logoDark')('')}>মুছুন</button>}
-          </div>
+          <FileUploader
+            label="লোগো (ডার্ক মোড)"
+            value={value.logoDark ?? ''}
+            onChange={set('logoDark')}
+            onRemove={() => set('logoDark')('')}
+            hint="গাঢ় ব্যাকগ্রাউন্ডে দেখানো হবে"
+            previewBg="#111111"
+          />
         </div>
         <Text label="সাইটের নাম (ইংরেজি)" value={value.siteName ?? ''} onChange={set('siteName')} />
         <Text label="সাইটের নাম (বাংলা)" value={value.siteNameBn ?? ''} onChange={set('siteNameBn')} />
@@ -407,6 +397,13 @@ function AdSlotEditor({ slot, value, onChange }: { slot: { key: string; label: s
           onChange={(e) => set('html', e.target.value)}
         />
       </label>
+      <FileUploader
+        label="বিজ্ঞাপনের ছবি (HTML না থাকলে এটি দেখানো হবে)"
+        value={ad.image ?? ''}
+        onChange={(url) => set('image', url)}
+        onRemove={() => set('image', '')}
+        hint="আপলোড করলে URL নিচের ঘরেও বসবে; নিচে সরাসরি লিংকও দেওয়া যায়।"
+      />
       <div className="form-grid">
         <label>
           অথবা ছবির URL
@@ -416,30 +413,6 @@ function AdSlotEditor({ slot, value, onChange }: { slot: { key: string; label: s
           ছবিতে ক্লিক করলে যে লিংকে যাবে
           <input type="text" value={ad.href ?? ''} placeholder="https://…" onChange={(e) => set('href', e.target.value)} />
         </label>
-      </div>
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-        <button
-          type="button"
-          className="btn"
-          onClick={async () => {
-            const input = document.createElement('input')
-            input.type = 'file'
-            input.accept = 'image/*'
-            input.onchange = async () => {
-              const file = input.files?.[0]
-              if (!file) return
-              try {
-                set('image', await uploadFile(file))
-              } catch (err) {
-                window.alert(err instanceof Error ? err.message : 'আপলোড ব্যর্থ হয়েছে।')
-              }
-            }
-            input.click()
-          }}
-        >
-          ছবি আপলোড…
-        </button>
-        {ad.image ? <img src={ad.image} alt="" style={{ maxHeight: 50, borderRadius: 6, border: '1px solid var(--line)' }} /> : null}
       </div>
     </section>
   )

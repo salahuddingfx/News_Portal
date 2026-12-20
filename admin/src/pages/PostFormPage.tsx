@@ -11,6 +11,8 @@ import {
   type PostInput,
   type PostStatus,
 } from '../api'
+import { FileUploader } from '../components/FileUploader'
+import { DateTimePicker } from '../components/DateTimePicker'
 
 const EMPTY: PostInput = {
   title: '',
@@ -25,7 +27,7 @@ const EMPTY: PostInput = {
   image_url: '',
 }
 
-/** "2026-11-22 17:41:21" → "2026-11-22T17:41" for <input type="datetime-local">. */
+/** "2026-11-22 17:41:21" → "2026-11-22T17:41" for the date/time picker. */
 function toLocalInput(value: string | null): string {
   if (!value) return ''
   const match = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/.exec(value)
@@ -40,8 +42,6 @@ export default function PostFormPage() {
   const [form, setForm] = useState<PostInput>(EMPTY)
   const [categories, setCategories] = useState<CategoryItem[]>([])
   const [post, setPost] = useState<PostDetail | null>(null)
-  const [imageFile, setImageFile] = useState<File | null>(null)
-  const [imagePreview, setImagePreview] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(Boolean(postId))
@@ -69,7 +69,6 @@ export default function PostFormPage() {
           image_alt: data.imageAlt,
           image_url: /^https?:\/\//i.test(data.image) ? data.image : '',
         })
-        setImagePreview(data.image)
       })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false))
@@ -79,21 +78,15 @@ export default function PostFormPage() {
     setForm((prev) => ({ ...prev, [key]: value }))
   }
 
-  function handleFile(file: File | undefined) {
-    if (!file) return
-    setImageFile(file)
-    setImagePreview(URL.createObjectURL(file))
-  }
-
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     setBusy(true)
     setError('')
     try {
       if (postId) {
-        await updatePost(postId, form, imageFile)
+        await updatePost(postId, form)
       } else {
-        await createPost(form, imageFile)
+        await createPost(form)
       }
       navigate('/posts')
     } catch (err) {
@@ -104,6 +97,9 @@ export default function PostFormPage() {
   }
 
   if (loading) return <div className="loading">লোড হচ্ছে…</div>
+
+  // আপলোড করা ছবি না থাকলে বিদ্যমান ছবিই দেখানো হয় (সংরক্ষণে সেটিই থাকবে)
+  const currentImage = form.image_url || (post?.image ? publicImageUrl(post.image) : '')
 
   return (
     <>
@@ -171,12 +167,16 @@ export default function PostFormPage() {
           />
         </label>
 
+        <div className="span-2">
+          <FileUploader
+            label="ছবি আপলোড"
+            value={currentImage}
+            onChange={(url) => set('image_url', url)}
+            hint="ছবি সরাসরি আপলোড হবে; পুরনো ছবি থাকলে নতুন ছবি বাছলে সেটিই বদলাবে।"
+          />
+        </div>
         <label>
-          ছবি আপলোড
-          <input type="file" accept="image/*" onChange={(e) => handleFile(e.target.files?.[0])} />
-        </label>
-        <label>
-          অথবা ছবির URL <span className="muted small">(আপলোড না থাকলে)</span>
+          অথবা ছবির URL <span className="muted small">(সরাসরি লিংক)</span>
           <input
             type="url"
             value={form.image_url}
@@ -184,16 +184,6 @@ export default function PostFormPage() {
             placeholder="https://…"
           />
         </label>
-
-        {(imagePreview || post?.image) && (
-          <div className="span-2 thumb-preview">
-            <img
-              src={imageFile ? imagePreview : publicImageUrl(imagePreview || post?.image || '')}
-              alt=""
-            />
-            <span className="muted small">{imageFile ? imageFile.name : imagePreview || post?.image}</span>
-          </div>
-        )}
 
         <label className="span-2">
           ছবির alt টেক্সট
@@ -212,11 +202,7 @@ export default function PostFormPage() {
 
         <label>
           প্রকাশের সময়
-          <input
-            type="datetime-local"
-            value={form.published_at}
-            onChange={(e) => set('published_at', e.target.value)}
-          />
+          <DateTimePicker value={form.published_at} onChange={(v) => set('published_at', v)} />
         </label>
 
         <label className="span-2">

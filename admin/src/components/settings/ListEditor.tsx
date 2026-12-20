@@ -1,4 +1,4 @@
-import { uploadFile } from '../../api'
+import { FileUploader } from '../FileUploader'
 
 export interface Col {
   key: string
@@ -38,16 +38,6 @@ export default function ListEditor({ rows, cols, onChange, addLabel = '+ যো�
 
   function remove(index: number) {
     onChange(rows.filter((_, i) => i !== index))
-  }
-
-  async function handleImage(index: number, file: File | undefined) {
-    if (!file) return
-    try {
-      const url = await uploadFile(file)
-      setRow(index, 'image', url)
-    } catch (err) {
-      window.alert(err instanceof Error ? err.message : 'আপলোড ব্যর্থ হয়েছে।')
-    }
   }
 
   if (rows.length === 0) {
@@ -101,15 +91,12 @@ export default function ListEditor({ rows, cols, onChange, addLabel = '+ যো�
                       ))}
                     </select>
                   ) : col.type === 'image' ? (
-                    <div className="thumb-preview" style={{ minWidth: 150 }}>
-                      {row[col.key] ? (
-                        <img src={String(row[col.key])} alt="" style={{ maxHeight: 60 }} />
-                      ) : null}
-                      <input
-                        type="file"
-                        accept="image/*"
-                        style={{ fontSize: 13, padding: '4px 6px' }}
-                        onChange={(e) => handleImage(index, e.target.files?.[0])}
+                    <div style={{ minWidth: 170 }}>
+                      <FileUploader
+                        compact
+                        value={String(row[col.key] ?? '')}
+                        onChange={(url) => setRow(index, col.key, url)}
+                        onRemove={() => setRow(index, col.key, '')}
                       />
                     </div>
                   ) : (

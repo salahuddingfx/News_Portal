@@ -166,13 +166,13 @@ export function listPosts(params: { status?: string; q?: string } = {}) {
 
 export const getPost = (id: number) => request<PostDetail>(`/api/admin/posts/${id}`)
 
-export function createPost(input: PostInput, imageFile?: File | null) {
-  const form = toFormData(input, imageFile)
+export function createPost(input: PostInput) {
+  const form = toFormData(input)
   return request<PostItem>('/api/admin/posts', { method: 'POST', body: form })
 }
 
-export function updatePost(id: number, input: PostInput, imageFile?: File | null) {
-  const form = toFormData(input, imageFile)
+export function updatePost(id: number, input: PostInput) {
+  const form = toFormData(input)
   return request<PostItem>(`/api/admin/posts/${id}`, { method: 'POST', body: form })
 }
 
@@ -215,21 +215,60 @@ export function saveSetting(key: string, value: unknown) {
   })
 }
 
-/** Uploads an image (logo, team photo, ad creative) and returns its URL. */
-export async function uploadFile(file: File): Promise<string> {
-  const form = new FormData()
-  form.append('file', file)
-  const data = await request<{ url: string }>('/api/admin/upload', { method: 'POST', body: form })
-  return data.url
+/** Uploads an image (logo, team photo, ad creative) and returns its URL,
+ *  reporting progress (0–100) for the uploader's progress bar. */
+export function uploadFileWithProgress(
+  file: File,
+  onProgress: (percent: number) => void
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const form = new FormData()
+    form.append('file', file)
+
+    const xhr = new XMLHttpRequest()
+    xhr.open('POST', `${API_BASE}/api/admin/upload`)
+    const token = getToken()
+    if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`)
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) {
+        onProgress(Math.round((event.loaded / event.total) * 100))
+      }
+    }
+    xhr.onload = () => {
+      let data: Record<string, unknown> = {}
+      try {
+        data = JSON.parse(xhr.responseText) as Record<string, unknown>
+      } catch {
+        /* non-JSON body */
+      }
+      if (xhr.status >= 200 && xhr.status < 300 && typeof data.url === 'string') {
+        onProgress(100)
+        resolve(data.url)
+      } else if (xhr.status === 401) {
+        clearToken()
+        if (!window.location.hash.startsWith('#/login')) window.location.hash = '#/login'
+        reject(new ApiError('সেশন শেষ হয়েছে — আবার লগইন করুন।', 401))
+      } else {
+        reject(
+          new ApiError(
+            typeof data.error === 'string' ? data.error : `আপলোড ব্যর্থ হয়েছে (${xhr.status})`,
+            xhr.status
+          )
+        )
+      }
+    }
+    xhr.onerror = () => reject(new ApiError('নেটওয়ার্ক সংযোগ ব্যর্থ — আবার চেষ্টা করুন।', 0))
+    xhr.send(form)
+  })
 }
 
 /* ------------------------------ helpers ------------------------------ */
 
-function toFormData(input: PostInput, imageFile?: File | null): FormData {
+function toFormData(input: PostInput): FormData {
   const form = new FormData()
   for (const [key, value] of Object.entries(input)) {
     form.append(key, value === null || value === undefined ? '' : String(value))
   }
-  if (imageFile) form.append('image', imageFile)
   return form
 }

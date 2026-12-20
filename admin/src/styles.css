@@ -460,3 +460,209 @@ textarea.mono {
     text-align: left;
   }
 }
+
+/* ---------------------------- File uploader ---------------------------- */
+.fu {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fu-label {
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.fu-input {
+  display: none;
+}
+.fu-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 18px 12px;
+  border: 1.5px dashed var(--line);
+  border-radius: 10px;
+  background: #fafbfc;
+  color: var(--muted);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+.fu-zone:hover,
+.fu-zone.is-drag {
+  border-color: var(--red);
+  background: #fdf3f4;
+  color: var(--red);
+}
+.fu-zone.is-busy {
+  cursor: default;
+}
+.fu-main {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+.fu-zone.is-drag .fu-main {
+  color: var(--red);
+}
+.fu-sub {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.fu-bar {
+  width: 100%;
+  max-width: 280px;
+  height: 8px;
+  background: #eceef1;
+  border-radius: 99px;
+  overflow: hidden;
+}
+.fu-bar-fill {
+  height: 100%;
+  background: var(--red);
+  border-radius: 99px;
+  transition: width 0.2s;
+}
+.fu-err {
+  color: #b02a30;
+  font-size: 13px;
+  font-weight: 600;
+}
+.fu-hint {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 400;
+}
+.fu-preview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  transition: border-color 0.15s;
+}
+.fu-preview.is-drag {
+  border-color: var(--red);
+  background: #fdf3f4;
+}
+.fu-preview img {
+  height: 54px;
+  max-width: 170px;
+  object-fit: contain;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+}
+.fu-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.fu-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fu-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.fu-actions .btn {
+  padding: 5px 11px;
+  font-size: 13.5px;
+}
+/* compact (table cells) */
+.fu-compact .fu-zone {
+  padding: 9px 6px;
+  gap: 2px;
+}
+.fu-compact .fu-main {
+  font-size: 13px;
+}
+.fu-compact .fu-preview {
+  padding: 5px 7px;
+  gap: 7px;
+}
+.fu-compact .fu-preview img {
+  height: 38px;
+  max-width: 90px;
+}
+.fu-compact .fu-name {
+  font-size: 12.5px;
+}
+
+/* --------------------------- Date/time picker --------------------------- */
+.dt {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dt-inputs {
+  display: flex;
+  gap: 8px;
+}
+.dt-inputs input[type='date'] {
+  flex: 1;
+  min-width: 0;
+}
+.dt-inputs input[type='time'] {
+  flex: 0 0 125px;
+}
+.dt-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.dt-preview {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+.dt-preview.is-empty {
+  font-weight: 400;
+  color: var(--muted);
+}
+.dt-quick {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.chip {
+  font: inherit;
+  font-size: 13px;
+  padding: 3px 11px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+.chip:hover {
+  border-color: var(--red);
+  color: var(--red);
+}
+.chip:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.chip:disabled:hover {
+  border-color: var(--line);
+  color: var(--text);
+}
+.chip-danger:hover {
+  border-color: #b02a30;
+  color: #b02a30;
+}
