@@ -9,11 +9,8 @@ DirectoryIndex index.php index.html
   RewriteCond %{REQUEST_FILENAME} -f
   RewriteRule ^ - [L]
 
-  # React admin SPA at /admin (hash routing; only the shell is needed)
-  RewriteRule ^admin/?$ admin/index.html [L]
-  RewriteRule ^admin/.* admin/index.html [L]
-
-  # Slim app: public API + admin JSON API
+  # Everything else → Slim app. The API has no HTML pages: "/" and the old
+  # "/admin" paths redirect to the admin panel's own subdomain (ADMIN_URL).
   RewriteRule ^ index.php [L]
 </IfModule>
 

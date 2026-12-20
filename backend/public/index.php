@@ -131,9 +131,16 @@ $app->get('/api/admin/settings', array(SettingsController::class, 'index'));
 $app->post('/api/admin/settings', array(SettingsController::class, 'update'));
 $app->post('/api/admin/upload', array(UploadController::class, 'store'));
 
-// Default: admin SPA at root
-$app->get('/', function (Request $request, Response $response) {
-    \App\Helpers::redirect('/admin/');
+// The admin panel lives on its own subdomain (ADMIN_URL). Old same-origin
+// paths ("/" and "/admin/...") redirect there instead of serving the SPA.
+$adminUrl = (string) Config::get('ADMIN_URL', 'https://admin.focuscoxsbazar.com/');
+
+$app->get('/', function (Request $request, Response $response) use ($adminUrl) {
+    \App\Helpers::redirect($adminUrl);
+});
+
+$app->get('/admin[/{path:.*}]', function (Request $request, Response $response) use ($adminUrl) {
+    \App\Helpers::redirect($adminUrl);
 });
 
 $app->run();

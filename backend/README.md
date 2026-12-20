@@ -114,16 +114,24 @@ Send `Authorization: Bearer <token>` on every protected call.
 
 ## Deploying to shared hosting (cPanel)
 
-1. Build the admin once: `cd admin && npm install && npm run build`.
+1. Build the admin once: `cd admin && npm install && npm run build` (output: `admin/dist/`,
+   committed to the repo — no Node needed on the server).
 2. Upload the `backend/` folder (vendor included or run `composer install` on the server).
 3. Create a MySQL database + user in cPanel, import `sql/schema.sql`, put credentials
    in `backend/.env` (`DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS`).
-4. Set `APP_BASE_URL=https://api.yourdomain.com` (used for uploaded-image URLs) and
-   `CORS_ORIGIN=https://www.yourdomain.com` (or `*`).
-5. Point the domain/subdomain document root at `backend/public` (`.htaccess` included).
-   Admin panel: `https://api.yourdomain.com/admin/`
-6. Run `php bin/create-admin.php admin STRONG_PASSWORD` over SSH (or via a one-off PHP script).
-7. In Vercel set env `CMS_API_URL=https://api.yourdomain.com/api` and redeploy.
+4. Set the URL/env vars in `backend/.env`:
+   - `APP_BASE_URL=https://api.yourdomain.com` (used for uploaded-image URLs)
+   - `ADMIN_URL=https://admin.yourdomain.com/` (where the admin SPA lives; `/` and
+     `/admin/*` on the API host 302-redirect there)
+   - `CORS_ORIGIN=https://admin.yourdomain.com` (browser origin allowed to call
+     the API cross-origin; `*` also works — auth is Bearer tokens, no cookies)
+5. Point the api subdomain document root at `backend/public` (`.htaccess` included).
+6. Create a **second subdomain for the admin** (e.g. `admin.yourdomain.com`) with its
+   own docroot and upload the **contents of `admin/dist/`** there. The built SPA
+   calls `https://api.yourdomain.com` cross-origin (override at build time with
+   `VITE_API_URL=… npm run build` if the API is elsewhere).
+7. Run `php bin/create-admin.php admin STRONG_PASSWORD` over SSH (or via a one-off PHP script).
+8. In Vercel set env `CMS_API_URL=https://api.yourdomain.com/api` and redeploy.
 
 Uploads land in `backend/public/uploads/` — keep that directory writable (755/775).
 

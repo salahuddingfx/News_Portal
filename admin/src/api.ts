@@ -58,6 +58,23 @@ export interface PostInput {
 
 const TOKEN_KEY = 'focus_cms_token'
 
+/**
+ * API origin.
+ * - `vite dev` / preview on localhost → same-origin, handled by the Vite proxy.
+ * - Production build on the admin subdomain → calls the API subdomain
+ *   cross-origin (allowed by the backend's CORS headers). Override with
+ *   VITE_API_URL at build time if the API lives somewhere else.
+ */
+const isLocalhost =
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+
+const API_BASE = (
+  import.meta.env.DEV || isLocalhost
+    ? ''
+    : import.meta.env.VITE_API_URL || 'https://api.focuscoxsbazar.com'
+).replace(/\/+$/, '')
+
 export const getToken = () => localStorage.getItem(TOKEN_KEY)
 export const setToken = (token: string) => localStorage.setItem(TOKEN_KEY, token)
 export const clearToken = () => localStorage.removeItem(TOKEN_KEY)
@@ -99,7 +116,7 @@ async function request<T>(path: string, options: { method?: string; body?: unkno
     body = JSON.stringify(options.body)
   }
 
-  const res = await fetch(path, { method, headers, body })
+  const res = await fetch(`${API_BASE}${path}`, { method, headers, body })
   if (res.status === 401) {
     clearToken()
     if (!window.location.hash.startsWith('#/login')) window.location.hash = '#/login'

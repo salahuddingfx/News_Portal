@@ -8,14 +8,6 @@ if ($path !== '/' && is_file($file)) {
     return false;
 }
 
-$shell = __DIR__ . '/admin/index.html';
-
-// React admin SPA: /admin, /admin/ and any deep link (hash routing).
-// Assets use the absolute base /admin/, so the shell works at any path.
-if ($path !== '/' && preg_match('#^/admin(?:/|$)#', $path) && is_file($shell)) {
-    header('Content-Type: text/html; charset=utf-8');
-    readfile($shell);
-    return true;
-}
-
+// Everything else (incl. / and old /admin paths) goes through Slim, which
+// redirects to the admin panel's own subdomain (ADMIN_URL).
 require __DIR__ . '/index.php';
