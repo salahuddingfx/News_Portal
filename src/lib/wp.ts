@@ -3,13 +3,16 @@ import { ALL_HOME_STORIES, type HomeStory } from './homeData'
 import { NOTIFICATIONS, type NotificationItem } from './notificationData'
 
 /**
- * WordPress REST API client — WordPress is the CMS, this site is the frontend.
- * Every fetch is cached with `revalidate` (5 min for posts, 1 h for categories)
- * and falls back to the local static data files when the API is unreachable,
- * so the site keeps working even if the WP server is down.
+ * Content source, in priority order:
  *
- * Override the endpoint with the WP_API_URL env var if the domain changes.
+ *   1. Custom PHP Slim backend  — set CMS_API_URL (e.g. https://api.focuscoxsbazar.com/api).
+ *      This is the site's own CMS: admin panel at /admin, REST API at /api/*.
+ *   2. WordPress REST API       — legacy source, used when CMS_API_URL is unset/unreachable.
+ *   3. Static local data        — final fallback so the site never hard-fails.
+ *
+ * Every fetch is cached with `revalidate` (5 min for posts, 1 h for categories).
  */
+const CMS_API = (process.env.CMS_API_URL || '').replace(/\/+$/, '')
 const WP_API = (process.env.WP_API_URL || 'https://focuscoxsbazar.com/wp-json/wp/v2').replace(
   /\/+$/,
   ''
@@ -69,6 +72,92 @@ async function wpFetch<T>(
     return (await res.json()) as T
   } catch {
     return null
+  }
+}
+
+/* --------------------------- custom CMS backend --------------------------- */
+
+/** Shape returned by backend/src/Api.php (see GET /api/posts). */
+interface CmsPost {
+  id: string
+  date: string | null
+  title: string
+  excerpt: string
+  content: string
+  image: string
+  imageAlt: string
+  category: { name: string; slug: string } | null
+  tags: string[]
+  author: string
+  status: string
+}
+
+interface CmsList {
+  items: CmsPost[]
+  total: number
+  page: number
+  per_page: number
+}
+
+/**
+ * Fetch from the custom backend. Returns `null` when CMS_API_URL is unset or the
+ * request fails, so callers can fall through to WordPress and then static data.
+ */
+async function cmsFetch<T>(
+  path: string,
+  params: Record<string, string | number | undefined> = {},
+  revalidate = 300
+): Promise<T | null> {
+  if (!CMS_API) return null
+  try {
+    const query = new URLSearchParams()
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined && value !== '') query.set(key, String(value))
+    }
+    const qs = query.toString()
+    const res = await fetch(`${CMS_API}${path}${qs ? `?${qs}` : ''}`, { next: { revalidate } })
+    if (!res.ok) return null
+    return (await res.json()) as T
+  } catch {
+    return null
+  }
+}
+
+function cmsVisible(posts: CmsPost[]) {
+  return posts.filter((post) => !EXCLUDED_POST_IDS.has(Number(post.id)))
+}
+
+function cmsToStory(post: CmsPost): HomeStory {
+  return {
+    id: post.id,
+    title: stripHtml(post.title),
+    subtitle: stripHtml(post.excerpt),
+    image: post.image || FALLBACK_IMAGE,
+    time: post.date ? bnRelative(post.date) : '',
+    category: post.category?.name || '',
+    categorySlug: safeDecode(post.category?.slug || ''),
+    live: false,
+    video: false,
+  }
+}
+
+function cmsToArticle(post: CmsPost): ArticleDetail {
+  const title = stripHtml(post.title)
+  return {
+    id: post.id,
+    title,
+    subtitle: stripHtml(post.excerpt),
+    image: post.image || FALLBACK_IMAGE,
+    alt: post.imageAlt || title,
+    published: post.date ? [bnDate(post.date), bnClock(post.date)].filter(Boolean).join(', ') : '',
+    author: post.author || 'ফোকাস প্রতিবেদক',
+    authorUrl: '',
+    body: post.content,
+    caption: '',
+    tags: post.tags || [],
+    category: post.category?.name || '',
+    categorySlug: safeDecode(post.category?.slug || ''),
+    canonicalUrl: '',
   }
 }
 
@@ -215,6 +304,12 @@ function visible(posts: WpPost[] | null) {
 
 /** Latest posts site-wide (newest first). Falls back to ALL_HOME_STORIES. */
 export async function getLatestStories(limit = 30): Promise<HomeStory[]> {
+  const cms = await cmsFetch<CmsList>('/posts', { per_page: limit })
+  if (cms) {
+    const stories = cmsVisible(cms.items).map(cmsToStory)
+    if (stories.length) return stories
+  }
+
   const posts = await wpFetch<WpPost[]>('/posts', {
     _fields: LIST_FIELDS,
     _embed: EMBED,
@@ -227,7 +322,7 @@ export async function getLatestStories(limit = 30): Promise<HomeStory[]> {
 }
 
 /**
- * Posts of a WordPress category, matched by category name and/or slug
+ * Posts of a category, matched by category name and/or slug
  * (candidates cover both — e.g. "চট্টগ্রাম" resolves via slug "পার্বত্য-চট্টগ্রাম").
  * Returns null when nothing matches so callers can use their own fallback.
  */
@@ -237,6 +332,15 @@ export async function getCategoryStories(
 ): Promise<HomeStory[] | null> {
   const wanted = new Set(candidates.map(normalizeTerm).filter(Boolean))
   if (!wanted.size) return null
+
+  const cms = await cmsFetch<CmsList>('/posts', {
+    category: candidates.join(','),
+    per_page: limit,
+  })
+  if (cms) {
+    const stories = cmsVisible(cms.items).map(cmsToStory)
+    return stories.length ? stories : null
+  }
 
   const categories = await wpFetch<Array<{ id: number; name: string; slug: string }>>(
     '/categories',
@@ -264,10 +368,24 @@ export async function getCategoryStories(
   return stories.length ? stories : null
 }
 
-/** Single article from WordPress; falls back to ARTICLE_DATA when unreachable. */
+/** Single article from the CMS; falls back to ARTICLE_DATA when unreachable. */
 export async function getArticleDetail(id: string): Promise<ArticleDetail | null> {
   const numericId = Number(id)
   if (!Number.isFinite(numericId) || EXCLUDED_POST_IDS.has(numericId)) return null
+
+  if (CMS_API) {
+    try {
+      const res = await fetch(`${CMS_API}/posts/${numericId}`, { next: { revalidate: 300 } })
+      if (res.status === 404) return null // CMS is source of truth: post really is gone
+      if (res.ok) {
+        const post = (await res.json()) as CmsPost
+        if (post && post.id) return cmsToArticle(post)
+      }
+    } catch {
+      // unreachable — fall through to WordPress / static
+    }
+  }
+
   const post = await wpFetch<WpPost>(`/posts/${numericId}`, {
     _fields: DETAIL_FIELDS,
     _embed: EMBED,
@@ -279,8 +397,26 @@ export async function getArticleDetail(id: string): Promise<ArticleDetail | null
 /** Full corpus for search/location (up to `limit`, max 3 × 100 posts). */
 export async function getAllArticles(limit = 100): Promise<ArticleDetail[]> {
   const collected: ArticleDetail[] = []
-  const seen = new Set<number>()
+  const seen = new Set<string>()
   const pages = Math.max(1, Math.min(3, Math.ceil(limit / 100)))
+
+  if (CMS_API) {
+    let cmsOk = false
+    for (let page = 1; page <= pages; page++) {
+      const batch = await cmsFetch<CmsList>('/posts', { per_page: 100, page })
+      if (!batch) break
+      cmsOk = true
+      for (const post of batch.items) {
+        if (EXCLUDED_POST_IDS.has(Number(post.id)) || seen.has(post.id)) continue
+        seen.add(post.id)
+        collected.push(cmsToArticle(post))
+      }
+      if (batch.items.length < 100) break
+    }
+    if (cmsOk && collected.length) return collected
+    collected.length = 0
+    seen.clear()
+  }
 
   for (let page = 1; page <= pages; page++) {
     const posts = await wpFetch<WpPost[]>('/posts', {
@@ -293,8 +429,8 @@ export async function getAllArticles(limit = 100): Promise<ArticleDetail[]> {
     })
     if (!posts || !posts.length) break
     for (const post of posts) {
-      if (EXCLUDED_POST_IDS.has(post.id) || seen.has(post.id)) continue
-      seen.add(post.id)
+      if (EXCLUDED_POST_IDS.has(post.id) || seen.has(String(post.id))) continue
+      seen.add(String(post.id))
       collected.push(toArticle(post))
     }
     if (posts.length < 100) break
@@ -305,6 +441,21 @@ export async function getAllArticles(limit = 100): Promise<ArticleDetail[]> {
 
 /** Latest headlines for the header ticker / notification bell. */
 export async function getHeadlines(limit = 5): Promise<NotificationItem[]> {
+  const cms = await cmsFetch<{ items: Array<{ id: string; title: string; image: string; time: string }> }>(
+    '/headlines',
+    { limit }
+  )
+  if (cms?.items?.length) {
+    return cms.items
+      .filter((item) => !EXCLUDED_POST_IDS.has(Number(item.id)))
+      .map((item) => ({
+        id: item.id,
+        title: stripHtml(item.title),
+        image: item.image,
+        time: item.time ? bnRelative(item.time) : '',
+      }))
+  }
+
   const posts = await wpFetch<WpPost[]>('/posts', {
     _fields: LIST_FIELDS,
     _embed: EMBED,

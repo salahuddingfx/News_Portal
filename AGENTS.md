@@ -37,9 +37,19 @@ This is a rebrand of a Dhaka Mail clone. Preserve the cloned layout and responsi
 
 ## Content & data
 
-- **WordPress is the CMS.** `src/lib/wp.ts` fetches the WP REST API (`https://focuscoxsbazar.com/wp-json/wp/v2`, override with `WP_API_URL`) with `revalidate: 300` (categories 3600) and maps posts to the local shapes. Every fetch falls back to the static files below when the API is unreachable, so the site never hard-fails. New WP posts appear automatically; WP category names map to topic pages.
-- `src/lib/wp.ts` also keeps `EXCLUDED_POST_IDS` — the 25 junk posts (division/district/PPP lists, ফোকাস কক্সবাজার placeholders) that were deleted from this site but still exist in WordPress. Remove ids there once they are trashed in the WP admin.
-- Static data files below are now the fallback corpus (also used for search/location defaults):
+- **Custom PHP Slim + MySQL backend is the CMS** (`backend/`, see `backend/README.md`).
+  Admin panel at `/admin` (login, খবর CRUD + image upload, categories); REST API at
+  `/api/posts`, `/api/posts/{id}`, `/api/categories`, `/api/headlines`. Local dev:
+  `cd backend && php -S 127.0.0.1:8080 -t public public/router.php`, DB `focus_cms`
+  (root/`Salah5537` in `backend/.env`), admin login `admin`/`Salah5537` (change it).
+  `src/lib/wp.ts` reads `CMS_API_URL` first (e.g. `http://127.0.0.1:8080/api` in
+  `.env.local`), falls back to the WordPress REST API, then to the static files below —
+  the chain is **CMS → WP → static**, so the site never hard-fails.
+- WP content was migrated with `backend/bin/migrate-wp.php` (18 posts, 17 categories,
+  `wp_id` keeps `/article/<id>` URLs stable; WP images downloaded to
+  `public/media/focus/wp/` so nothing hotlinks). Junk ids still excluded via
+  `EXCLUDED_POST_IDS` in `src/lib/wp.ts` (they were never migrated).
+- Static data files below are now the final fallback corpus (also used for search/location defaults):
 - `src/lib/site.ts`: brand constants, editor, emails, socials.
 - `src/lib/articleData.ts`: 18 articles; article IDs are used in `/article/<id>`.
 - `src/lib/categoryData.ts`: 17 categories and `BN_TO_SLUG`.
@@ -110,11 +120,13 @@ Top-level: প্রচ্ছদ, কক্সবাজার, চট্টগ�
 
 1. Push to `https://github.com/salahuddingfx/News_Portal` (`main`).
 2. Import the repo in Vercel; framework preset Next.js; build `npm run build`; install `npm install`.
-3. No environment variables are required (`WP_API_URL` optional; defaults to `https://focuscoxsbazar.com/wp-json/wp/v2` — Vercel's servers must be able to reach it, which they can while the site's SSL is valid).
-4. Add `focuscoxsbazar.com` as the custom domain in Vercel when ready.
+3. Frontend env: `CMS_API_URL` = public URL of the PHP backend API (e.g. `https://api.focuscoxsbazar.com/api`). `WP_API_URL` optional (legacy fallback; defaults to `https://focuscoxsbazar.com/wp-json/wp/v2`). Without `CMS_API_URL` the site serves WP/static data as before.
+4. Backend deploy: upload `backend/` to shared hosting (cPanel), point a subdomain (`api.focuscoxsbazar.com`) docroot at `backend/public`, import `sql/schema.sql`, fill `backend/.env`, run `php bin/create-admin.php` — full steps in `backend/README.md`.
+5. Add `focuscoxsbazar.com` as the custom domain in Vercel when ready.
 
 ## Last verified
 
+- 2026-12-17 (4): **custom PHP Slim + MySQL backend built and wired in** — `backend/` (Slim 4, PDO, session auth + CSRF, admin panel: login/dashboard/খবর CRUD with image upload/ক্যাটাগরি CRUD, public REST API `/api/posts|categories|headlines|health`, `bin/migrate-wp.php`, `bin/create-admin.php`, Apache `.htaccess` + `php -S` router). DB `focus_cms` seeded: 18 posts (wp_id 78–396), 17 categories, 17 WP images downloaded to `public/media/focus/wp/`. `src/lib/wp.ts` now tries `CMS_API_URL` first, then WP, then static. Verified: API list/filter/search/single/headlines/404; admin login (wrong+right password), CSRF 403, auth redirect, post create with image upload → API shows it (wp_id 401), trash→permanent delete, category CRUD; Next build passed and home/article/topic/search render CMS content (34 local CMS images on home); dead-CMS rebuild (`CMS_API_URL` → 127.0.0.1:9) falls back to WP correctly.
 - 2026-12-17 (3): **WordPress headless integration** — new `src/lib/wp.ts` (REST client, junk-ID exclusion, static fallback); home/article/topic/search/location/header-ticker now read live WP data via server props (`revalidate: 300`); sections accept optional `stories` props (static defaults kept); `next.config.js` allows `focuscoxsbazar.com` images. WP still contains the 25 junk posts — excluded in code until trashed in WP admin. `npm run build` passed (19 pages); verified live WP images (`wp-content/uploads`) on home/article/topic, search “কক্সবাজার” → 14 results, location → 14 stories, junk IDs render not-found, and dead-API fallback (`WP_API_URL` → unreachable host) keeps every route working on static data.
 - 2026-12-17 (2): home “ভিডিও” section added (`VideoSection` + `videoData.ts`, empty state until YouTube data is added); converter link removed from header and `NAV_MORE` (route still live). Team page hero renamed “Focus Cox's Bazar Teams”, cards link to new `/team/[slug]` detail pages (SSG, placeholder bios). `npm run build` passed (37 pages); team routes verified via HTTP + content checks.
 - 2026-12-17: navbar reordered/renamed (প্রচ্ছদ, কক্সবাজার, চট্টগ্রাম, জাতীয়, আন্তর্জাতিক, রাজনীতি, জলবায়ু ও পরিবেশ, শিক্ষা, খেলাধুলা, বিনোদন); 25 junk posts (division/district lists, PPP/gov lists, ফোকাস কক্সবাজার) deleted from articleData/homeData/categoryData — 43 → 18 articles. `npm run build` passed (33 pages); home/topic/search/article routes verified via HTTP 200 and content checks (junk absent, new nav present, `/topic/চট্টগ্রাম` resolves). Note: missing article IDs render the not-found UI but return HTTP 200 (pre-existing streaming/loading-boundary behavior, also affects never-existing IDs).
