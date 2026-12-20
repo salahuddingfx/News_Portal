@@ -1,15 +1,22 @@
 # Apache (shared hosting / cPanel) — point the document root at backend/public
 Options -Indexes
-DirectoryIndex index.php
+DirectoryIndex index.php index.html
 
 <IfModule mod_rewrite.c>
   RewriteEngine On
-  # Serve real files (css, uploads) directly
+
+  # Serve real files (css, js, uploads) directly
   RewriteCond %{REQUEST_FILENAME} -f
   RewriteRule ^ - [L]
+
+  # React admin SPA at /admin (hash routing; only the shell is needed)
+  RewriteRule ^admin/?$ admin/index.html [L]
+  RewriteRule ^admin/.* admin/index.html [L]
+
+  # Slim app: public API + admin JSON API
   RewriteRule ^ index.php [L]
 </IfModule>
 
-<FilesMatch "\.(env|sql|md)$">
+<FilesMatch "\.(env|sql|md|json)$">
   Require all denied
 </FilesMatch>

@@ -1,0 +1,197 @@
+/* Typed client for the PHP backend's admin JSON API. */
+
+export interface AdminUser {
+  id: number
+  username: string
+  displayName: string
+}
+
+export type PostStatus = 'publish' | 'draft' | 'trash'
+
+export interface PostItem {
+  id: number
+  wpId: number
+  title: string
+  excerpt: string
+  image: string
+  categoryId: number | null
+  categoryName: string | null
+  tags: string
+  author: string
+  status: PostStatus
+  publishedAt: string | null
+  updatedAt: string | null
+}
+
+export interface PostDetail extends PostItem {
+  content: string
+  imageAlt: string
+}
+
+export interface CategoryItem {
+  id: number
+  wpId: number | null
+  name: string
+  slug: string
+  metaTitle: string
+  metaDescription: string
+  postCount: number
+}
+
+export interface DashboardStats {
+  stats: { published: number; draft: number; trash: number; categories: number; users: number }
+  recent: Array<{ id: number; wpId: number; title: string; status: PostStatus; updatedAt: string }>
+}
+
+export interface PostInput {
+  title: string
+  excerpt: string
+  content: string
+  category_id: number | ''
+  tags: string
+  author: string
+  status: PostStatus
+  published_at: string
+  image_alt: string
+  image_url: string
+}
+
+const TOKEN_KEY = 'focus_cms_token'
+
+export const getToken = () => localStorage.getItem(TOKEN_KEY)
+export const setToken = (token: string) => localStorage.setItem(TOKEN_KEY, token)
+export const clearToken = () => localStorage.removeItem(TOKEN_KEY)
+
+export class ApiError extends Error {
+  status: number
+  constructor(message: string, status: number) {
+    super(message)
+    this.status = status
+  }
+}
+
+/**
+ * Where the public site runs — migrated images are stored as root-relative
+ * paths (/media/focus/wp/…) that belong to the Next.js origin, not the API's.
+ */
+export const SITE_URL = (
+  import.meta.env.VITE_SITE_URL ||
+  (import.meta.env.PROD ? 'https://focuscoxsbazar.com' : 'http://127.0.0.1:3000')
+).replace(/\/+$/, '')
+
+export function publicImageUrl(path: string): string {
+  if (!path) return ''
+  if (/^https?:\/\//i.test(path)) return path
+  return SITE_URL + (path.startsWith('/') ? path : '/' + path)
+}
+
+async function request<T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
+  const method = options.method ?? 'GET'
+  const headers: Record<string, string> = {}
+  const token = getToken()
+  if (token) headers.Authorization = `Bearer ${token}`
+
+  let body: BodyInit | undefined
+  if (options.body instanceof FormData) {
+    body = options.body
+  } else if (options.body !== undefined) {
+    headers['Content-Type'] = 'application/json'
+    body = JSON.stringify(options.body)
+  }
+
+  const res = await fetch(path, { method, headers, body })
+  if (res.status === 401) {
+    clearToken()
+    if (!window.location.hash.startsWith('#/login')) window.location.hash = '#/login'
+  }
+
+  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>
+  if (!res.ok) {
+    throw new ApiError(typeof data.error === 'string' ? data.error : `Request failed (${res.status})`, res.status)
+  }
+  return data as T
+}
+
+/* ------------------------------- auth ------------------------------- */
+
+export async function login(username: string, password: string) {
+  const data = await request<{ token: string; user: AdminUser }>('/api/admin/login', {
+    method: 'POST',
+    body: { username, password },
+  })
+  setToken(data.token)
+  return data.user
+}
+
+export async function logout() {
+  try {
+    await request<{ ok: boolean }>('/api/admin/logout', { method: 'POST' })
+  } finally {
+    clearToken()
+  }
+}
+
+export const me = () => request<{ user: AdminUser }>('/api/admin/me')
+
+/* ------------------------------ dashboard ------------------------------ */
+
+export const getStats = () => request<DashboardStats>('/api/admin/stats')
+
+/* ------------------------------- posts ------------------------------- */
+
+export function listPosts(params: { status?: string; q?: string } = {}) {
+  const query = new URLSearchParams()
+  if (params.status) query.set('status', params.status)
+  if (params.q) query.set('q', params.q)
+  const qs = query.toString()
+  return request<{ items: PostItem[] }>(`/api/admin/posts${qs ? `?${qs}` : ''}`)
+}
+
+export const getPost = (id: number) => request<PostDetail>(`/api/admin/posts/${id}`)
+
+export function createPost(input: PostInput, imageFile?: File | null) {
+  const form = toFormData(input, imageFile)
+  return request<PostItem>('/api/admin/posts', { method: 'POST', body: form })
+}
+
+export function updatePost(id: number, input: PostInput, imageFile?: File | null) {
+  const form = toFormData(input, imageFile)
+  return request<PostItem>(`/api/admin/posts/${id}`, { method: 'POST', body: form })
+}
+
+export function deletePost(id: number, permanent = false) {
+  return request<{ ok: boolean }>(`/api/admin/posts/${id}/delete`, {
+    method: 'POST',
+    body: { permanent },
+  })
+}
+
+/* ----------------------------- categories ----------------------------- */
+
+export const listCategories = () => request<{ items: CategoryItem[] }>('/api/admin/categories')
+
+export function createCategory(input: { name: string; meta_title?: string; meta_description?: string }) {
+  return request<CategoryItem>('/api/admin/categories', { method: 'POST', body: input })
+}
+
+export function updateCategory(
+  id: number,
+  input: { name: string; meta_title?: string; meta_description?: string }
+) {
+  return request<CategoryItem>(`/api/admin/categories/${id}`, { method: 'POST', body: input })
+}
+
+export function deleteCategory(id: number) {
+  return request<{ ok: boolean }>(`/api/admin/categories/${id}/delete`, { method: 'POST' })
+}
+
+/* ------------------------------ helpers ------------------------------ */
+
+function toFormData(input: PostInput, imageFile?: File | null): FormData {
+  const form = new FormData()
+  for (const [key, value] of Object.entries(input)) {
+    form.append(key, value === null || value === undefined ? '' : String(value))
+  }
+  if (imageFile) form.append('image', imageFile)
+  return form
+}

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Admin\AuthController;
 use App\Admin\CategoryController;
 use App\Admin\DashboardController;
-use App\Admin\LoginController;
 use App\Admin\PostController;
 use App\Api;
 use App\Auth;
@@ -17,19 +17,17 @@ require __DIR__ . '/../vendor/autoload.php';
 
 Config::load(__DIR__ . '/../.env');
 
-// Allow CORS for the Next.js frontend (Vercel) when it calls the API.
+// CORS for the admin SPA when it is served from another origin.
 $corsOrigin = Config::get('CORS_ORIGIN', '*');
 
 $app = AppFactory::create();
 
 $app->addBodyParsingMiddleware();
 $app->addRoutingMiddleware();
-
-$errorMiddleware = $app->addErrorMiddleware(true, true, true);
-$displayErrorDetails = (bool) Config::get('APP_DEBUG', true);
+$app->addErrorMiddleware(true, true, true);
 
 // ---------------------------------------------------------------------------
-// CORS + JSON helpers for the public API
+// CORS + JSON helpers
 // ---------------------------------------------------------------------------
 $app->add(function (Request $request, $handler) use ($corsOrigin) {
     $response = $handler->handle($request);
@@ -37,29 +35,31 @@ $app->add(function (Request $request, $handler) use ($corsOrigin) {
     if (strpos($path, '/api/') === 0) {
         $response = $response
             ->withHeader('Access-Control-Allow-Origin', $corsOrigin)
-            ->withHeader('Access-Control-Allow-Methods', 'GET, OPTIONS')
-            ->withHeader('Access-Control-Allow-Headers', 'Content-Type')
+            ->withHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+            ->withHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization')
             ->withHeader('Cache-Control', 'public, max-age=60');
     }
     return $response;
 });
 
-// Preflight
 $app->options('/api/{path:.*}', function (Request $request, Response $response) {
     return $response->withStatus(204);
 });
 
-// CSRF check on every admin POST (session token issued by the GET that renders the form).
+// ---------------------------------------------------------------------------
+// Admin auth guard: every /api/admin/* route except /api/admin/login needs a
+// valid Bearer token. The resolved user is attached as an attribute.
+// ---------------------------------------------------------------------------
 $app->add(function (Request $request, $handler) {
-    if ($request->getMethod() === 'POST' && strpos($request->getUri()->getPath(), '/admin') === 0) {
-        \App\Auth::start();
-        $body = (array) $request->getParsedBody();
-        $token = isset($body['csrf']) ? (string) $body['csrf'] : '';
-        if (!\App\Auth::csrfValid($token)) {
-            $response = new \Slim\Psr7\Response(403);
-            $response->getBody()->write('CSRF token mismatch — page refresh করে আবার চেষ্টা করুন।');
-            return $response->withHeader('Content-Type', 'text/plain; charset=utf-8');
+    $path = $request->getUri()->getPath();
+    if (strpos($path, '/api/admin') === 0 && $path !== '/api/admin/login') {
+        $user = Auth::user($request);
+        if (!$user) {
+            $response = new \Slim\Psr7\Response(401);
+            $response->getBody()->write(json_encode(array('error' => 'অনুমোদন ব্যর্থ — আবার লগইন করুন।'), JSON_UNESCAPED_UNICODE));
+            return $response->withHeader('Content-Type', 'application/json; charset=utf-8');
         }
+        $request = $request->withAttribute('adminUser', $user);
     }
     return $handler->handle($request);
 });
@@ -74,7 +74,7 @@ $app->get('/api/posts', function (Request $request, Response $response) {
 $app->get('/api/posts/{id:\d+}', function (Request $request, Response $response, $args) {
     $post = Api::post((int) $args['id']);
     if (!$post) {
-        return json_response($response, array('message' => 'Post not found'), 404);
+        return json_response($response, array('error' => 'Post not found'), 404);
     }
     return json_response($response, $post);
 });
@@ -99,30 +99,28 @@ $app->get('/api/health', function (Request $request, Response $response) {
 });
 
 // ---------------------------------------------------------------------------
-// Admin panel
+// Admin JSON API (React SPA at /admin/)
 // ---------------------------------------------------------------------------
-$app->get('/admin/login', array(LoginController::class, 'show'));
-$app->post('/admin/login', array(LoginController::class, 'login'));
-$app->post('/admin/logout', array(LoginController::class, 'logout'));
+$app->post('/api/admin/login', array(AuthController::class, 'login'));
+$app->post('/api/admin/logout', array(AuthController::class, 'logout'));
+$app->get('/api/admin/me', array(AuthController::class, 'me'));
 
-$app->get('/admin', array(DashboardController::class, 'index'));
-$app->get('/admin/', array(DashboardController::class, 'index'));
+$app->get('/api/admin/stats', array(DashboardController::class, 'stats'));
 
-$app->get('/admin/posts', array(PostController::class, 'index'));
-$app->get('/admin/posts/new', array(PostController::class, 'create'));
-$app->post('/admin/posts', array(PostController::class, 'store'));
-$app->get('/admin/posts/{id:\d+}/edit', array(PostController::class, 'edit'));
-$app->post('/admin/posts/{id:\d+}', array(PostController::class, 'update'));
-$app->post('/admin/posts/{id:\d+}/delete', array(PostController::class, 'delete'));
+$app->get('/api/admin/posts', array(PostController::class, 'index'));
+$app->get('/api/admin/posts/{id:\d+}', array(PostController::class, 'show'));
+$app->post('/api/admin/posts', array(PostController::class, 'store'));
+$app->post('/api/admin/posts/{id:\d+}', array(PostController::class, 'update'));
+$app->post('/api/admin/posts/{id:\d+}/delete', array(PostController::class, 'delete'));
 
-$app->get('/admin/categories', array(CategoryController::class, 'index'));
-$app->post('/admin/categories', array(CategoryController::class, 'store'));
-$app->post('/admin/categories/{id:\d+}', array(CategoryController::class, 'update'));
-$app->post('/admin/categories/{id:\d+}/delete', array(CategoryController::class, 'delete'));
+$app->get('/api/admin/categories', array(CategoryController::class, 'index'));
+$app->post('/api/admin/categories', array(CategoryController::class, 'store'));
+$app->post('/api/admin/categories/{id:\d+}', array(CategoryController::class, 'update'));
+$app->post('/api/admin/categories/{id:\d+}/delete', array(CategoryController::class, 'delete'));
 
-// Default: admin panel at root
+// Default: admin SPA at root
 $app->get('/', function (Request $request, Response $response) {
-    \App\Helpers::redirect('/admin');
+    \App\Helpers::redirect('/admin/');
 });
 
 $app->run();

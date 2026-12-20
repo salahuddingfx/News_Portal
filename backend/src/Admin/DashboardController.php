@@ -2,20 +2,15 @@
 
 namespace App\Admin;
 
-use App\Auth;
 use App\Database;
-use App\Helpers;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 
+/** GET /api/admin/stats — dashboard numbers + recently updated posts. */
 class DashboardController
 {
-    public function index(Request $request, Response $response): Response
+    public function stats(Request $request, Response $response): Response
     {
-        if (!Auth::check()) {
-            Helpers::redirect('/admin/login');
-        }
-
         $stats = array(
             'published' => (int) Database::value("SELECT COUNT(*) FROM posts WHERE status = 'publish'"),
             'draft' => (int) Database::value("SELECT COUNT(*) FROM posts WHERE status = 'draft'"),
@@ -24,18 +19,19 @@ class DashboardController
             'users' => (int) Database::value('SELECT COUNT(*) FROM users'),
         );
 
-        $recent = Database::all(
-            "SELECT id, wp_id, title, status, published_at, updated_at
-             FROM posts ORDER BY updated_at DESC LIMIT 8"
-        );
+        $recent = array();
+        foreach (Database::all(
+            'SELECT id, wp_id, title, status, updated_at FROM posts ORDER BY updated_at DESC LIMIT 8'
+        ) as $row) {
+            $recent[] = array(
+                'id' => (int) $row['id'],
+                'wpId' => (int) $row['wp_id'],
+                'title' => $row['title'],
+                'status' => $row['status'],
+                'updatedAt' => $row['updated_at'],
+            );
+        }
 
-        View::render('dashboard', array(
-            'stats' => $stats,
-            'recent' => $recent,
-            'flash' => Helpers::pullFlash(),
-            'active' => 'dashboard',
-            'user' => Auth::user(),
-        ));
-        return $response;
+        return json_response($response, array('stats' => $stats, 'recent' => $recent));
     }
 }

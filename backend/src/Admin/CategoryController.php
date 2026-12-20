@@ -2,70 +2,69 @@
 
 namespace App\Admin;
 
-use App\Auth;
 use App\Database;
-use App\Helpers;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 
+/** Admin category CRUD — JSON endpoints for the React panel. */
 class CategoryController
 {
     public function index(Request $request, Response $response): Response
     {
-        if (!Auth::check()) {
-            Helpers::redirect('/admin/login');
-        }
-
         $rows = Database::all(
             'SELECT c.*, (SELECT COUNT(*) FROM posts p WHERE p.category_id = c.id) AS post_count
              FROM categories c ORDER BY c.name ASC'
         );
 
-        View::render('categories/index', array(
-            'rows' => $rows,
-            'flash' => Helpers::pullFlash(),
-            'active' => 'categories',
-            'user' => Auth::user(),
-        ));
-        return $response;
+        $items = array();
+        foreach ($rows as $row) {
+            $items[] = $this->serialize($row);
+        }
+        return json_response($response, array('items' => $items));
     }
 
     public function store(Request $request, Response $response): Response
     {
-        $this->guard();
         $body = (array) $request->getParsedBody();
         $name = trim(isset($body['name']) ? (string) $body['name'] : '');
         if ($name === '') {
-            Helpers::flash('error', 'ক্যাটাগরির নাম লাগবে।');
-            Helpers::redirect('/admin/categories');
+            return json_response($response, array('error' => 'ক্যাটাগরির নাম লাগবে।'), 422);
         }
 
-        $slug = $this->slugify($name);
         try {
             Database::query(
                 'INSERT INTO categories (name, slug, meta_title, meta_description) VALUES (?, ?, ?, ?)',
                 array(
                     $name,
-                    $slug,
+                    $this->slugify($name),
                     trim(isset($body['meta_title']) ? (string) $body['meta_title'] : ''),
                     trim(isset($body['meta_description']) ? (string) $body['meta_description'] : ''),
                 )
             );
-            Helpers::flash('success', 'ক্যাটাগরি যোগ হয়েছে।');
         } catch (\PDOException $e) {
-            Helpers::flash('error', 'ক্যাটাগরি যোগ করা যায়নি (স্লাগ ইতিমধ্যে আছে)।');
+            return json_response($response, array('error' => 'ক্যাটাগরি যোগ করা যায়নি (নাম/স্লাগ ইতিমধ্যে আছে)।'), 409);
         }
-        Helpers::redirect('/admin/categories');
+
+        $id = (int) Database::pdo()->lastInsertId();
+        $row = Database::one(
+            'SELECT c.*, (SELECT COUNT(*) FROM posts p WHERE p.category_id = c.id) AS post_count
+             FROM categories c WHERE c.id = ?',
+            array($id)
+        );
+        return json_response($response, $this->serialize($row), 201);
     }
 
     public function update(Request $request, Response $response, $args): Response
     {
-        $this->guard();
+        $row = Database::one('SELECT * FROM categories WHERE id = ?', array((int) $args['id']));
+        if (!$row) {
+            return json_response($response, array('error' => 'ক্যাটাগরি পাওয়া যায়নি।'), 404);
+        }
+
         $body = (array) $request->getParsedBody();
         $name = trim(isset($body['name']) ? (string) $body['name'] : '');
         if ($name === '') {
-            Helpers::flash('error', 'ক্যাটাগরির নাম লাগবে।');
-            Helpers::redirect('/admin/categories');
+            return json_response($response, array('error' => 'ক্যাটাগরির নাম লাগবে।'), 422);
         }
 
         Database::query(
@@ -77,30 +76,44 @@ class CategoryController
                 (int) $args['id'],
             )
         );
-        Helpers::flash('success', 'ক্যাটাগরি আপডেট হয়েছে।');
-        Helpers::redirect('/admin/categories');
+
+        $row = Database::one(
+            'SELECT c.*, (SELECT COUNT(*) FROM posts p WHERE p.category_id = c.id) AS post_count
+             FROM categories c WHERE c.id = ?',
+            array((int) $args['id'])
+        );
+        return json_response($response, $this->serialize($row));
     }
 
     public function delete(Request $request, Response $response, $args): Response
     {
-        $this->guard();
-        Database::query('DELETE FROM categories WHERE id = ?', array((int) $args['id']));
-        Helpers::flash('success', 'ক্যাটাগরি মুছে ফেলা হয়েছে (খবরগুলো থেকে আলাদা হয়ে গেছে)।');
-        Helpers::redirect('/admin/categories');
-    }
-
-    private function guard()
-    {
-        if (!Auth::check()) {
-            Helpers::redirect('/admin/login');
+        $row = Database::one('SELECT id FROM categories WHERE id = ?', array((int) $args['id']));
+        if (!$row) {
+            return json_response($response, array('error' => 'ক্যাটাগরি পাওয়া যায়নি।'), 404);
         }
+        // Posts keep their content; category_id becomes NULL (ON DELETE SET NULL).
+        Database::query('DELETE FROM categories WHERE id = ?', array((int) $args['id']));
+        return json_response($response, array('ok' => true));
     }
 
-    /** Bengali-safe slug: keeps Unicode letters, replaces spaces/dots with hyphens. */
+    private function serialize($row)
+    {
+        return array(
+            'id' => (int) $row['id'],
+            'wpId' => $row['wp_id'] !== null ? (int) $row['wp_id'] : null,
+            'name' => (string) $row['name'],
+            'slug' => (string) $row['slug'],
+            'metaTitle' => (string) $row['meta_title'],
+            'metaDescription' => (string) ($row['meta_description'] ?? ''),
+            'postCount' => (int) ($row['post_count'] ?? 0),
+        );
+    }
+
+    /** Unicode-safe: keeps Bengali letters AND conjunct/vowel marks (\p{M}). */
     private function slugify($name)
     {
         $slug = strtolower(trim((string) $name));
-        $slug = preg_replace('/[^\p{L}\p{N}]+/u', '-', $slug);
+        $slug = preg_replace('/[^\p{L}\p{M}\p{N}]+/u', '-', $slug);
         $slug = trim((string) $slug, '-');
         return $slug !== '' ? $slug : 'category-' . time();
     }

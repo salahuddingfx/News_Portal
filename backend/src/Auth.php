@@ -2,76 +2,88 @@
 
 namespace App;
 
-/** Session-based admin authentication + CSRF tokens. */
+use Psr\Http\Message\ServerRequestInterface as Request;
+
+/**
+ * Bearer-token admin authentication for the React admin panel.
+ *
+ * Login returns a random token once; only its sha256 hash is stored, so a DB
+ * leak cannot leak usable tokens. Tokens expire after 7 days. Stateless on
+ * every request, so no cookies/CSRF — safe cross-origin (Vercel ↔ API host).
+ */
 class Auth
 {
-    public static function start()
-    {
-        if (session_status() === PHP_SESSION_ACTIVE) {
-            return;
-        }
-        session_name(Config::get('SESSION_NAME', 'focus_cms_session'));
-        session_set_cookie_params(array(
-            'lifetime' => 0,
-            'path' => '/',
-            'httponly' => true,
-            'samesite' => 'Lax',
-        ));
-        session_start();
-    }
+    const TTL = 604800; // 7 days
 
-    public static function check()
+    /** @return string|null raw token, or null on bad credentials */
+    public static function login($username, $password)
     {
-        self::start();
-        return !empty($_SESSION['user_id']);
-    }
-
-    public static function user()
-    {
-        self::start();
-        if (empty($_SESSION['user_id'])) {
+        $user = Database::one('SELECT * FROM users WHERE username = ?', array(trim((string) $username)));
+        if (!$user || !password_verify((string) $password, $user['password_hash'])) {
             return null;
         }
-        return Database::one(
-            'SELECT id, username, display_name FROM users WHERE id = ?',
-            array($_SESSION['user_id'])
+        $raw = bin2hex(random_bytes(32));
+        Database::query(
+            'INSERT INTO auth_tokens (user_id, token_hash, expires_at) VALUES (?, ?, ?)',
+            array((int) $user['id'], hash('sha256', $raw), date('Y-m-d H:i:s', time() + self::TTL))
+        );
+        self::purge();
+        return $raw;
+    }
+
+    /** Raw token from the Authorization header of a request, or ''. */
+    public static function tokenFromRequest(Request $request)
+    {
+        $header = $request->getHeaderLine('Authorization');
+        if ($header !== '' && stripos($header, 'Bearer ') === 0) {
+            return trim(substr($header, 7));
+        }
+        // Fallback for contexts that cannot set headers.
+        $body = $request->getParsedBody();
+        if (is_array($body) && !empty($body['token'])) {
+            return (string) $body['token'];
+        }
+        return '';
+    }
+
+    /** @return array|null {id, username, displayName} for a valid token */
+    public static function userFromToken($raw)
+    {
+        if (!is_string($raw) || $raw === '') {
+            return null;
+        }
+        $row = Database::one(
+            'SELECT u.id, u.username, u.display_name
+             FROM auth_tokens t JOIN users u ON u.id = t.user_id
+             WHERE t.token_hash = ? AND t.expires_at > NOW()',
+            array(hash('sha256', $raw))
+        );
+        if (!$row) {
+            return null;
+        }
+        return array(
+            'id' => (int) $row['id'],
+            'username' => (string) $row['username'],
+            'displayName' => (string) $row['display_name'],
         );
     }
 
-    public static function login($username, $password)
+    /** Convenience: user behind a request (null when unauthenticated). */
+    public static function user(Request $request)
     {
-        $user = Database::one('SELECT * FROM users WHERE username = ?', array(trim($username)));
-        if (!$user || !password_verify($password, $user['password_hash'])) {
-            return false;
-        }
-        session_regenerate_id(true);
-        $_SESSION['user_id'] = (int) $user['id'];
-        return true;
+        return self::userFromToken(self::tokenFromRequest($request));
     }
 
-    public static function logout()
+    public static function logout($raw)
     {
-        self::start();
-        $_SESSION = array();
-        if (ini_get('session.use_cookies')) {
-            $params = session_get_cookie_params();
-            setcookie(session_name(), '', time() - 42000, $params['path'], $params['domain'], $params['secure'], $params['httponly']);
+        if (!is_string($raw) || $raw === '') {
+            return;
         }
-        session_destroy();
+        Database::query('DELETE FROM auth_tokens WHERE token_hash = ?', array(hash('sha256', $raw)));
     }
 
-    public static function csrfToken()
+    private static function purge()
     {
-        self::start();
-        if (empty($_SESSION['csrf'])) {
-            $_SESSION['csrf'] = bin2hex(random_bytes(32));
-        }
-        return $_SESSION['csrf'];
-    }
-
-    public static function csrfValid($token)
-    {
-        self::start();
-        return !empty($_SESSION['csrf']) && is_string($token) && hash_equals($_SESSION['csrf'], $token);
+        Database::query('DELETE FROM auth_tokens WHERE expires_at < NOW()');
     }
 }

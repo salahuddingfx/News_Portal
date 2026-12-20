@@ -3,16 +3,16 @@
 namespace App\Admin;
 
 use App\Auth;
+use App\Config;
 use App\Database;
-use App\Helpers;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 
+/** Admin news CRUD — JSON endpoints for the React panel. */
 class PostController
 {
     public function index(Request $request, Response $response): Response
     {
-        $this->guard();
         $params = $request->getQueryParams();
         $status = isset($params['status']) ? (string) $params['status'] : '';
         if (!in_array($status, array('publish', 'draft', 'trash'), true)) {
@@ -27,62 +27,63 @@ class PostController
             $args[] = $status;
         }
         if ($search !== '') {
-            $where[] = '(p.title LIKE ? OR p.tags LIKE ?)';
+            $where[] = '(p.title LIKE ? OR p.tags LIKE ? OR p.author LIKE ?)';
+            $args[] = '%' . $search . '%';
             $args[] = '%' . $search . '%';
             $args[] = '%' . $search . '%';
         }
-        $whereSql = implode(' AND ', $where);
 
         $rows = Database::all(
-            "SELECT p.id, p.wp_id, p.title, p.status, p.image, p.published_at, p.updated_at, c.name AS category_name
+            'SELECT p.id, p.wp_id, p.title, p.status, p.image, p.category_id, p.tags, p.author,
+                    p.published_at, p.updated_at, c.name AS category_name
              FROM posts p LEFT JOIN categories c ON c.id = p.category_id
-             WHERE $whereSql
+             WHERE ' . implode(' AND ', $where) . '
              ORDER BY p.published_at DESC, p.id DESC
-             LIMIT 200",
+             LIMIT 300',
             $args
         );
 
-        View::render('posts/index', array(
-            'rows' => $rows,
-            'status' => $status,
-            'search' => $search,
-            'flash' => Helpers::pullFlash(),
-            'active' => 'posts',
-            'user' => Auth::user(),
-        ));
-        return $response;
+        $items = array();
+        foreach ($rows as $row) {
+            $items[] = $this->serialize($row);
+        }
+
+        return json_response($response, array('items' => $items));
     }
 
-    public function create(Request $request, Response $response): Response
+    public function show(Request $request, Response $response, $args): Response
     {
-        $this->guard();
-        View::render('posts/form', array(
-            'post' => null,
-            'categories' => $this->categories(),
-            'flash' => Helpers::pullFlash(),
-            'active' => 'posts',
-            'user' => Auth::user(),
-        ));
-        return $response;
+        $row = Database::one(
+            'SELECT p.*, c.name AS category_name
+             FROM posts p LEFT JOIN categories c ON c.id = p.category_id
+             WHERE p.id = ?',
+            array((int) $args['id'])
+        );
+        if (!$row) {
+            return json_response($response, array('error' => 'খবর পাওয়া যায়নি।'), 404);
+        }
+        $post = $this->serialize($row);
+        $post['excerpt'] = (string) $row['excerpt'];
+        $post['content'] = (string) $row['content'];
+        $post['imageAlt'] = (string) $row['image_alt'];
+        return json_response($response, $post);
     }
 
     public function store(Request $request, Response $response): Response
     {
-        $this->guard();
-        $data = $this->validated($request);
+        $user = $request->getAttribute('adminUser');
+        $data = $this->validated($request, $user);
         if (isset($data['_error'])) {
-            Helpers::flash('error', $data['_error']);
-            Helpers::redirect('/admin/posts/new');
+            return json_response($response, array('error' => $data['_error']), 422);
         }
 
         $image = $this->uploadImage($request, $data['image_url']);
-        $wpId = $this->nextWpId();
 
         Database::query(
             'INSERT INTO posts (wp_id, title, slug, excerpt, content, image, image_alt, category_id, tags, author, status, published_at)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             array(
-                $wpId,
+                $this->nextWpId(),
                 $data['title'],
                 $this->slugify($data['title']),
                 $data['excerpt'],
@@ -97,42 +98,25 @@ class PostController
             )
         );
 
-        Helpers::flash('success', 'খবর সংরক্ষিত হয়েছে।');
-        Helpers::redirect('/admin/posts');
-    }
-
-    public function edit(Request $request, Response $response, $args): Response
-    {
-        $this->guard();
-        $post = Database::one('SELECT * FROM posts WHERE id = ?', array((int) $args['id']));
-        if (!$post) {
-            Helpers::flash('error', 'খবর পাওয়া যায়নি।');
-            Helpers::redirect('/admin/posts');
-        }
-
-        View::render('posts/form', array(
-            'post' => $post,
-            'categories' => $this->categories(),
-            'flash' => Helpers::pullFlash(),
-            'active' => 'posts',
-            'user' => Auth::user(),
-        ));
-        return $response;
+        $id = (int) Database::pdo()->lastInsertId();
+        $row = Database::one(
+            'SELECT p.*, c.name AS category_name FROM posts p LEFT JOIN categories c ON c.id = p.category_id WHERE p.id = ?',
+            array($id)
+        );
+        return json_response($response, $this->serialize($row), 201);
     }
 
     public function update(Request $request, Response $response, $args): Response
     {
-        $this->guard();
+        $user = $request->getAttribute('adminUser');
         $post = Database::one('SELECT * FROM posts WHERE id = ?', array((int) $args['id']));
         if (!$post) {
-            Helpers::flash('error', 'খবর পাওয়া যায়নি।');
-            Helpers::redirect('/admin/posts');
+            return json_response($response, array('error' => 'খবর পাওয়া যায়নি।'), 404);
         }
 
-        $data = $this->validated($request);
+        $data = $this->validated($request, $user);
         if (isset($data['_error'])) {
-            Helpers::flash('error', $data['_error']);
-            Helpers::redirect('/admin/posts/' . (int) $args['id'] . '/edit');
+            return json_response($response, array('error' => $data['_error']), 422);
         }
 
         $image = $this->uploadImage($request, $data['image_url']);
@@ -159,40 +143,52 @@ class PostController
             )
         );
 
-        Helpers::flash('success', 'খবর আপডেট হয়েছে।');
-        Helpers::redirect('/admin/posts');
+        $row = Database::one(
+            'SELECT p.*, c.name AS category_name FROM posts p LEFT JOIN categories c ON c.id = p.category_id WHERE p.id = ?',
+            array((int) $args['id'])
+        );
+        return json_response($response, $this->serialize($row));
     }
 
+    /** Body {permanent?: true} — first call trashes, permanent=true deletes. */
     public function delete(Request $request, Response $response, $args): Response
     {
-        $this->guard();
+        $body = (array) $request->getParsedBody();
         $post = Database::one('SELECT status FROM posts WHERE id = ?', array((int) $args['id']));
-        if ($post && $post['status'] !== 'trash') {
-            // First delete = move to trash; delete again = permanent.
-            Database::query("UPDATE posts SET status = 'trash' WHERE id = ?", array((int) $args['id']));
-            Helpers::flash('success', 'খবর ট্র্যাশে পাঠানো হয়েছে। স্থায়ীভাবে মুছতে আবার ডিলিট চাপুন।');
-        } else {
-            Database::query('DELETE FROM posts WHERE id = ?', array((int) $args['id']));
-            Helpers::flash('success', 'খবর স্থায়ীভাবে মুছে ফেলা হয়েছে।');
+        if (!$post) {
+            return json_response($response, array('error' => 'খবর পাওয়া যায়নি।'), 404);
         }
-        Helpers::redirect('/admin/posts');
+
+        if (!empty($body['permanent']) || $post['status'] === 'trash') {
+            Database::query('DELETE FROM posts WHERE id = ?', array((int) $args['id']));
+            return json_response($response, array('ok' => true, 'deleted' => true));
+        }
+
+        Database::query("UPDATE posts SET status = 'trash' WHERE id = ?", array((int) $args['id']));
+        return json_response($response, array('ok' => true, 'trashed' => true));
     }
 
     /* ------------------------------ helpers ------------------------------ */
 
-    private function guard()
+    private function serialize($row)
     {
-        if (!Auth::check()) {
-            Helpers::redirect('/admin/login');
-        }
+        return array(
+            'id' => (int) $row['id'],
+            'wpId' => (int) $row['wp_id'],
+            'title' => (string) $row['title'],
+            'excerpt' => isset($row['excerpt']) ? (string) $row['excerpt'] : '',
+            'image' => (string) $row['image'],
+            'categoryId' => $row['category_id'] !== null ? (int) $row['category_id'] : null,
+            'categoryName' => isset($row['category_name']) ? $row['category_name'] : null,
+            'tags' => (string) $row['tags'],
+            'author' => (string) $row['author'],
+            'status' => (string) $row['status'],
+            'publishedAt' => $row['published_at'],
+            'updatedAt' => $row['updated_at'],
+        );
     }
 
-    private function categories()
-    {
-        return Database::all('SELECT id, name FROM categories ORDER BY name ASC');
-    }
-
-    private function validated(Request $request)
+    private function validated(Request $request, $user)
     {
         $body = (array) $request->getParsedBody();
         $get = function ($key, $default = '') use ($body) {
@@ -228,9 +224,11 @@ class PostController
         }
 
         $author = $get('author');
+        if ($author === '' && $user) {
+            $author = $user['displayName'] !== '' ? $user['displayName'] : 'ফোকাস প্রতিবেদক';
+        }
         if ($author === '') {
-            $user = Auth::user();
-            $author = $user && $user['display_name'] !== '' ? $user['display_name'] : 'ফোকাস প্রতিবেদক';
+            $author = 'ফোকাস প্রতিবেদক';
         }
 
         return array(
@@ -247,21 +245,20 @@ class PostController
         );
     }
 
-    /** Uploaded file wins; otherwise a pasted URL is used; else empty. */
+    /** Uploaded file wins; otherwise a pasted URL; else '' (keep existing). */
     private function uploadImage(Request $request, $imageUrl)
     {
         $files = $request->getUploadedFiles();
         if (!empty($files['image']) && $files['image']->getError() === UPLOAD_ERR_OK) {
             $file = $files['image'];
-            $mime = $file->getClientMediaType();
             $extMap = array(
                 'image/jpeg' => 'jpg',
                 'image/png' => 'png',
                 'image/webp' => 'webp',
                 'image/gif' => 'gif',
             );
+            $mime = $file->getClientMediaType();
             if (!isset($extMap[$mime])) {
-                Helpers::flash('error', 'শুধু JPG/PNG/WebP/GIF ছবি আপলোড করা যাবে।');
                 return '';
             }
             $dir = __DIR__ . '/../../public/uploads/' . date('Y') . '/' . date('m');
@@ -270,7 +267,7 @@ class PostController
             }
             $name = date('Ymd-His') . '-' . bin2hex(random_bytes(4)) . '.' . $extMap[$mime];
             $file->moveTo($dir . '/' . $name);
-            return rtrim((string) \App\Config::get('APP_BASE_URL', ''), '/') . '/uploads/' . date('Y') . '/' . date('m') . '/' . $name;
+            return rtrim((string) Config::get('APP_BASE_URL', ''), '/') . '/uploads/' . date('Y') . '/' . date('m') . '/' . $name;
         }
 
         $imageUrl = trim((string) $imageUrl);
@@ -284,14 +281,14 @@ class PostController
     private function nextWpId()
     {
         $max = (int) Database::value('SELECT MAX(wp_id) FROM posts');
-        $wpMax = 400; // WP site ids are below this today
-        return max($max + 1, $wpMax + 1);
+        return max($max + 1, 401);
     }
 
+    /** Unicode-safe: keeps Bengali letters AND conjunct/vowel marks (\p{M}). */
     private function slugify($title)
     {
         $slug = strtolower(trim((string) $title));
-        $slug = preg_replace('/[^\p{L}\p{N}]+/u', '-', $slug);
+        $slug = preg_replace('/[^\p{L}\p{M}\p{N}]+/u', '-', $slug);
         $slug = trim((string) $slug, '-');
         return $slug !== '' ? $slug : 'post-' . time();
     }
