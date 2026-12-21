@@ -3,6 +3,7 @@
 namespace App\Admin;
 
 use App\Database;
+use App\Rbac;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 
@@ -11,6 +12,12 @@ class CategoryController
 {
     public function index(Request $request, Response $response): Response
     {
+        // Post editors need the category list for the post form's dropdown.
+        if (($deny = Rbac::deny($request, $response, array(
+            'categories.manage', 'posts.view', 'posts.create', 'posts.edit',
+        ))) !== null) {
+            return $deny;
+        }
         $rows = Database::all(
             'SELECT c.*, (SELECT COUNT(*) FROM posts p WHERE p.category_id = c.id) AS post_count
              FROM categories c ORDER BY c.name ASC'
@@ -25,6 +32,9 @@ class CategoryController
 
     public function store(Request $request, Response $response): Response
     {
+        if (($deny = Rbac::deny($request, $response, 'categories.manage')) !== null) {
+            return $deny;
+        }
         $body = (array) $request->getParsedBody();
         $name = trim(isset($body['name']) ? (string) $body['name'] : '');
         if ($name === '') {
@@ -56,6 +66,9 @@ class CategoryController
 
     public function update(Request $request, Response $response, $args): Response
     {
+        if (($deny = Rbac::deny($request, $response, 'categories.manage')) !== null) {
+            return $deny;
+        }
         $row = Database::one('SELECT * FROM categories WHERE id = ?', array((int) $args['id']));
         if (!$row) {
             return json_response($response, array('error' => 'ক্যাটাগরি পাওয়া যায়নি।'), 404);
@@ -87,6 +100,9 @@ class CategoryController
 
     public function delete(Request $request, Response $response, $args): Response
     {
+        if (($deny = Rbac::deny($request, $response, 'categories.manage')) !== null) {
+            return $deny;
+        }
         $row = Database::one('SELECT id FROM categories WHERE id = ?', array((int) $args['id']));
         if (!$row) {
             return json_response($response, array('error' => 'ক্যাটাগরি পাওয়া যায়নি।'), 404);

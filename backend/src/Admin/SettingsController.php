@@ -2,6 +2,7 @@
 
 namespace App\Admin;
 
+use App\Rbac;
 use App\Settings;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -14,11 +15,17 @@ class SettingsController
 {
     public function index(Request $request, Response $response): Response
     {
+        if (($deny = Rbac::deny($request, $response, 'settings.manage')) !== null) {
+            return $deny;
+        }
         return json_response($response, Settings::all());
     }
 
     public function update(Request $request, Response $response): Response
     {
+        if (($deny = Rbac::deny($request, $response, 'settings.manage')) !== null) {
+            return $deny;
+        }
         $body = (array) $request->getParsedBody();
         $key = isset($body['key']) ? (string) $body['key'] : '';
 

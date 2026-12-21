@@ -3,6 +3,7 @@
 namespace App\Admin;
 
 use App\Database;
+use App\Rbac;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 
@@ -11,6 +12,9 @@ class DashboardController
 {
     public function stats(Request $request, Response $response): Response
     {
+        if (($deny = Rbac::deny($request, $response, 'dashboard.view')) !== null) {
+            return $deny;
+        }
         $stats = array(
             'published' => (int) Database::value("SELECT COUNT(*) FROM posts WHERE status = 'publish'"),
             'draft' => (int) Database::value("SELECT COUNT(*) FROM posts WHERE status = 'draft'"),

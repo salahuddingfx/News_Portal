@@ -5,6 +5,7 @@ namespace App\Admin;
 use App\Auth;
 use App\Config;
 use App\Database;
+use App\Rbac;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 
@@ -13,6 +14,9 @@ class PostController
 {
     public function index(Request $request, Response $response): Response
     {
+        if (($deny = Rbac::deny($request, $response, 'posts.view')) !== null) {
+            return $deny;
+        }
         $params = $request->getQueryParams();
         $status = isset($params['status']) ? (string) $params['status'] : '';
         if (!in_array($status, array('publish', 'draft', 'trash'), true)) {
@@ -53,6 +57,9 @@ class PostController
 
     public function show(Request $request, Response $response, $args): Response
     {
+        if (($deny = Rbac::deny($request, $response, 'posts.view')) !== null) {
+            return $deny;
+        }
         $row = Database::one(
             'SELECT p.*, c.name AS category_name
              FROM posts p LEFT JOIN categories c ON c.id = p.category_id
@@ -71,6 +78,9 @@ class PostController
 
     public function store(Request $request, Response $response): Response
     {
+        if (($deny = Rbac::deny($request, $response, 'posts.create')) !== null) {
+            return $deny;
+        }
         $user = $request->getAttribute('adminUser');
         $data = $this->validated($request, $user);
         if (isset($data['_error'])) {
@@ -108,6 +118,9 @@ class PostController
 
     public function update(Request $request, Response $response, $args): Response
     {
+        if (($deny = Rbac::deny($request, $response, 'posts.edit')) !== null) {
+            return $deny;
+        }
         $user = $request->getAttribute('adminUser');
         $post = Database::one('SELECT * FROM posts WHERE id = ?', array((int) $args['id']));
         if (!$post) {
@@ -153,6 +166,9 @@ class PostController
     /** Body {permanent?: true} — first call trashes, permanent=true deletes. */
     public function delete(Request $request, Response $response, $args): Response
     {
+        if (($deny = Rbac::deny($request, $response, 'posts.delete')) !== null) {
+            return $deny;
+        }
         $body = (array) $request->getParsedBody();
         $post = Database::one('SELECT status FROM posts WHERE id = ?', array((int) $args['id']));
         if (!$post) {

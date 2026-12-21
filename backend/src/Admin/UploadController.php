@@ -3,6 +3,7 @@
 namespace App\Admin;
 
 use App\Config;
+use App\Rbac;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 
@@ -14,6 +15,12 @@ class UploadController
 {
     public function store(Request $request, Response $response): Response
     {
+        // Used by the post form and the settings screen (logos/photos/ads).
+        if (($deny = Rbac::deny($request, $response, array(
+            'posts.create', 'posts.edit', 'settings.manage',
+        ))) !== null) {
+            return $deny;
+        }
         $files = $request->getUploadedFiles();
         if (empty($files['file']) || $files['file']->getError() !== UPLOAD_ERR_OK) {
             return json_response($response, array('error' => 'ছবি আপলোড করা যায়নি।'), 422);

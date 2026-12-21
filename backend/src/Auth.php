@@ -15,17 +15,24 @@ class Auth
 {
     const TTL = 604800; // 7 days
 
-    /** @return string|null raw token, or null on bad credentials */
+    /** @return string|null raw token, or null on bad credentials / inactive user */
     public static function login($username, $password)
     {
-        $user = Database::one('SELECT * FROM users WHERE username = ?', array(trim((string) $username)));
-        if (!$user || !password_verify((string) $password, $user['password_hash'])) {
+        $user = Database::one(
+            'SELECT id, username, password_hash, is_active FROM users WHERE username = ?',
+            array(trim((string) $username))
+        );
+        if (!$user || !(int) $user['is_active'] || !password_verify((string) $password, $user['password_hash'])) {
             return null;
         }
         $raw = bin2hex(random_bytes(32));
         Database::query(
             'INSERT INTO auth_tokens (user_id, token_hash, expires_at) VALUES (?, ?, ?)',
             array((int) $user['id'], hash('sha256', $raw), date('Y-m-d H:i:s', time() + self::TTL))
+        );
+        Database::query(
+            'UPDATE users SET last_login_at = NOW() WHERE id = ?',
+            array((int) $user['id'])
         );
         self::purge();
         return $raw;
@@ -46,25 +53,42 @@ class Auth
         return '';
     }
 
-    /** @return array|null {id, username, displayName} for a valid token */
+    /**
+     * Resolve a raw token to the admin user incl. role + effective permissions.
+     *
+     * @return array|null {id, username, displayName, roleId, roleName, roleSlug, permissions[]}
+     */
     public static function userFromToken($raw)
     {
         if (!is_string($raw) || $raw === '') {
             return null;
         }
         $row = Database::one(
-            'SELECT u.id, u.username, u.display_name
-             FROM auth_tokens t JOIN users u ON u.id = t.user_id
+            'SELECT u.id, u.username, u.display_name, u.role_id, u.is_active,
+                    r.name AS role_name, r.slug AS role_slug, r.permissions AS role_permissions
+             FROM auth_tokens t
+             JOIN users u ON u.id = t.user_id
+             LEFT JOIN roles r ON r.id = u.role_id
              WHERE t.token_hash = ? AND t.expires_at > NOW()',
             array(hash('sha256', $raw))
         );
-        if (!$row) {
+        if (!$row || !(int) $row['is_active']) {
             return null;
         }
+
+        $roleSlug = $row['role_slug'] !== null ? (string) $row['role_slug'] : '';
+        $permissions = $roleSlug === 'admin'
+            ? Rbac::allPermissions()
+            : Rbac::cleanPermissions(isset($row['role_permissions']) ? $row['role_permissions'] : '[]');
+
         return array(
             'id' => (int) $row['id'],
             'username' => (string) $row['username'],
             'displayName' => (string) $row['display_name'],
+            'roleId' => $row['role_id'] !== null ? (int) $row['role_id'] : null,
+            'roleName' => $row['role_name'] !== null ? (string) $row['role_name'] : '',
+            'roleSlug' => $roleSlug,
+            'permissions' => $permissions,
         );
     }
 
@@ -80,6 +104,12 @@ class Auth
             return;
         }
         Database::query('DELETE FROM auth_tokens WHERE token_hash = ?', array(hash('sha256', $raw)));
+    }
+
+    /** Revoke every session token of a user (deactivation, password reset, delete). */
+    public static function revokeUserTokens($userId)
+    {
+        Database::query('DELETE FROM auth_tokens WHERE user_id = ?', array((int) $userId));
     }
 
     private static function purge()

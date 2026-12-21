@@ -1,0 +1,261 @@
+<?php
+
+namespace App\Admin;
+
+use App\Auth;
+use App\Database;
+use App\Rbac;
+use Psr\Http\Message\ResponseInterface as Response;
+use Psr\Http\Message\ServerRequestInterface as Request;
+
+/**
+ * Admin user manager.
+ *
+ * GET  /api/admin/users               — list users with role + activity
+ * POST /api/admin/users               — create {username, password, display_name, role_id, is_active}
+ * POST /api/admin/users/{id}          — update (password optional = unchanged)
+ * POST /api/admin/users/{id}/delete   — delete (never self / last active admin)
+ *
+ * Every endpoint requires the `users.manage` permission. Passwords are stored
+ * with password_hash(); deactivating or password-changing revokes the user's
+ * bearer tokens so access stops immediately.
+ */
+class UserController
+{
+    public function index(Request $request, Response $response): Response
+    {
+        if (($deny = Rbac::deny($request, $response, 'users.manage')) !== null) {
+            return $deny;
+        }
+        $viewer = $request->getAttribute('adminUser');
+
+        $rows = Database::all(
+            'SELECT u.id, u.username, u.display_name, u.role_id, u.is_active,
+                    u.last_login_at, u.created_at,
+                    r.name AS role_name, r.slug AS role_slug
+             FROM users u LEFT JOIN roles r ON r.id = u.role_id
+             ORDER BY u.id ASC'
+        );
+
+        $items = array();
+        foreach ($rows as $row) {
+            $items[] = $this->serialize($row, (int) $viewer['id']);
+        }
+        return json_response($response, array('items' => $items));
+    }
+
+    public function store(Request $request, Response $response): Response
+    {
+        if (($deny = Rbac::deny($request, $response, 'users.manage')) !== null) {
+            return $deny;
+        }
+        $body = (array) $request->getParsedBody();
+
+        $username = trim(isset($body['username']) ? (string) $body['username'] : '');
+        if (!self::validUsername($username)) {
+            return json_response(
+                $response,
+                array('error' => 'ইউজারনেম ৩–৬৪ অক্ষরের হতে হবে (শুধু অক্ষর, সংখ্যা, . _ @ -)।'),
+                422
+            );
+        }
+        if (Database::one('SELECT id FROM users WHERE username = ?', array($username))) {
+            return json_response($response, array('error' => 'এই ইউজারনেম ইতিমধ্যে ব্যবহৃত।'), 409);
+        }
+
+        $password = isset($body['password']) ? (string) $body['password'] : '';
+        if (strlen($password) < 6) {
+            return json_response($response, array('error' => 'পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে।'), 422);
+        }
+
+        $roleId = $this->resolveRoleId(isset($body['role_id']) ? $body['role_id'] : 0);
+        if ($roleId === null) {
+            return json_response($response, array('error' => 'একটি বৈধ রোল নির্বাচন করুন।'), 422);
+        }
+
+        $displayName = trim(isset($body['display_name']) ? (string) $body['display_name'] : '');
+        if ($displayName === '') {
+            $displayName = $username;
+        }
+
+        $isActive = array_key_exists('is_active', $body) ? ((int) (bool) $body['is_active']) : 1;
+
+        Database::query(
+            'INSERT INTO users (username, password_hash, display_name, role_id, is_active) VALUES (?, ?, ?, ?, ?)',
+            array($username, password_hash($password, PASSWORD_DEFAULT), $displayName, $roleId, $isActive)
+        );
+
+        $id = (int) Database::pdo()->lastInsertId();
+        $row = $this->find($id);
+        $viewer = $request->getAttribute('adminUser');
+        return json_response($response, $this->serialize($row, (int) $viewer['id']), 201);
+    }
+
+    public function update(Request $request, Response $response, $args): Response
+    {
+        if (($deny = Rbac::deny($request, $response, 'users.manage')) !== null) {
+            return $deny;
+        }
+        $id = (int) $args['id'];
+        $viewer = $request->getAttribute('adminUser');
+        $row = $this->find($id);
+        if (!$row) {
+            return json_response($response, array('error' => 'ব্যবহারকারী পাওয়া যায়নি।'), 404);
+        }
+
+        $body = (array) $request->getParsedBody();
+
+        $username = array_key_exists('username', $body)
+            ? trim((string) $body['username'])
+            : (string) $row['username'];
+        if (!self::validUsername($username)) {
+            return json_response(
+                $response,
+                array('error' => 'ইউজারনেম ৩–৬৪ অক্ষরের হতে হবে (শুধু অক্ষর, সংখ্যা, . _ @ -)।'),
+                422
+            );
+        }
+        $clash = Database::one('SELECT id FROM users WHERE username = ? AND id <> ?', array($username, $id));
+        if ($clash) {
+            return json_response($response, array('error' => 'এই ইউজারনেম ইতিমধ্যে ব্যবহৃত।'), 409);
+        }
+
+        $displayName = array_key_exists('display_name', $body)
+            ? trim((string) $body['display_name'])
+            : (string) $row['display_name'];
+        if ($displayName === '') {
+            $displayName = $username;
+        }
+
+        $roleId = array_key_exists('role_id', $body)
+            ? $this->resolveRoleId($body['role_id'])
+            : ($row['role_id'] !== null ? (int) $row['role_id'] : null);
+        if ($roleId === null) {
+            return json_response($response, array('error' => 'একটি বৈধ রোল নির্বাচন করুন।'), 422);
+        }
+
+        $isActive = array_key_exists('is_active', $body)
+            ? ((int) (bool) $body['is_active'])
+            : (int) $row['is_active'];
+
+        $newRoleSlug = (string) Database::value('SELECT slug FROM roles WHERE id = ?', array($roleId));
+        $wasAdmin = $row['role_slug'] === 'admin';
+
+        // Guard rails: never let the last active admin lose access.
+        if ($id === (int) $viewer['id'] && $wasAdmin && $newRoleSlug !== 'admin') {
+            return json_response($response, array('error' => 'নিজের অ্যাডমিন রোল পরিবর্তন করা যাবে না।'), 422);
+        }
+        if ($wasAdmin && ($newRoleSlug !== 'admin' || !$isActive) && $this->activeAdminCount($id) === 0) {
+            return json_response($response, array('error' => 'অন্তত একজন সক্রিয় অ্যাডমিন থাকতে হবে।'), 422);
+        }
+        if ($id === (int) $viewer['id'] && !$isActive) {
+            return json_response($response, array('error' => 'নিজের অ্যাকাউন্ট নিষ্ক্রিয় করা যাবে না।'), 422);
+        }
+
+        $password = isset($body['password']) ? (string) $body['password'] : '';
+        $passwordSet = $password !== '';
+        if ($passwordSet && strlen($password) < 6) {
+            return json_response($response, array('error' => 'পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে।'), 422);
+        }
+
+        if ($passwordSet) {
+            Database::query(
+                'UPDATE users SET username = ?, display_name = ?, role_id = ?, is_active = ?, password_hash = ? WHERE id = ?',
+                array($username, $displayName, $roleId, $isActive, password_hash($password, PASSWORD_DEFAULT), $id)
+            );
+        } else {
+            Database::query(
+                'UPDATE users SET username = ?, display_name = ?, role_id = ?, is_active = ? WHERE id = ?',
+                array($username, $displayName, $roleId, $isActive, $id)
+            );
+        }
+
+        // Revoke sessions when the account is deactivated or its password was
+        // reset by someone else (keep the current session when self-editing).
+        if (!$isActive || ($passwordSet && $id !== (int) $viewer['id'])) {
+            Auth::revokeUserTokens($id);
+        }
+
+        return json_response($response, $this->serialize($this->find($id), (int) $viewer['id']));
+    }
+
+    public function delete(Request $request, Response $response, $args): Response
+    {
+        if (($deny = Rbac::deny($request, $response, 'users.manage')) !== null) {
+            return $deny;
+        }
+        $id = (int) $args['id'];
+        $viewer = $request->getAttribute('adminUser');
+        $row = $this->find($id);
+        if (!$row) {
+            return json_response($response, array('error' => 'ব্যবহারকারী পাওয়া যায়নি।'), 404);
+        }
+        if ($id === (int) $viewer['id']) {
+            return json_response($response, array('error' => 'নিজের অ্যাকাউন্ট মুছে ফেলা যাবে না।'), 422);
+        }
+        if ($row['role_slug'] === 'admin' && (int) $row['is_active'] === 1 && $this->activeAdminCount($id) === 0) {
+            return json_response($response, array('error' => 'শেষ সক্রিয় অ্যাডমিন মুছে ফেলা যাবে না।'), 422);
+        }
+
+        Database::query('DELETE FROM users WHERE id = ?', array($id));
+        return json_response($response, array('ok' => true));
+    }
+
+    /* ------------------------------ helpers ------------------------------ */
+
+    private function find($id)
+    {
+        return Database::one(
+            'SELECT u.id, u.username, u.display_name, u.role_id, u.is_active,
+                    u.last_login_at, u.created_at,
+                    r.name AS role_name, r.slug AS role_slug
+             FROM users u LEFT JOIN roles r ON r.id = u.role_id
+             WHERE u.id = ?',
+            array((int) $id)
+        );
+    }
+
+    private function serialize($row, $viewerId)
+    {
+        return array(
+            'id' => (int) $row['id'],
+            'username' => (string) $row['username'],
+            'displayName' => (string) $row['display_name'],
+            'roleId' => $row['role_id'] !== null ? (int) $row['role_id'] : null,
+            'roleName' => $row['role_name'] !== null ? (string) $row['role_name'] : null,
+            'roleSlug' => $row['role_slug'] !== null ? (string) $row['role_slug'] : null,
+            'isActive' => (int) $row['is_active'] === 1,
+            'lastLoginAt' => $row['last_login_at'],
+            'createdAt' => $row['created_at'],
+            'isSelf' => (int) $row['id'] === (int) $viewerId,
+        );
+    }
+
+    private static function validUsername($username)
+    {
+        $len = mb_strlen($username, 'UTF-8');
+        if ($len < 3 || $len > 64) {
+            return false;
+        }
+        return (bool) preg_match('/^[\p{L}\p{M}\p{N}._@-]+$/u', $username);
+    }
+
+    private function resolveRoleId($value)
+    {
+        $id = (int) $value;
+        if ($id <= 0) {
+            return null;
+        }
+        return Database::one('SELECT id FROM roles WHERE id = ?', array($id)) ? $id : null;
+    }
+
+    /** Active users holding the admin role, optionally excluding one user. */
+    private function activeAdminCount($excludeUserId = 0)
+    {
+        return (int) Database::value(
+            "SELECT COUNT(*) FROM users u JOIN roles r ON r.id = u.role_id
+             WHERE r.slug = 'admin' AND u.is_active = 1 AND u.id <> ?",
+            array((int) $excludeUserId)
+        );
+    }
+}
