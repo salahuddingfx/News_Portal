@@ -34,29 +34,11 @@ $app->addRoutingMiddleware();
 $app->addErrorMiddleware(true, true, true);
 
 // ---------------------------------------------------------------------------
-// CORS + JSON helpers
-// ---------------------------------------------------------------------------
-$app->add(function (Request $request, $handler) use ($corsOrigin) {
-    $response = $handler->handle($request);
-    $path = $request->getUri()->getPath();
-    if (strpos($path, '/api/') === 0) {
-        $cache = strpos($path, '/api/admin') === 0 ? 'no-store' : 'public, max-age=60';
-        $response = $response
-            ->withHeader('Access-Control-Allow-Origin', $corsOrigin)
-            ->withHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
-            ->withHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization')
-            ->withHeader('Cache-Control', $cache);
-    }
-    return $response;
-});
-
-$app->options('/api/{path:.*}', function (Request $request, Response $response) {
-    return $response->withStatus(204);
-});
-
-// ---------------------------------------------------------------------------
 // Admin auth guard: every /api/admin/* route except /api/admin/login needs a
 // valid Bearer token. The resolved user is attached as an attribute.
+// (CORS is added AFTER this guard so it becomes the outermost middleware —
+// preflights are answered before auth, and 401/404 responses still get the
+// CORS headers.)
 // ---------------------------------------------------------------------------
 $app->add(function (Request $request, $handler) {
     $path = $request->getUri()->getPath();
@@ -70,6 +52,34 @@ $app->add(function (Request $request, $handler) {
         $request = $request->withAttribute('adminUser', $user);
     }
     return $handler->handle($request);
+});
+
+// ---------------------------------------------------------------------------
+// CORS for the admin SPA (other origin). Outermost: every /api OPTIONS
+// preflight is answered here (a preflight never carries a token, and unknown
+// paths must fall through to routing as 404, not 405), and all other API
+// responses get the headers — including 401/404.
+// ---------------------------------------------------------------------------
+$app->add(function (Request $request, $handler) use ($corsOrigin) {
+    $path = $request->getUri()->getPath();
+    if (strpos($path, '/api/') !== 0) {
+        return $handler->handle($request);
+    }
+
+    if ($request->getMethod() === 'OPTIONS') {
+        return (new \Slim\Psr7\Response(204))
+            ->withHeader('Access-Control-Allow-Origin', $corsOrigin)
+            ->withHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+            ->withHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    }
+
+    $response = $handler->handle($request);
+    $cache = strpos($path, '/api/admin') === 0 ? 'no-store' : 'public, max-age=60';
+    return $response
+        ->withHeader('Access-Control-Allow-Origin', $corsOrigin)
+        ->withHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+        ->withHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization')
+        ->withHeader('Cache-Control', $cache);
 });
 
 // ---------------------------------------------------------------------------
