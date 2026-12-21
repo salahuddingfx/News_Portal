@@ -4,7 +4,6 @@ import {
   createPost,
   getPost,
   listCategories,
-  publicImageUrl,
   updatePost,
   type CategoryItem,
   type PostDetail,
@@ -13,6 +12,7 @@ import {
 } from '../api'
 import { FileUploader } from '../components/FileUploader'
 import { DateTimePicker } from '../components/DateTimePicker'
+import RichTextEditor from '../components/RichTextEditor'
 
 const EMPTY: PostInput = {
   title: '',
@@ -67,7 +67,7 @@ export default function PostFormPage() {
           status: data.status,
           published_at: toLocalInput(data.publishedAt),
           image_alt: data.imageAlt,
-          image_url: /^https?:\/\//i.test(data.image) ? data.image : '',
+          image_url: data.image || '',
         })
       })
       .catch((err) => setError(err.message))
@@ -80,6 +80,14 @@ export default function PostFormPage() {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
+    const plain = form.content
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/&nbsp;/g, ' ')
+      .trim()
+    if (!plain) {
+      setError('খবরের পূর্ণ লেখা লিখুন।')
+      return
+    }
     setBusy(true)
     setError('')
     try {
@@ -98,8 +106,8 @@ export default function PostFormPage() {
 
   if (loading) return <div className="loading">লোড হচ্ছে…</div>
 
-  // আপলোড করা ছবি না থাকলে বিদ্যমান ছবিই দেখানো হয় (সংরক্ষণে সেটিই থাকবে)
-  const currentImage = form.image_url || (post?.image ? publicImageUrl(post.image) : '')
+  // আপলোড করা নতুন ছবি না থাকলে বিদ্যমান ছবি দেখানো হয়
+  const currentImage = form.image_url || (post?.image ?? '')
 
   return (
     <>
@@ -156,16 +164,17 @@ export default function PostFormPage() {
           />
         </label>
 
-        <label className="span-2">
-          খবরের পূর্ণ লেখা * <span className="muted small">— HTML চলবে (p, img, strong, a ইত্যাদি)</span>
-          <textarea
-            className="mono"
-            rows={16}
+        <div className="span-2 rich-field">
+          <span className="rich-field-label">
+            খবরের পূর্ণ লেখা * <span className="muted small">— রিচ টেক্সট এডিটর</span>
+          </span>
+          <RichTextEditor
+            key={postId ?? 'new'}
             value={form.content}
-            onChange={(e) => set('content', e.target.value)}
-            required
+            onChange={(content) => set('content', content)}
+            placeholder="খবরের পূর্ণ লেখা এখানে লিখুন…"
           />
-        </label>
+        </div>
 
         <div className="span-2">
           <FileUploader

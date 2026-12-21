@@ -1,5 +1,3 @@
-/** @type {import('next').NextConfig} */
-
 // Backend base URL is driven by CMS_API_URL (e.g. https://api.example.com/api).
 // Its origin is added to next/image remotePatterns at build time.
 const cmsApiUrl = process.env.CMS_API_URL || 'https://api.focuscoxsbazar.com/api'
