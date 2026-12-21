@@ -98,8 +98,23 @@ defaults (`src/lib/cmsSettings.ts`), so a missing key = old hardcoded data.
 - `GET /api/settings` (public) — consumed by `getSiteSettings()` in the frontend.
 - `POST /api/admin/settings` `{key, value}` — key is allowlisted.
 - `POST /api/admin/upload` (multipart field `file`) — logos, team photos, ad
-  creatives; returns `{url}` under `APP_BASE_URL/uploads/…`.
+  creatives and post images; stores the file in `public/uploads/YYYY/MM/` and
+  returns a **root-relative** `{url}` (`/uploads/YYYY/MM/file.ext`), never a
+  hardcoded host. `App\Media` normalises legacy absolute upload URLs in post
+  content/settings; run `php bin/migrate-media-urls.php` once on existing DBs.
+  Clients resolve `/uploads/…` against their configured backend base URL
+  (`CMS_API_URL` origin on the Next site, `VITE_API_URL` on the admin panel).
 - Frontend picks up changes on its next ISR revalidation (~2 min).
+
+## Post editor (admin panel)
+
+The admin post form uses a custom WYSIWYG editor (`admin/src/components/RichTextEditor.tsx`
++ `admin/src/editor.css`) backed by the existing HTML `content` column: paragraphs/
+H2/H3/blockquote, bold/italic/underline/strikethrough, font size up/down, lists,
+alignment, custom link dialog, inline image upload (uploaded via `/api/admin/upload`
+and stored as relative `/uploads/…` in content), undo/redo, clear format, fullscreen
+and HTML source toggle. Post cover image uses `FileUploader`; the optional direct
+URL box is collapsed behind a toggle so only one uploader is visible.
 
 ## Admin API (Bearer token required except login)
 
@@ -162,10 +177,12 @@ token → `401`; valid token without the required permission → `403`.
 2. Upload the `backend/` folder (vendor included or run `composer install` on the server).
 3. Create a MySQL database + user in cPanel, import `sql/schema.sql` (existing DBs
    predating RBAC: also run `php bin/migrate-rbac.php`; predating analytics:
-   `php bin/migrate-analytics.php`), put credentials
-   in `backend/.env` (`DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS`).
+   `php bin/migrate-analytics.php`; predating relative media paths:
+   `php bin/migrate-media-urls.php`), put credentials in `backend/.env`
+   (`DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS`).
 4. Set the URL/env vars in `backend/.env`:
-   - `APP_BASE_URL=https://api.yourdomain.com` (used for uploaded-image URLs)
+   - `APP_BASE_URL=https://api.yourdomain.com` (used to normalise legacy media
+     URLs; uploads themselves are stored/returned as relative `/uploads/…` paths)
    - `ADMIN_URL=https://admin.yourdomain.com/` (where the admin SPA lives; `/` and
      `/admin/*` on the API host 302-redirect there)
    - `CORS_ORIGIN=https://admin.yourdomain.com` (browser origin allowed to call

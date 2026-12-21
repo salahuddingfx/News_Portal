@@ -46,8 +46,12 @@ This is a rebrand of a Dhaka Mail clone. Preserve the cloned layout and responsi
   `src/lib/wp.ts` reads `CMS_API_URL` first (e.g. `http://127.0.0.1:8080/api` in
   `.env.local`), falls back to the WordPress REST API, then to the static files below —
   the chain is **CMS → WP → static**, so the site never hard-fails.
-- **Admin panel = React + Vite** (`admin/`): Login, Dashboard, খবর CRUD (image
-  upload), ক্যাটাগরি CRUD, ব্যবহারকারী (user manager: create/edit/deactivate/delete,
+- **Admin panel = React + Vite** (`admin/`): Login, Dashboard, খবর CRUD with
+  **WYSIWYG rich text editor** (`RichTextEditor.tsx` + `editor.css`: toolbar,
+  Ctrl+B/I/U, paragraphs/H2/H3/quote, font size, lists, alignment, custom link
+  dialog, inline image upload, fullscreen, HTML source, word count, paste
+  sanitizer) and featured image uploader (URL box collapsed behind a toggle),
+  ক্যাটাগরি CRUD, ব্যবহারকারী (user manager: create/edit/deactivate/delete,
   password reset, role assignment), রোল ও অনুমতি (RBAC roles with permission
   checkboxes), and **সেটিংস as separate pages** (`#/settings/brand|nav|footer|contact|videos|ads|team`)
   inside collapsible sidebar groups (কন্টেন্ট / সেটিংস / অ্যাডমিন, `lucide-react`
@@ -62,6 +66,16 @@ This is a rebrand of a Dhaka Mail clone. Preserve the cloned layout and responsi
   and calls the API cross-origin (`VITE_API_URL`, default
   `https://api.focuscoxsbazar.com`; localhost builds hit the proxy instead).
   The API host redirects `/` and `/admin/*` there (`ADMIN_URL`). No PHP views remain.
+- **Media URLs are host-agnostic**: uploaded files live under
+  `backend/public/uploads/` and are stored/returned as root-relative `/uploads/…`
+  paths (`backend/src/Media.php`, `bin/migrate-media-urls.php` normalises old
+  absolute URLs; post content and settings are normalised on save). The Next site
+  resolves `/uploads/…` against the `CMS_API_URL` origin (`src/lib/media.ts`,
+  used by `wp.ts`/`cmsSettings.ts` and `next.config.js` remote patterns); the
+  admin resolves them via `publicImageUrl()` against its configured API base
+  (Vite dev/preview proxies `/api` and `/uploads` to :8080). `VITE_SITE_URL` /
+  `SITE_URL` configure the public site URL; `VITE_API_URL` / `CMS_API_URL` the
+  backend.
 - **Site settings are CMS-managed** (`settings` table, seeded by
   `backend/bin/seed-settings.php`): brand/logo, navbar + "আরও" links (add/rename/
   reorder/hide), footer links & socials, contact info, YouTube videos, ad slots
@@ -153,6 +167,26 @@ Top-level: প্রচ্ছদ, কক্সবাজার, চট্টগ�
 
 ## Last verified
 
+- 2026-12-21 (4): **WYSIWYG post editor + host-agnostic media URLs** — added
+  `admin/src/components/RichTextEditor.tsx` + `admin/src/editor.css` and wired it
+  into `PostFormPage`: polished toolbar groups, block select (paragraph/H2/H3/
+  blockquote), Ctrl+B/I/U + bold/italic/underline/strike, font size +/-,
+  bullet/numbered lists, alignment, custom link modal, inline image upload with
+  progress (inserts stored-relative `/uploads/…` image), fullscreen, HTML source
+  toggle, undo/redo, clear formatting, sanitised paste, word count. Fixed the raw
+  browser file input showing under the toolbar (hidden inline + CSS) and collapsed
+  the feature-image direct URL box behind a toggle so only one visible uploader
+  remains; headless Chrome screenshot verified the styled editor and single
+  uploader. Backend upload now returns root-relative `/uploads/YYYY/MM/…` via
+  `App\Media` (old absolute DB URLs migrated by `bin/migrate-media-urls.php`);
+  Next resolves uploads via `src/lib/media.ts` against `CMS_API_URL` origin, admin
+  via `publicImageUrl()` + Vite `/uploads` proxy. Verified **Next.js is running
+  from backend CMS data**: `.env.local` has `CMS_API_URL=http://127.0.0.1:8080/api`,
+  home HTML contains CMS brand logos resolved to `http://127.0.0.1:8080/uploads/…`
+  (static defaults are `/media/logoLight.png`), and a temporary published CMS post
+  (`wp_id=401`) rendered title/content on Next `/article/401`; test post/file
+  removed (DB back to 18 posts, 0 visits). `admin npm run build` and root
+  `npm run build` pass.
 - 2026-12-21 (3): **CORS preflight + 405 fix** (`backend/public/index.php`) — the admin auth guard ran *outside* CORS, so OPTIONS preflights to `/api/admin/*` (which never carry a Bearer token) got 401 → **every cross-origin admin call beyond `/login` would have failed in production** (localhost masked it: same-origin + Vite proxy). CORS is now the **outermost** middleware: preflights short-circuit with 204 before auth, and 401/404 responses still get CORS headers. The wildcard `$app->options('/api/{path:.*}')` route (which turned unknown paths into 405 instead of 404) was removed. Verified: preflight → 204 + headers without token; admin GET without token → 401 *with* CORS headers; unknown `/api/nope` → 404; with token unknown `/api/admin/*` → 404 (without token → 401); login/users/posts/settings/`/admin` redirect + site :3000 all OK. Commit `0d8f131`.
 
 - 2026-12-21 (2): **visitor analytics with Recharts + password visibility toggle** — backend `src/Visits.php` (page-view recording: bot filter, 30-min duplicate guard per visitor+path, no raw IPs — daily `sha256(ip|ua|date)`, geo fields; analytics aggregation: totals/today/range, zero-filled daily trend, hot topics by resolved category, hot posts by public article id, location breakdown), `Admin/VisitController.php` (`POST /api/visits` public), `Admin/AnalyticsController.php` (`GET /api/admin/analytics?days=`, `dashboard.view`); `visits` table added to `schema.sql` + idempotent `bin/migrate-analytics.php`; `index.php` routes + `/api/admin` no-store cache. Next.js: `src/app/api/track/route.ts` forwards beacons with Vercel/CF geo headers + forwarded IP to CMS, `src/components/VisitorTracker.tsx` (sendBeacon/fetch per pathname) mounted in root layout. Admin: **Recharts** (`recharts@^2.15.4`) dashboard with stat cards (users, total visitors, total views, today visitors, today views), 7/14/30-day area chart, hot posts bar chart, hot-topics ranked bars, location-wise bar chart, plus Bengali labels/number formatting and empty states; new `PasswordInput` (Eye/EyeOff toggle, `.pw-wrap`/`.pw-toggle`) used on LoginPage and UsersPage password field. Verified: migrations idempotent; tracking e2e — direct POST + Next `/api/track` (202, geo/ip forwarded, resolved post/category), duplicate/bot ignored, bad path 422/400, `/api/admin/analytics` auth + aggregation correct, test rows truncated; root `npm run build` passes (37 routes incl. dynamic `/api/track`); `admin npm run build` (tsc+vite) passes, `admin/dist` rebuilt; docs updated.
