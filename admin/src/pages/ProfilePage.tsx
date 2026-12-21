@@ -3,7 +3,9 @@ import { Link } from 'react-router-dom'
 import { CalendarDays, ShieldCheck } from 'lucide-react'
 import { updateProfile } from '../api'
 import { useAuth } from '../auth'
+import AvatarUploader from '../components/AvatarUploader'
 import PasswordInput from '../components/PasswordInput'
+import UserAvatar from '../components/UserAvatar'
 
 const PERM_LABELS: Record<string, string> = {
   'dashboard.view': 'ড্যাশবোর্ড দেখা',
@@ -49,6 +51,7 @@ export default function ProfilePage() {
   const [username, setUsername] = useState(user?.username ?? '')
   const [displayName, setDisplayName] = useState(user?.displayName ?? '')
   const [email, setEmail] = useState(user?.email ?? '')
+  const [avatar, setAvatar] = useState(user?.avatar ?? '')
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -59,7 +62,6 @@ export default function ProfilePage() {
   if (!user) return null
 
   const display = user.displayName || user.username
-  const initial = Array.from(display.trim())[0] || 'অ'
   const permissions = user.permissions ?? []
 
   async function handleSubmit(event: FormEvent) {
@@ -95,6 +97,7 @@ export default function ProfilePage() {
         username: cleanUsername,
         display_name: displayName.trim(),
         email: email.trim(),
+        avatar: avatar.trim(),
         ...(wantsPassword
           ? { current_password: currentPassword, new_password: newPassword }
           : {}),
@@ -102,6 +105,7 @@ export default function ProfilePage() {
       setUsername(res.user.username)
       setDisplayName(res.user.displayName)
       setEmail(res.user.email ?? '')
+      setAvatar(res.user.avatar ?? '')
       setCurrentPassword('')
       setNewPassword('')
       setConfirmPassword('')
@@ -138,9 +142,7 @@ export default function ProfilePage() {
       <div className="two-col">
         <section className="panel">
           <div className="profile-hero">
-            <span className="profile-avatar profile-avatar-xl" aria-hidden="true">
-              {initial}
-            </span>
+            <UserAvatar name={display} src={user.avatar} size="xl" />
             <div className="profile-hero-id">
               <h2>{display}</h2>
               <div className="muted small mono">@{user.username}</div>
@@ -195,6 +197,12 @@ export default function ProfilePage() {
         <section className="panel">
           <h2>তথ্য ও পাসওয়ার্ড</h2>
           <form className="stack" onSubmit={handleSubmit}>
+            <AvatarUploader
+              name={displayName || username || 'ব্যবহারকারী'}
+              value={avatar}
+              onChange={setAvatar}
+              label="প্রোফাইল ছবি"
+            />
             <label>
               প্রদর্শিত নাম
               <input

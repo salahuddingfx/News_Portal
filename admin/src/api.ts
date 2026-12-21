@@ -5,6 +5,7 @@ export interface AdminUser {
   username: string
   displayName: string
   email?: string
+  avatar?: string
   roleId: number | null
   roleName: string
   roleSlug: string
@@ -17,6 +18,7 @@ export interface ProfileInput {
   username: string
   display_name: string
   email?: string
+  avatar?: string
   current_password?: string
   new_password?: string
 }
@@ -26,6 +28,7 @@ export interface UserItem {
   username: string
   displayName: string
   email: string
+  avatar: string
   roleId: number | null
   roleName: string | null
   roleSlug: string | null
@@ -40,6 +43,7 @@ export interface UserInput {
   password?: string
   display_name: string
   email?: string
+  avatar?: string
   role_id: number | ''
   is_active: boolean
 }

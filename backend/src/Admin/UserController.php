@@ -30,7 +30,7 @@ class UserController
         $viewer = $request->getAttribute('adminUser');
 
         $rows = Database::all(
-            'SELECT u.id, u.username, u.display_name, u.email, u.role_id, u.is_active,
+            'SELECT u.id, u.username, u.display_name, u.email, u.avatar, u.role_id, u.is_active,
                     u.last_login_at, u.created_at,
                     r.name AS role_name, r.slug AS role_slug
              FROM users u LEFT JOIN roles r ON r.id = u.role_id
@@ -86,11 +86,16 @@ class UserController
             return json_response($response, array('error' => 'এই ইমেইল ইতিমধ্যে অন্য অ্যাকাউন্টে ব্যবহৃত।'), 409);
         }
 
+        $avatar = $this->normalizeAvatar(isset($body['avatar']) ? $body['avatar'] : '');
+        if ($avatar === null) {
+            return json_response($response, array('error' => 'প্রোফাইল ছবির ঠিকানা সঠিক নয়।'), 422);
+        }
+
         $isActive = array_key_exists('is_active', $body) ? ((int) (bool) $body['is_active']) : 1;
 
         Database::query(
-            'INSERT INTO users (username, password_hash, display_name, email, role_id, is_active) VALUES (?, ?, ?, ?, ?, ?)',
-            array($username, password_hash($password, PASSWORD_DEFAULT), $displayName, $email !== '' ? $email : null, $roleId, $isActive)
+            'INSERT INTO users (username, password_hash, display_name, email, avatar, role_id, is_active) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            array($username, password_hash($password, PASSWORD_DEFAULT), $displayName, $email !== '' ? $email : null, $avatar, $roleId, $isActive)
         );
 
         $id = (int) Database::pdo()->lastInsertId();
@@ -148,6 +153,15 @@ class UserController
         }
         $emailValue = $email !== '' ? $email : null;
 
+        if (array_key_exists('avatar', $body)) {
+            $avatar = $this->normalizeAvatar($body['avatar']);
+            if ($avatar === null) {
+                return json_response($response, array('error' => 'প্রোফাইল ছবির ঠিকানা সঠিক নয়।'), 422);
+            }
+        } else {
+            $avatar = isset($row['avatar']) ? (string) $row['avatar'] : '';
+        }
+
         $roleId = array_key_exists('role_id', $body)
             ? $this->resolveRoleId($body['role_id'])
             : ($row['role_id'] !== null ? (int) $row['role_id'] : null);
@@ -181,13 +195,13 @@ class UserController
 
         if ($passwordSet) {
             Database::query(
-                'UPDATE users SET username = ?, display_name = ?, email = ?, role_id = ?, is_active = ?, password_hash = ? WHERE id = ?',
-                array($username, $displayName, $emailValue, $roleId, $isActive, password_hash($password, PASSWORD_DEFAULT), $id)
+                'UPDATE users SET username = ?, display_name = ?, email = ?, avatar = ?, role_id = ?, is_active = ?, password_hash = ? WHERE id = ?',
+                array($username, $displayName, $emailValue, $avatar, $roleId, $isActive, password_hash($password, PASSWORD_DEFAULT), $id)
             );
         } else {
             Database::query(
-                'UPDATE users SET username = ?, display_name = ?, email = ?, role_id = ?, is_active = ? WHERE id = ?',
-                array($username, $displayName, $emailValue, $roleId, $isActive, $id)
+                'UPDATE users SET username = ?, display_name = ?, email = ?, avatar = ?, role_id = ?, is_active = ? WHERE id = ?',
+                array($username, $displayName, $emailValue, $avatar, $roleId, $isActive, $id)
             );
         }
 
@@ -228,7 +242,7 @@ class UserController
     private function find($id)
     {
         return Database::one(
-            'SELECT u.id, u.username, u.display_name, u.email, u.role_id, u.is_active,
+            'SELECT u.id, u.username, u.display_name, u.email, u.avatar, u.role_id, u.is_active,
                     u.last_login_at, u.created_at,
                     r.name AS role_name, r.slug AS role_slug
              FROM users u LEFT JOIN roles r ON r.id = u.role_id
@@ -244,6 +258,7 @@ class UserController
             'username' => (string) $row['username'],
             'displayName' => (string) $row['display_name'],
             'email' => $row['email'] !== null ? (string) $row['email'] : '',
+            'avatar' => isset($row['avatar']) && $row['avatar'] !== null ? (string) $row['avatar'] : '',
             'roleId' => $row['role_id'] !== null ? (int) $row['role_id'] : null,
             'roleName' => $row['role_name'] !== null ? (string) $row['role_name'] : null,
             'roleSlug' => $row['role_slug'] !== null ? (string) $row['role_slug'] : null,
@@ -257,6 +272,21 @@ class UserController
     private function normalizeEmail($email)
     {
         return strtolower(trim((string) $email));
+    }
+
+    /** Normalize a profile photo path; returns null when invalid. */
+    private function normalizeAvatar($value)
+    {
+        $avatar = trim((string) $value);
+        if ($avatar === '') {
+            return '';
+        }
+        $avatar = \App\Media::normalize($avatar);
+        if (mb_strlen($avatar, 'UTF-8') > 600
+            || ($avatar[0] !== '/' && !preg_match('#^https?://#i', $avatar))) {
+            return null;
+        }
+        return $avatar;
     }
 
     private function validEmail($email)

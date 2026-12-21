@@ -23,6 +23,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { logout, SITE_URL } from '../api'
+import UserAvatar from './UserAvatar'
 import { useAuth } from '../auth'
 
 interface NavItem {
@@ -202,7 +203,6 @@ export default function Layout() {
   if (!user) return null
 
   const displayName = user.displayName || user.username
-  const initial = Array.from(displayName.trim())[0] || 'অ'
   const today = todayLabels()
 
   const groups = GROUPS.map((group) => ({
@@ -331,9 +331,7 @@ export default function Layout() {
                 aria-label={`প্রোফাইল মেনু — ${displayName}`}
                 onClick={() => setProfileOpen((prev) => !prev)}
               >
-                <span className="profile-avatar" aria-hidden="true">
-                  {initial}
-                </span>
+                <UserAvatar name={displayName} src={user.avatar} />
                 <span className="profile-meta">
                   <strong className="profile-name">{displayName}</strong>
                   <span className="profile-role">{user.roleName || 'কোনো রোল নেই'}</span>
@@ -344,9 +342,7 @@ export default function Layout() {
               {profileOpen && (
                 <div className="profile-menu" role="menu">
                   <div className="profile-menu-head">
-                    <span className="profile-avatar profile-avatar-lg" aria-hidden="true">
-                      {initial}
-                    </span>
+                    <UserAvatar name={displayName} src={user.avatar} size="lg" />
                     <div className="profile-menu-id">
                       <strong>{displayName}</strong>
                       <span className="profile-username mono">@{user.username}</span>

@@ -8,13 +8,16 @@ import {
   type RoleItem,
   type UserItem,
 } from '../api'
+import AvatarUploader from '../components/AvatarUploader'
 import Checkbox from '../components/Checkbox'
 import PasswordInput from '../components/PasswordInput'
+import UserAvatar from '../components/UserAvatar'
 
 interface Draft {
   username: string
   displayName: string
   email: string
+  avatar: string
   password: string
   roleId: number | ''
   isActive: boolean
@@ -24,6 +27,7 @@ const EMPTY: Draft = {
   username: '',
   displayName: '',
   email: '',
+  avatar: '',
   password: '',
   roleId: '',
   isActive: true,
@@ -103,6 +107,7 @@ export default function UsersPage() {
           password: draft.password,
           display_name: draft.displayName.trim(),
           email: draft.email.trim(),
+          avatar: draft.avatar.trim(),
           role_id: draft.roleId,
           is_active: draft.isActive,
         })
@@ -112,6 +117,7 @@ export default function UsersPage() {
           username,
           display_name: draft.displayName.trim(),
           email: draft.email.trim(),
+          avatar: draft.avatar.trim(),
           role_id: draft.roleId,
           is_active: draft.isActive,
           ...(draft.password ? { password: draft.password } : {}),
@@ -133,6 +139,7 @@ export default function UsersPage() {
       username: item.username,
       displayName: item.displayName,
       email: item.email || '',
+      avatar: item.avatar || '',
       password: '',
       roleId: item.roleId ?? '',
       isActive: item.isActive,
@@ -206,12 +213,17 @@ export default function UsersPage() {
                 {users.map((item) => (
                   <tr key={item.id}>
                     <td data-label="ব্যবহারকারী">
-                      <div className="cell-title">
-                        {item.displayName || item.username}
-                        {item.isSelf && <span className="muted small"> (আপনি)</span>}
+                      <div className="user-cell">
+                        <UserAvatar name={item.displayName || item.username} src={item.avatar} />
+                        <div className="user-cell-info">
+                          <div className="cell-title">
+                            {item.displayName || item.username}
+                            {item.isSelf && <span className="muted small"> (আপনি)</span>}
+                          </div>
+                          <div className="muted small mono">@{item.username}</div>
+                          <div className="muted small">{item.email || 'ইমেইল নেই'}</div>
+                        </div>
                       </div>
-                      <div className="muted small mono">@{item.username}</div>
-                      <div className="muted small">{item.email || 'ইমেইল নেই'}</div>
                     </td>
                     <td data-label="রোল">{item.roleName || <span className="muted">রোল নেই</span>}</td>
                     <td data-label="অবস্থা">
@@ -244,6 +256,12 @@ export default function UsersPage() {
         <section className="panel">
           <h2>{editingItem ? `সম্পাদনা: ${editingItem.username}` : 'নতুন ব্যবহারকারী'}</h2>
           <form className="stack" onSubmit={handleSubmit}>
+            <AvatarUploader
+              name={draft.displayName || draft.username || 'ব্যবহারকারী'}
+              value={draft.avatar}
+              onChange={(avatar) => setDraft((prev) => ({ ...prev, avatar }))}
+              label="প্রোফাইল ছবি"
+            />
             <label>
               ইউজারনেম *
               <input

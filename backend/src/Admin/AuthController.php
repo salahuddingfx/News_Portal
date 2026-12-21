@@ -142,7 +142,7 @@ class AuthController
         $viewer = $request->getAttribute('adminUser');
         $userId = (int) $viewer['id'];
         $row = Database::one(
-            'SELECT id, username, display_name, email, password_hash FROM users WHERE id = ?',
+            'SELECT id, username, display_name, email, avatar, password_hash FROM users WHERE id = ?',
             array($userId)
         );
         if (!$row) {
@@ -194,6 +194,19 @@ class AuthController
         }
         $emailValue = $email !== '' ? $email : null;
 
+        if (array_key_exists('avatar', $body)) {
+            $avatar = trim((string) $body['avatar']);
+            if ($avatar !== '') {
+                $avatar = \App\Media::normalize($avatar);
+                if (mb_strlen($avatar, 'UTF-8') > 600
+                    || ($avatar[0] !== '/' && !preg_match('#^https?://#i', $avatar))) {
+                    return json_response($response, array('error' => 'প্রোফাইল ছবির ঠিকানা সঠিক নয়।'), 422);
+                }
+            }
+        } else {
+            $avatar = isset($row['avatar']) ? (string) $row['avatar'] : '';
+        }
+
         $newPassword = isset($body['new_password']) ? (string) $body['new_password'] : '';
         $currentPassword = isset($body['current_password']) ? (string) $body['current_password'] : '';
         $passwordChanged = false;
@@ -209,8 +222,8 @@ class AuthController
 
         if ($passwordChanged) {
             Database::query(
-                'UPDATE users SET username = ?, display_name = ?, email = ?, password_hash = ? WHERE id = ?',
-                array($username, $displayName, $emailValue, password_hash($newPassword, PASSWORD_DEFAULT), $userId)
+                'UPDATE users SET username = ?, display_name = ?, email = ?, avatar = ?, password_hash = ? WHERE id = ?',
+                array($username, $displayName, $emailValue, $avatar, password_hash($newPassword, PASSWORD_DEFAULT), $userId)
             );
             $currentRaw = Auth::tokenFromRequest($request);
             if ($currentRaw !== '') {
@@ -221,8 +234,8 @@ class AuthController
             }
         } else {
             Database::query(
-                'UPDATE users SET username = ?, display_name = ?, email = ? WHERE id = ?',
-                array($username, $displayName, $emailValue, $userId)
+                'UPDATE users SET username = ?, display_name = ?, email = ?, avatar = ? WHERE id = ?',
+                array($username, $displayName, $emailValue, $avatar, $userId)
             );
         }
 

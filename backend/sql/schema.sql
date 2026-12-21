@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS users (
   password_hash VARCHAR(255) NOT NULL,
   display_name VARCHAR(128) NOT NULL DEFAULT '',
   email VARCHAR(190) NULL,
+  avatar VARCHAR(600) NOT NULL DEFAULT '',
   role_id INT UNSIGNED NULL,
   is_active TINYINT(1) NOT NULL DEFAULT 1,
   last_login_at DATETIME NULL,

@@ -9,15 +9,17 @@ use Psr\Http\Message\ServerRequestInterface as Request;
 
 /**
  * POST /api/admin/upload — generic image upload for the React admin
- * (logos, team photos, ad creatives). Returns the absolute URL.
+ * (logos, team photos, ad creatives, user avatars). Returns the root-relative
+ * `/uploads/…` URL.
  */
 class UploadController
 {
     public function store(Request $request, Response $response): Response
     {
-        // Used by the post form and the settings screen (logos/photos/ads).
+        // Used by the post form, settings (logos/photos/ads), user manager
+        // and profile photo uploads.
         if (($deny = Rbac::deny($request, $response, array(
-            'posts.create', 'posts.edit', 'settings.manage',
+            'posts.create', 'posts.edit', 'settings.manage', 'users.manage',
         ))) !== null) {
             return $deny;
         }
