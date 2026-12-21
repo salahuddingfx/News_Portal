@@ -176,6 +176,18 @@ Top-level: প্রচ্ছদ, কক্সবাজার, চট্টগ�
 
 ## Last verified
 
+- 2026-12-21 (6): **broken post fallback image fixed** — `src/lib/wp.ts`
+  `FALLBACK_IMAGE` pointed at `/media/focus/focus-og.png` (nonexistent; the real
+  file is `public/media/focus-og.png`), so every image-less post rendered a
+  broken `next/image` (optimizer 400 + "received text/html" noise in
+  `next start` logs). Now `/media/focus-og.png`; home HTML shows the fixed
+  `url=%2Fmedia%2Ffocus-og.png` (0 old references) and the optimizer answers
+  200 image/png. CMS uploads also confirmed healthy end-to-end: home references
+  `http://127.0.0.1:8080/uploads/…` and `/_next/image` on that origin → 200
+  image/jpeg (the `/uploads` errors in the old server log were stale, from the
+  pre-`media.ts` build). Root `npm run build` passes; `/`, `/article/78`,
+  `/topic/কক্সবাজার`, `/search` all 200; all four services up.
+
 - 2026-12-21 (5): **admin topbar/profile/logout + responsive polish + repo community files** —
   added sticky admin topbar showing Bengali date and signed-in account; dropdown
   navigates to new `#/profile` (প্রোফাইল ও নিরাপত্তা) or logs out. Backend

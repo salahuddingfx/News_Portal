@@ -56,7 +56,7 @@ const LIST_FIELDS =
 const DETAIL_FIELDS = `${LIST_FIELDS},content`
 const EMBED = 'wp:featuredmedia,wp:term,author'
 /** Used when a WordPress post has no featured image. */
-const FALLBACK_IMAGE = '/media/focus/focus-og.png'
+const FALLBACK_IMAGE = '/media/focus-og.png'
 
 async function wpFetch<T>(
   path: string,
