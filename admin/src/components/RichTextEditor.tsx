@@ -1,4 +1,14 @@
-import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactNode } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ClipboardEvent,
+  type FormEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react'
 import {
   AlignCenter,
   AlignJustify,
@@ -6,12 +16,14 @@ import {
   AlignRight,
   Bold,
   Code,
-  Image as ImageIcon,
+  ImagePlus,
   Italic,
   Link as LinkIcon,
   List,
   ListOrdered,
   Loader2,
+  Maximize2,
+  Minimize2,
   Minus,
   Plus,
   Quote,
@@ -21,8 +33,10 @@ import {
   Underline,
   Undo2,
   Unlink,
+  X,
 } from 'lucide-react'
 import { publicImageUrl, uploadFileWithProgress } from '../api'
+import '../editor.css'
 
 interface Props {
   value: string
@@ -34,7 +48,7 @@ const MIN_FONT = 10
 const MAX_FONT = 56
 const DEFAULT_FONT = 16
 
-/* --------------------------- html url conversion --------------------------- */
+/* --------------------------- media url conversion --------------------------- */
 
 function isOurUploadHost(host: string) {
   return /^(localhost|127\.0\.0\.1|api\.focuscoxsbazar\.com)(:\d+)?$/i.test(host)
@@ -50,7 +64,6 @@ function toStoredMediaUrl(url: string): string {
     const host = raw.slice(0, uploadsIdx).replace(/^https?:\/\//i, '')
     if (isOurUploadHost(host)) return raw.slice(uploadsIdx)
   }
-  // publicImageUrl() prefixes site-relative `/media/…` with the Next site URL
   if (raw.includes('/media/')) {
     const mediaIdx = raw.indexOf('/media/')
     if (/^https?:\/\/(localhost|127\.0\.0\.1|focuscoxsbazar\.com)(:\d+)?\//i.test(raw.slice(0, mediaIdx + 1))) {
@@ -60,7 +73,7 @@ function toStoredMediaUrl(url: string): string {
   return raw
 }
 
-/** Convert a stored path to the URL the browser/admin can actually preview. */
+/** Convert a stored path to the URL the browser can actually preview. */
 function toPreviewMediaUrl(url: string): string {
   const stored = toStoredMediaUrl(url)
   if (stored.startsWith('/uploads/') || stored.startsWith('/media/')) return publicImageUrl(stored)
@@ -175,6 +188,14 @@ const EMPTY_ACTIVE = {
   block: 'p',
 }
 
+interface LinkDialogState {
+  open: boolean
+  href: string
+  text: string
+}
+
+const CLOSED_LINK_DIALOG: LinkDialogState = { open: false, href: '', text: '' }
+
 export default function RichTextEditor({ value, onChange, placeholder }: Props) {
   const editorRef = useRef<HTMLDivElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -183,9 +204,13 @@ export default function RichTextEditor({ value, onChange, placeholder }: Props) 
 
   const [sourceMode, setSourceMode] = useState(false)
   const [sourceHtml, setSourceHtml] = useState(value || '')
-  const [uploading, setUploading] = useState(false)
+  const [uploadPct, setUploadPct] = useState<number | null>(null)
   const [error, setError] = useState('')
   const [active, setActive] = useState(EMPTY_ACTIVE)
+  const [fullscreen, setFullscreen] = useState(false)
+  const [linkDialog, setLinkDialog] = useState<LinkDialogState>(CLOSED_LINK_DIALOG)
+
+  const uploading = uploadPct !== null
 
   // Push external changes into the WYSIWYG DOM without disturbing typing.
   useEffect(() => {
@@ -206,6 +231,31 @@ export default function RichTextEditor({ value, onChange, placeholder }: Props) 
     }
   }, [value, sourceMode])
 
+  // Lock page scroll while fullscreen and allow Escape to exit it.
+  useEffect(() => {
+    if (!fullscreen) return
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape' && !linkDialog.open) setFullscreen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = previous
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [fullscreen, linkDialog.open])
+
+  // Close the link dialog with Escape.
+  useEffect(() => {
+    if (!linkDialog.open) return
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape') setLinkDialog(CLOSED_LINK_DIALOG)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [linkDialog.open])
+
   const emitFromEditor = useCallback(() => {
     const el = editorRef.current
     if (!el) return
@@ -213,6 +263,15 @@ export default function RichTextEditor({ value, onChange, placeholder }: Props) 
     lastHtmlRef.current = stored
     onChange(stored)
   }, [onChange])
+
+  const wordCount = useMemo(() => {
+    const plain = (value || '')
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/&nbsp;/gi, ' ')
+      .trim()
+    if (!plain) return 0
+    return plain.split(/\s+/).filter(Boolean).length
+  }, [value])
 
   function saveSelection() {
     const sel = window.getSelection()
@@ -309,6 +368,7 @@ export default function RichTextEditor({ value, onChange, placeholder }: Props) 
   function setBlock(tag: string) {
     if (sourceMode) return
     restoreSelection()
+    document.execCommand('styleWithCSS', false, 'false')
     document.execCommand('formatBlock', false, `<${tag}>`)
     emitFromEditor()
     updateActive()
@@ -348,24 +408,29 @@ export default function RichTextEditor({ value, onChange, placeholder }: Props) 
     emitFromEditor()
   }
 
-  function addLink() {
+  function openLinkDialog() {
     if (sourceMode) return
     saveSelection()
     const selected = window.getSelection()?.toString() || ''
-    const input = window.prompt('লিংক URL দিন', 'https://')
-    if (!input) return
-    const href = /^(https?:|mailto:|\/)/i.test(input.trim()) ? input.trim() : `https://${input.trim()}`
+    setLinkDialog({ open: true, href: 'https://', text: selected })
+  }
+
+  function submitLink(event: FormEvent) {
+    event.preventDefault()
+    const rawHref = linkDialog.href.trim()
+    if (!rawHref || rawHref === 'https://') return
+    const href = /^(https?:|mailto:|\/)/i.test(rawHref)
+      ? rawHref
+      : `https://${rawHref.replace(/^\/+/, '')}`
+    const label = linkDialog.text.trim() || href
     restoreSelection()
-    if (selected) {
-      document.execCommand('createLink', false, href)
-    } else {
-      document.execCommand(
-        'insertHTML',
-        false,
-        `<a href="${escapeAttr(href)}">${escapeHtml(href)}</a>`
-      )
-    }
+    document.execCommand(
+      'insertHTML',
+      false,
+      `<a href="${escapeAttr(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>`
+    )
     emitFromEditor()
+    setLinkDialog(CLOSED_LINK_DIALOG)
   }
 
   function pickImage() {
@@ -385,22 +450,23 @@ export default function RichTextEditor({ value, onChange, placeholder }: Props) 
       return
     }
     setError('')
-    setUploading(true)
+    setUploadPct(0)
     try {
-      const url = await uploadFileWithProgress(file, () => {})
-      const alt = window.prompt('ছবির alt টেক্সট (ঐচ্ছিক)', '') || ''
+      const url = await uploadFileWithProgress(file, (pct) => setUploadPct(pct))
+      const storedUrl = toStoredMediaUrl(url)
+      const preview = toPreviewMediaUrl(storedUrl)
+      const alt = file.name.replace(/\.[^.]+$/, '').trim() || 'ছবি'
       restoreSelection()
-      const preview = toPreviewMediaUrl(url)
       document.execCommand(
         'insertHTML',
         false,
-        `<figure><img src="${escapeAttr(preview)}" alt="${escapeAttr(alt)}" style="max-width:100%;height:auto"><figcaption>${escapeHtml(alt)}</figcaption></figure><p><br></p>`
+        `<figure><img src="${escapeAttr(preview)}" alt="${escapeAttr(alt)}" loading="lazy"></figure><p><br></p>`
       )
       emitFromEditor()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'ছবি আপলোড ব্যর্থ হয়েছে।')
     } finally {
-      setUploading(false)
+      setUploadPct(null)
     }
   }
 
@@ -437,10 +503,11 @@ export default function RichTextEditor({ value, onChange, placeholder }: Props) 
     updateActive()
   }
 
-  const buttonTitle = (label: string, shortcut?: string) => (shortcut ? `${label} (${shortcut})` : label)
+  const buttonTitle = (label: string, shortcut?: string) =>
+    shortcut ? `${label} (${shortcut})` : label
 
   return (
-    <div className="rte">
+    <div className={`rte${fullscreen ? ' rte-fullscreen' : ''}`}>
       <div className="rte-toolbar" role="toolbar" aria-label="লেখা সম্পাদনার টুলবার">
         <select
           className="rte-select"
@@ -457,101 +524,171 @@ export default function RichTextEditor({ value, onChange, placeholder }: Props) 
           <option value="blockquote">উক্তি / কোট</option>
         </select>
 
-        <span className="rte-sep" />
+        <div className="rte-group">
+          <ToolButton
+            title={buttonTitle('বোল্ড', 'Ctrl+B')}
+            active={active.bold}
+            disabled={sourceMode}
+            onClick={() => exec('bold')}
+          >
+            <Bold size={16} />
+          </ToolButton>
+          <ToolButton
+            title={buttonTitle('ইটালিক', 'Ctrl+I')}
+            active={active.italic}
+            disabled={sourceMode}
+            onClick={() => exec('italic')}
+          >
+            <Italic size={16} />
+          </ToolButton>
+          <ToolButton
+            title={buttonTitle('আন্ডারলাইন', 'Ctrl+U')}
+            active={active.underline}
+            disabled={sourceMode}
+            onClick={() => exec('underline')}
+          >
+            <Underline size={16} />
+          </ToolButton>
+          <ToolButton
+            title="স্ট্রাইকথ্রু"
+            active={active.strike}
+            disabled={sourceMode}
+            onClick={() => exec('strikeThrough')}
+          >
+            <Strikethrough size={16} />
+          </ToolButton>
+        </div>
 
-        <ToolButton title={buttonTitle('বোল্ড', 'Ctrl+B')} active={active.bold} disabled={sourceMode} onClick={() => exec('bold')}>
-          <Bold size={16} />
-        </ToolButton>
-        <ToolButton title={buttonTitle('ইটালিক', 'Ctrl+I')} active={active.italic} disabled={sourceMode} onClick={() => exec('italic')}>
-          <Italic size={16} />
-        </ToolButton>
-        <ToolButton title={buttonTitle('আন্ডারলাইন', 'Ctrl+U')} active={active.underline} disabled={sourceMode} onClick={() => exec('underline')}>
-          <Underline size={16} />
-        </ToolButton>
-        <ToolButton title="স্ট্রাইকথ্রু" active={active.strike} disabled={sourceMode} onClick={() => exec('strikeThrough')}>
-          <Strikethrough size={16} />
-        </ToolButton>
+        <div className="rte-group" title="নির্বাচিত লেখার ফন্ট সাইজ">
+          <ToolButton title="ফন্ট ছোট করুন" disabled={sourceMode} onClick={() => changeFontSize(-2)}>
+            <Minus size={15} />
+          </ToolButton>
+          <span className="rte-label">ফন্ট</span>
+          <ToolButton title="ফন্ট বড় করুন" disabled={sourceMode} onClick={() => changeFontSize(2)}>
+            <Plus size={15} />
+          </ToolButton>
+        </div>
 
-        <span className="rte-sep" />
+        <div className="rte-group">
+          <ToolButton
+            title="বুলেট তালিকা"
+            active={active.ul}
+            disabled={sourceMode}
+            onClick={() => exec('insertUnorderedList')}
+          >
+            <List size={16} />
+          </ToolButton>
+          <ToolButton
+            title="নম্বরযুক্ত তালিকা"
+            active={active.ol}
+            disabled={sourceMode}
+            onClick={() => exec('insertOrderedList')}
+          >
+            <ListOrdered size={16} />
+          </ToolButton>
+          <ToolButton
+            title="উক্তি / কোট ব্লক"
+            active={active.block === 'blockquote'}
+            disabled={sourceMode}
+            onClick={() => setBlock(active.block === 'blockquote' ? 'p' : 'blockquote')}
+          >
+            <Quote size={16} />
+          </ToolButton>
+        </div>
 
-        <ToolButton title="ফন্ট ছোট করুন" disabled={sourceMode} onClick={() => changeFontSize(-2)}>
-          <Minus size={15} />
-        </ToolButton>
-        <span className="rte-label" title="নির্বাচিত লেখার ফন্ট সাইজ বড়/ছোট করুন">ফন্ট</span>
-        <ToolButton title="ফন্ট বড় করুন" disabled={sourceMode} onClick={() => changeFontSize(2)}>
-          <Plus size={15} />
-        </ToolButton>
+        <div className="rte-group">
+          <ToolButton
+            title="বাম দিকে"
+            active={active.align === 'left'}
+            disabled={sourceMode}
+            onClick={() => exec('justifyLeft')}
+          >
+            <AlignLeft size={16} />
+          </ToolButton>
+          <ToolButton
+            title="মাঝখানে"
+            active={active.align === 'center'}
+            disabled={sourceMode}
+            onClick={() => exec('justifyCenter')}
+          >
+            <AlignCenter size={16} />
+          </ToolButton>
+          <ToolButton
+            title="ডান দিকে"
+            active={active.align === 'right'}
+            disabled={sourceMode}
+            onClick={() => exec('justifyRight')}
+          >
+            <AlignRight size={16} />
+          </ToolButton>
+          <ToolButton
+            title="সমান দুই পাশে"
+            active={active.align === 'justify'}
+            disabled={sourceMode}
+            onClick={() => exec('justifyFull')}
+          >
+            <AlignJustify size={16} />
+          </ToolButton>
+        </div>
 
-        <span className="rte-sep" />
+        <div className="rte-group">
+          <ToolButton title="লিংক যোগ করুন" disabled={sourceMode} onClick={openLinkDialog}>
+            <LinkIcon size={16} />
+          </ToolButton>
+          <ToolButton title="লিংক সরান" disabled={sourceMode} onClick={() => exec('unlink')}>
+            <Unlink size={16} />
+          </ToolButton>
+          <ToolButton
+            title={uploading ? 'ছবি আপলোড হচ্ছে…' : 'লেখার ভিতরে ছবি যোগ করুন'}
+            disabled={sourceMode || uploading}
+            onClick={pickImage}
+          >
+            {uploading ? <Loader2 size={16} className="rte-spin" /> : <ImagePlus size={16} />}
+          </ToolButton>
+        </div>
 
-        <ToolButton title="বুলেট তালিকা" active={active.ul} disabled={sourceMode} onClick={() => exec('insertUnorderedList')}>
-          <List size={16} />
-        </ToolButton>
-        <ToolButton title="নম্বরযুক্ত তালিকা" active={active.ol} disabled={sourceMode} onClick={() => exec('insertOrderedList')}>
-          <ListOrdered size={16} />
-        </ToolButton>
-        <ToolButton title="উক্তি / কোট ব্লক" active={active.block === 'blockquote'} disabled={sourceMode} onClick={() => setBlock(active.block === 'blockquote' ? 'p' : 'blockquote')}>
-          <Quote size={16} />
-        </ToolButton>
-
-        <span className="rte-sep" />
-
-        <ToolButton title="বাম দিকে" active={active.align === 'left'} disabled={sourceMode} onClick={() => exec('justifyLeft')}>
-          <AlignLeft size={16} />
-        </ToolButton>
-        <ToolButton title="মাঝখানে" active={active.align === 'center'} disabled={sourceMode} onClick={() => exec('justifyCenter')}>
-          <AlignCenter size={16} />
-        </ToolButton>
-        <ToolButton title="ডান দিকে" active={active.align === 'right'} disabled={sourceMode} onClick={() => exec('justifyRight')}>
-          <AlignRight size={16} />
-        </ToolButton>
-        <ToolButton title="সমান দুই পাশে" active={active.align === 'justify'} disabled={sourceMode} onClick={() => exec('justifyFull')}>
-          <AlignJustify size={16} />
-        </ToolButton>
-
-        <span className="rte-sep" />
-
-        <ToolButton title="লিংক যোগ করুন" disabled={sourceMode} onClick={addLink}>
-          <LinkIcon size={16} />
-        </ToolButton>
-        <ToolButton title="লিংক সরান" disabled={sourceMode} onClick={() => exec('unlink')}>
-          <Unlink size={16} />
-        </ToolButton>
-        <ToolButton title={uploading ? 'ছবি আপলোড হচ্ছে…' : 'ছবি আপলোড করে যোগ করুন'} disabled={sourceMode || uploading} onClick={pickImage}>
-          {uploading ? <Loader2 size={16} className="rte-spin" /> : <ImageIcon size={16} />}
-        </ToolButton>
-
-        <span className="rte-sep" />
-
-        <ToolButton title="ফরম্যাটিং মুছুন" disabled={sourceMode} onClick={() => exec('removeFormat')}>
-          <RemoveFormatting size={16} />
-        </ToolButton>
-        <ToolButton title="পূর্বাবস্থা (Undo)" disabled={sourceMode} onClick={() => exec('undo')}>
-          <Undo2 size={15} />
-        </ToolButton>
-        <ToolButton title="পুনরায় (Redo)" disabled={sourceMode} onClick={() => exec('redo')}>
-          <Redo2 size={15} />
-        </ToolButton>
+        <div className="rte-group">
+          <ToolButton title="ফরম্যাটিং মুছুন" disabled={sourceMode} onClick={() => exec('removeFormat')}>
+            <RemoveFormatting size={16} />
+          </ToolButton>
+          <ToolButton title="পূর্বাবস্থা (Undo)" disabled={sourceMode} onClick={() => exec('undo')}>
+            <Undo2 size={15} />
+          </ToolButton>
+          <ToolButton title="পুনরায় (Redo)" disabled={sourceMode} onClick={() => exec('redo')}>
+            <Redo2 size={15} />
+          </ToolButton>
+        </div>
 
         <span className="rte-spacer" />
 
-        <ToolButton
-          title={sourceMode ? 'ভিজ্যুয়াল এডিটরে ফিরুন' : 'HTML কোড দেখুন / সম্পাদনা করুন'}
-          active={sourceMode}
-          onClick={() => {
-            if (sourceMode) {
-              setSourceMode(false)
-              setError('')
-            } else {
-              setSourceHtml(value || '')
-              lastHtmlRef.current = value || ''
-              setSourceMode(true)
-            }
-          }}
-        >
-          <Code size={16} />
-          <span className="rte-btn-text">HTML</span>
-        </ToolButton>
+        <div className="rte-group">
+          <ToolButton
+            title={fullscreen ? 'স্বাভাবিক মাপে ফিরুন (Esc)' : 'বড় মাপে লিখুন'}
+            active={fullscreen}
+            onClick={() => setFullscreen((prev) => !prev)}
+          >
+            {fullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+          </ToolButton>
+          <ToolButton
+            title={sourceMode ? 'ভিজ্যুয়াল এডিটরে ফিরুন' : 'HTML কোড দেখুন / সম্পাদনা করুন'}
+            active={sourceMode}
+            onClick={() => {
+              if (sourceMode) {
+                setSourceMode(false)
+                setError('')
+                // Force the visual editor to pick up the edited source HTML.
+                lastHtmlRef.current = '\u0000'
+              } else {
+                setSourceHtml(value || '')
+                lastHtmlRef.current = value || ''
+                setSourceMode(true)
+              }
+            }}
+          >
+            <Code size={16} />
+            <span className="rte-btn-text">HTML</span>
+          </ToolButton>
+        </div>
       </div>
 
       <input
@@ -559,6 +696,7 @@ export default function RichTextEditor({ value, onChange, placeholder }: Props) 
         type="file"
         accept="image/*"
         className="rte-file"
+        style={{ display: 'none' }}
         onChange={(event) => {
           const file = event.target.files?.[0]
           event.target.value = ''
@@ -572,6 +710,7 @@ export default function RichTextEditor({ value, onChange, placeholder }: Props) 
           rows={18}
           value={sourceHtml}
           aria-label="HTML কোড"
+          spellCheck={false}
           onChange={(event) => {
             const next = event.target.value
             setSourceHtml(next)
@@ -598,11 +737,79 @@ export default function RichTextEditor({ value, onChange, placeholder }: Props) 
         />
       )}
 
-      {uploading && <div className="rte-status">ছবি আপলোড হচ্ছে…</div>}
+      {uploading && (
+        <div className="rte-status">
+          <Loader2 size={14} className="rte-spin" />
+          <span>ছবি আপলোড হচ্ছে… {uploadPct}%</span>
+          <span className="rte-progress" aria-hidden="true">
+            <span style={{ width: `${uploadPct ?? 0}%` }} />
+          </span>
+        </div>
+      )}
       {error && <div className="rte-error">{error}</div>}
-      <div className="rte-hint">
-        টিপস: লেখা নির্বাচন করে <strong>Ctrl+B</strong> (বোল্ড), <strong>Ctrl+I</strong> (ইটালিক), <strong>Ctrl+U</strong> (আন্ডারলাইন)। ছবি সবসময় বাটন দিয়ে আপলোড হবে — সরাসরি URL বসানো লাগবে না।
+      <div className="rte-footer">
+        <span className="rte-hint">
+          <strong>Ctrl+B</strong> বোল্ড · <strong>Ctrl+I</strong> ইটালিক · <strong>Ctrl+U</strong> আন্ডারলাইন — ছবি টুলবার থেকে আপলোড হবে, সরাসরি URL বসাতে হবে না।
+        </span>
+        <span className="rte-count">{wordCount} শব্দ</span>
       </div>
+
+      {linkDialog.open && (
+        <div
+          className="rte-dialog-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="লিংক যোগ করুন"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setLinkDialog(CLOSED_LINK_DIALOG)
+          }}
+        >
+          <form className="rte-dialog" onSubmit={submitLink}>
+            <div className="rte-dialog-head">
+              <h3>লিংক যোগ করুন</h3>
+              <button
+                type="button"
+                className="rte-dialog-close"
+                aria-label="বন্ধ করুন"
+                onClick={() => setLinkDialog(CLOSED_LINK_DIALOG)}
+              >
+                <X size={17} />
+              </button>
+            </div>
+            <label className="rte-dialog-field">
+              লিংক URL
+              <input
+                type="text"
+                value={linkDialog.href}
+                autoFocus
+                onChange={(event) => setLinkDialog((prev) => ({ ...prev, href: event.target.value }))}
+                placeholder="https://example.com"
+              />
+            </label>
+            <label className="rte-dialog-field">
+              লেখা <span className="rte-dialog-muted">(ঐচ্ছিক — খালি থাকলে URL দেখাবে)</span>
+              <input
+                type="text"
+                value={linkDialog.text}
+                onChange={(event) => setLinkDialog((prev) => ({ ...prev, text: event.target.value }))}
+                placeholder="যে লেখায় লিংক বসবে"
+              />
+            </label>
+            <div className="rte-dialog-actions">
+              <button
+                type="button"
+                className="rte-dialog-btn"
+                onClick={() => setLinkDialog(CLOSED_LINK_DIALOG)}
+              >
+                বাতিল
+              </button>
+              <button type="submit" className="rte-dialog-btn rte-dialog-primary">
+                লিংক যোগ করুন
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   )
 }

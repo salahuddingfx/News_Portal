@@ -45,6 +45,7 @@ export default function PostFormPage() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(Boolean(postId))
+  const [showImageUrl, setShowImageUrl] = useState(false)
 
   useEffect(() => {
     listCategories()
@@ -176,23 +177,32 @@ export default function PostFormPage() {
           />
         </div>
 
-        <div className="span-2">
+        <div className="span-2 featured-image-box">
           <FileUploader
-            label="ছবি আপলোড"
+            label="প্রধান ছবি (ফিচার্ড ইমেজ)"
             value={currentImage}
             onChange={(url) => set('image_url', url)}
             hint="ছবি সরাসরি আপলোড হবে; পুরনো ছবি থাকলে নতুন ছবি বাছলে সেটিই বদলাবে।"
           />
+          <button
+            type="button"
+            className="image-url-toggle"
+            onClick={() => setShowImageUrl((prev) => !prev)}
+          >
+            {showImageUrl ? '− URL বাক্স লুকান' : '+ URL দিয়ে ছবি দিন'}
+          </button>
+          {showImageUrl && (
+            <label className="image-url-box">
+              ছবির সরাসরি URL
+              <input
+                type="url"
+                value={form.image_url}
+                onChange={(e) => set('image_url', e.target.value)}
+                placeholder="https://…"
+              />
+            </label>
+          )}
         </div>
-        <label>
-          অথবা ছবির URL <span className="muted small">(সরাসরি লিংক)</span>
-          <input
-            type="url"
-            value={form.image_url}
-            onChange={(e) => set('image_url', e.target.value)}
-            placeholder="https://…"
-          />
-        </label>
 
         <label className="span-2">
           ছবির alt টেক্সট
