@@ -1,6 +1,7 @@
 import { ARTICLE_DATA, type ArticleDetail } from './articleData'
 import { ALL_HOME_STORIES, type HomeStory } from './homeData'
 import { NOTIFICATIONS, type NotificationItem } from './notificationData'
+import { resolveHtmlMedia, resolveMediaUrl } from './media'
 
 /**
  * Content source, in priority order:
@@ -132,7 +133,7 @@ function cmsToStory(post: CmsPost): HomeStory {
     id: post.id,
     title: stripHtml(post.title),
     subtitle: stripHtml(post.excerpt),
-    image: post.image || FALLBACK_IMAGE,
+    image: resolveMediaUrl(post.image) || FALLBACK_IMAGE,
     time: post.date ? bnRelative(post.date) : '',
     category: post.category?.name || '',
     categorySlug: safeDecode(post.category?.slug || ''),
@@ -147,12 +148,12 @@ function cmsToArticle(post: CmsPost): ArticleDetail {
     id: post.id,
     title,
     subtitle: stripHtml(post.excerpt),
-    image: post.image || FALLBACK_IMAGE,
+    image: resolveMediaUrl(post.image) || FALLBACK_IMAGE,
     alt: post.imageAlt || title,
     published: post.date ? [bnDate(post.date), bnClock(post.date)].filter(Boolean).join(', ') : '',
     author: post.author || 'ফোকাস প্রতিবেদক',
     authorUrl: '',
-    body: post.content,
+    body: resolveHtmlMedia(post.content),
     caption: '',
     tags: post.tags || [],
     category: post.category?.name || '',
@@ -451,7 +452,7 @@ export async function getHeadlines(limit = 5): Promise<NotificationItem[]> {
       .map((item) => ({
         id: item.id,
         title: stripHtml(item.title),
-        image: item.image,
+        image: resolveMediaUrl(item.image),
         time: item.time ? bnRelative(item.time) : '',
       }))
   }

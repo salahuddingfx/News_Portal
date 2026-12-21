@@ -21,6 +21,7 @@ import {
 } from './site'
 import { TEAM_GROUPS, type TeamGroup } from './teamData'
 import { VIDEO_DATA, YOUTUBE_CHANNEL_URL } from './videoData'
+import { normalizeSettingsMedia } from './media'
 
 /* --------------------------------- types --------------------------------- */
 
@@ -187,7 +188,10 @@ export async function getSiteSettings(): Promise<SiteSettings> {
   try {
     const res = await fetch(`${CMS_API}/settings`, { next: { revalidate: 120 } })
     if (!res.ok) return {}
-    return (await res.json()) as SiteSettings
+    const data = (await res.json()) as SiteSettings
+    // Upload paths are stored relative (`/uploads/…`); resolve them against
+    // the backend base URL so the same data works on localhost and production.
+    return normalizeSettingsMedia(data)
   } catch {
     return {}
   }
