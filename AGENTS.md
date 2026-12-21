@@ -10,6 +10,7 @@
 - **Repo:** https://github.com/salahuddingfx/News_Portal (public)
 - **Deployment:** Vercel (Next.js auto-detected; no environment variables required)
 - **Local path:** `/home/darkness/dhakamail-clone`
+- **License:** MIT (`LICENSE`) — community docs: `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `.github/` templates
 
 This is a rebrand of a Dhaka Mail clone. Preserve the cloned layout and responsive behavior, but replace all Dhaka Mail content and branding with The Focus Cox's Bazar. The home page was approved by the user before the later header changes.
 
@@ -76,6 +77,14 @@ This is a rebrand of a Dhaka Mail clone. Preserve the cloned layout and responsi
   (Vite dev/preview proxies `/api` and `/uploads` to :8080). `VITE_SITE_URL` /
   `SITE_URL` configure the public site URL; `VITE_API_URL` / `CMS_API_URL` the
   backend.
+- **Admin shell responsive + custom controls:** sticky topbar shows current Bengali
+  date and signed-in account button; dropdown opens profile (`#/profile`), site
+  link and logout. At ≤900px the sidebar becomes an off-canvas drawer (hamburger
+  topbar, backdrop, scroll lock, Escape close); `.table-wrap` tables and
+  `ListEditor` collapse into labeled cards on phones, form grids stack. All date/
+  time inputs use custom `DateTimePicker` (Bengali calendar/time popovers; bottom
+  sheet on ≤600px), all checkboxes use custom `Checkbox` — no native date/time or
+  checkbox UI. Admin favicon is `admin/public/favicon.png`.
 - **Site settings are CMS-managed** (`settings` table, seeded by
   `backend/bin/seed-settings.php`): brand/logo, navbar + "আরও" links (add/rename/
   reorder/hide), footer links & socials, contact info, YouTube videos, ad slots
@@ -167,6 +176,25 @@ Top-level: প্রচ্ছদ, কক্সবাজার, চট্টগ�
 
 ## Last verified
 
+- 2026-12-21 (5): **admin topbar/profile/logout + responsive polish + repo community files** —
+  added sticky admin topbar showing Bengali date and signed-in account; dropdown
+  navigates to new `#/profile` (প্রোফাইল ও নিরাপত্তা) or logs out. Backend
+  `Auth::userFromToken` now returns `lastLoginAt`/`createdAt`; new
+  `POST /api/admin/profile` (own username/display name/password; current password
+  required, password change keeps current token and revokes others). New
+  `ProfilePage.tsx` shows account info, permissions and profile/password form.
+  Fixed admin mobile overflow: wrapped every table in `.table-wrap` and converted
+  tables/ListEditor to labeled cards on phones (with `data-label`s), added
+  visibility/pointer lock for closed sidebar drawer, moved ListEditor card layout
+  to ≤860px; date/time pickers become fixed bottom sheets with backdrop on
+  ≤600px; `SITE_URL` in admin now resolves local preview images to localhost Next
+  instead of production; added admin favicon. Added `LICENSE` (MIT),
+  `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, GitHub issue/PR
+  templates, refreshed root `README.md`, updated `backend/README.md`, added
+  `license` fields. Verified: admin `npm run build`; CDP at 1440/1280/768/390/320
+  scrollW==clientW on dashboard/posts/profile/edit/settings/roles/users/login;
+  interactions (date/time selection + preview, drawer nav close, checkbox toggle,
+  profile submit, logout/auth guards 401/422); existing 18 posts intact.
 - 2026-12-21 (4): **WYSIWYG post editor + host-agnostic media URLs** — added
   `admin/src/components/RichTextEditor.tsx` + `admin/src/editor.css` and wired it
   into `PostFormPage`: polished toolbar groups, block select (paragraph/H2/H3/

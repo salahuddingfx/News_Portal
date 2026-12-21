@@ -2,6 +2,7 @@
   "name": "focus/cms-backend",
   "description": "Custom PHP Slim + MySQL backend and admin panel for The Focus Cox's Bazar",
   "type": "project",
+  "license": "MIT",
   "require": {
     "php": ">=7.4",
     "slim/slim": "^4.13",

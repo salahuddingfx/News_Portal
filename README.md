@@ -1,31 +1,126 @@
-# News_Portal
+# The Focus Cox's Bazar
 
-**The Focus Cox's Bazar** — a Bengali news portal for Cox's Bazar, built with Next.js 14 and Tailwind CSS.
+**The Home of Meaningful News** — a Bengali news portal for Cox's Bazar and beyond.
 
 - Website: https://focuscoxsbazar.com
+- Admin panel: https://admin.focuscoxsbazar.com
+- API: https://api.focuscoxsbazar.com
 - Editor & Publisher: এইচএম ফরিদুল আলম শাহীন
-- Tagline: *The Home of Meaningful News*
+- Facebook: https://www.facebook.com/profile.php?id=61592006015417
+- License: [MIT](LICENSE)
+
+## Architecture
+
+| Part | Path | Stack |
+| --- | --- | --- |
+| Public news site | `src/`, `public/` | Next.js 14 (App Router), React 18, TypeScript, Tailwind CSS |
+| API + CMS | `backend/` | PHP 7.4+, Slim 4, MySQL (PDO) |
+| Admin panel | `admin/` | React 18 + Vite + TypeScript (`admin/dist` is committed) |
+
+The public site reads content through `src/lib/wp.ts`: **custom CMS → legacy
+WordPress REST API → bundled static data**, so it never hard-fails if one
+source is unavailable. The CMS manages posts, categories, site settings
+(brand, nav, footer, contact, videos, ads, team), users/roles (RBAC) and
+visitor analytics.
+
+Admin UI highlights: custom Bengali WYSIWYG editor, custom date/time picker,
+custom checkboxes, drag-free uploaders with progress, collapsible sidebar and
+responsive off-canvas drawer, topbar with date + account menu (profile and
+logout).
+
+## Features
+
+- Bengali RTL-friendly typography (SolaimanLipi) and Focus red (`#D12026`) theme.
+- News sections: প্রচ্ছদ, কক্সবাজার (9 upazilas), চট্টগ্রাম, জাতীয়, আন্তর্জাতিক,
+  রাজনীতি (হাইকোর্ট), জলবায়ু ও পরিবেশ, শিক্ষা, খেলাধুলা, বিনোদন and আরও.
+- Article pages with reading progress/time, share buttons, related stories and
+  previous/next navigation.
+- Location finder (বিভাগ → জেলা → উপজেলা) with `/location`, search, category
+  pages, team profiles, about/contact/career and static pages.
+- Light/dark theme toggle, headless notifications panel, scroll-progress button.
+- Admin dashboard with Recharts analytics: visitors, page views, 7/14/30-day
+  trend, hot posts/topics and location breakdown.
 
 ## Local development
+
+Requirements: Node.js 18+, PHP 7.4+ with PDO MySQL, MySQL/MariaDB.
+
+### Public site
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open http://localhost:3000.
+Open http://localhost:3000. To read from the local CMS, put this in
+`.env.local`:
 
-## Production build
-
-```bash
-npm run build
-npm run start
+```
+CMS_API_URL=http://127.0.0.1:8080/api
 ```
 
-## Deploy on Vercel
+Without it, the site falls back to WordPress/static data.
 
-Import this repository into Vercel. The Next.js framework is detected automatically and no environment variables are required. Use `npm run build` as the build command.
+### Backend API + database
 
-## Content
+```bash
+cd backend
+composer install
+mysql -uroot -p -e "CREATE DATABASE focus_cms CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+mysql -uroot -p focus_cms < sql/schema.sql
+php bin/create-admin.php admin YOUR_PASSWORD
+php bin/seed-settings.php          # optional: seed default site settings
+php -S 127.0.0.1:8080 -t public public/router.php
+```
 
-Content is stored locally under `src/lib`; images are in `public/media`. The current dataset contains 43 articles and 17 categories from The Focus Cox's Bazar. See `AGENTS.md` for project structure, content rules, and known placeholders.
+Full backend, migration and shared-hosting instructions:
+[`backend/README.md`](backend/README.md).
+
+### Admin panel
+
+```bash
+cd admin
+npm install
+npm run dev     # http://localhost:5173, proxies /api and /uploads to :8080
+npm run build   # tsc + vite build → admin/dist
+```
+
+Log in with the admin account created above. `admin/dist` is committed and
+served from a separate admin subdomain in production.
+
+## Environment variables
+
+| Variable | Where | Purpose |
+| --- | --- | --- |
+| `CMS_API_URL` | Next.js (server) | Base URL of the PHP API, e.g. `https://api.focuscoxsbazar.com/api` |
+| `WP_API_URL` | Next.js (server) | Optional legacy WordPress REST fallback |
+| `VITE_API_URL` | Admin build | API origin, default `https://api.focuscoxsbazar.com` (localhost builds use the Vite proxy) |
+| `VITE_SITE_URL` | Admin build | Public site origin used to resolve `/media/…` images |
+| `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS` | `backend/.env` | Database connection |
+| `APP_BASE_URL`, `ADMIN_URL`, `CORS_ORIGIN` | `backend/.env` | Public API origin, admin redirect target and allowed browser origin |
+
+See [`AGENTS.md`](AGENTS.md) for detailed project conventions and design
+tokens, and [`backend/README.md`](backend/README.md) for API/deployment docs.
+
+## Deployment
+
+- **Public site:** Vercel (Next.js preset, build `npm run build`). Set
+  `CMS_API_URL` to the public API URL.
+- **Backend:** shared hosting/cPanel with the `backend/public` document root;
+  configure `.env`, import the schema and run the migrations listed in
+  `backend/README.md`. Uploads live in `backend/public/uploads/`.
+- **Admin panel:** upload the contents of `admin/dist/` to the admin
+  subdomain's docroot. Rebuild with `cd admin && npm run build` after admin
+  changes.
+
+## Contributing & community
+
+- [Contributing guide](CONTRIBUTING.md)
+- [Code of Conduct](CODE_OF_CONDUCT.md) (Contributor Covenant v2.1)
+- [Security policy](SECURITY.md) — report vulnerabilities privately to
+  info@focuscoxsbazar.com
+- Issue templates and PR template under `.github/`
+
+## License
+
+[MIT](LICENSE) © 2026 The Focus Cox's Bazar

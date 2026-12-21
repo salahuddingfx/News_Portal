@@ -2,6 +2,7 @@
   "name": "focus-coxs-bazar",
   "version": "1.0.0",
   "private": true,
+  "license": "MIT",
   "description": "The Focus Cox's Bazar news portal",
   "scripts": {
     "dev": "next dev",
