@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { saveSetting } from '../../api'
 import { useSettings } from './SettingsLayout'
 import {
@@ -61,9 +61,23 @@ export default function SettingsSectionPage({ section }: { section: SectionKey }
   const { settings } = useSettings()
   const meta = SECTIONS[section]
   const [value, setValue] = useState<Bag>(() => ((settings[section] as Bag) ?? {}))
+  const baseline = useRef(JSON.stringify(settings[section] ?? {}))
   const [flash, setFlash] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+
+  // Another admin/tab saved this section: adopt the new values only when the
+  // form has no unsaved local edits (don't clobber what the user is typing).
+  const incoming = settings[section]
+  useEffect(() => {
+    const next = (incoming as Bag) ?? {}
+    const nextJson = JSON.stringify(next)
+    if (JSON.stringify(value) === baseline.current && nextJson !== baseline.current) {
+      baseline.current = nextJson
+      setValue(next)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [incoming])
 
   async function handleSave(event?: FormEvent) {
     event?.preventDefault()
@@ -72,7 +86,8 @@ export default function SettingsSectionPage({ section }: { section: SectionKey }
     setFlash('')
     try {
       await saveSetting(section, value)
-      setFlash('সংরক্ষণ হয়েছে — সাইটে প্রভাব ফেলতে কয়েক মিনিট লাগবে।')
+      baseline.current = JSON.stringify(value)
+      setFlash('সংরক্ষিত হয়েছে — সাইটে অটোমেটিক আপডেট হয়ে যাবে।')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'সংরক্ষণ ব্যর্থ হয়েছে।')
     } finally {
