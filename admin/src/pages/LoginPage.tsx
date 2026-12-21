@@ -17,7 +17,7 @@ export default function LoginPage() {
     try {
       await login(username, password)
       const from = (location.state as { from?: { pathname: string } } | null)?.from?.pathname
-      navigate(from || '/dashboard', { replace: true })
+      navigate(from || '/', { replace: true })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'লগইন ব্যর্থ হয়েছে।')
     } finally {

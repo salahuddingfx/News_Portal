@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { saveSetting } from '../../api'
 import { useSettings } from './SettingsLayout'
 import {

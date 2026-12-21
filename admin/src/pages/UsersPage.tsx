@@ -1,0 +1,313 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import {
+  createUser,
+  deleteUser,
+  listRoles,
+  listUsers,
+  updateUser,
+  type RoleItem,
+  type UserItem,
+} from '../api'
+
+interface Draft {
+  username: string
+  displayName: string
+  password: string
+  roleId: number | ''
+  isActive: boolean
+}
+
+const EMPTY: Draft = { username: '', displayName: '', password: '', roleId: '', isActive: true }
+
+function defaultRoleId(roles: RoleItem[]): number | '' {
+  return roles.find((r) => !r.isSystem)?.id ?? roles[0]?.id ?? ''
+}
+
+function formatDate(value: string | null) {
+  return value ? value.slice(0, 16) : '—'
+}
+
+export default function UsersPage() {
+  const [users, setUsers] = useState<UserItem[]>([])
+  const [roles, setRoles] = useState<RoleItem[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [flash, setFlash] = useState('')
+  const [editingId, setEditingId] = useState<number | null>(null)
+  const [draft, setDraft] = useState<Draft>(EMPTY)
+  const [busy, setBusy] = useState(false)
+
+  const load = useCallback(() => {
+    Promise.all([listUsers(), listRoles()])
+      .then(([userData, roleData]) => {
+        setUsers(userData.items)
+        setRoles(roleData.items)
+        setError('')
+        setDraft((prev) =>
+          prev.roleId === '' ? { ...prev, roleId: defaultRoleId(roleData.items) } : prev
+        )
+      })
+      .catch((err) => setError(err instanceof Error ? err.message : 'তালিকা লোড করা যায়নি।'))
+      .finally(() => setLoading(false))
+  }, [])
+
+  useEffect(load, [load])
+
+  function resetForm(roleList: RoleItem[] = roles) {
+    setEditingId(null)
+    setDraft({ ...EMPTY, roleId: defaultRoleId(roleList) })
+  }
+
+  function fail(err: unknown) {
+    setError(err instanceof Error ? err.message : 'কাজটি সম্পন্ন হয়নি।')
+  }
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault()
+    setError('')
+    setFlash('')
+
+    const username = draft.username.trim()
+    if (!username) {
+      setError('ইউজারনেম দিন।')
+      return
+    }
+    if (editingId === null && draft.password.length < 6) {
+      setError('পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে।')
+      return
+    }
+    if (draft.password !== '' && draft.password.length < 6) {
+      setError('পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে।')
+      return
+    }
+    if (draft.roleId === '') {
+      setError('একটি রোল নির্বাচন করুন।')
+      return
+    }
+
+    setBusy(true)
+    try {
+      if (editingId === null) {
+        await createUser({
+          username,
+          password: draft.password,
+          display_name: draft.displayName.trim(),
+          role_id: draft.roleId,
+          is_active: draft.isActive,
+        })
+        setFlash('নতুন ব্যবহারকারী যোগ হয়েছে।')
+      } else {
+        await updateUser(editingId, {
+          username,
+          display_name: draft.displayName.trim(),
+          role_id: draft.roleId,
+          is_active: draft.isActive,
+          ...(draft.password ? { password: draft.password } : {}),
+        })
+        setFlash('ব্যবহারকারীর তথ্য আপডেট হয়েছে।')
+      }
+      resetForm()
+      load()
+    } catch (err) {
+      fail(err)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function startEdit(item: UserItem) {
+    setEditingId(item.id)
+    setDraft({
+      username: item.username,
+      displayName: item.displayName,
+      password: '',
+      roleId: item.roleId ?? '',
+      isActive: item.isActive,
+    })
+    setError('')
+    setFlash('')
+  }
+
+  async function handleDelete(item: UserItem) {
+    if (item.isSelf) return
+    if (!window.confirm(`“${item.displayName || item.username}” ব্যবহারকারীকে মুছে ফেলবেন?`)) {
+      return
+    }
+    setError('')
+    setFlash('')
+    try {
+      await deleteUser(item.id)
+      if (editingId === item.id) resetForm()
+      setFlash('ব্যবহারকারী মুছে ফেলা হয়েছে।')
+      load()
+    } catch (err) {
+      fail(err)
+    }
+  }
+
+  const editingItem = editingId !== null ? users.find((u) => u.id === editingId) : null
+
+  return (
+    <>
+      <header className="page-head">
+        <div>
+          <h1>ব্যবহারকারী</h1>
+          <p className="muted small" style={{ margin: 0 }}>
+            অ্যাডমিন প্যানেলের অ্যাকাউন্ট, রোল ও সক্রিয়/নিষ্ক্রিয় অবস্থা।
+          </p>
+        </div>
+      </header>
+
+      {flash && <div className="flash flash-success">{flash}</div>}
+      {error && <div className="flash flash-error">{error}</div>}
+
+      <div className="two-col">
+        <section className="panel">
+          <h2>ব্যবহারকারীর তালিকা</h2>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>ব্যবহারকারী</th>
+                  <th>রোল</th>
+                  <th>অবস্থা</th>
+                  <th>শেষ লগইন</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {loading && (
+                  <tr>
+                    <td colSpan={5} className="empty">
+                      লোড হচ্ছে…
+                    </td>
+                  </tr>
+                )}
+                {!loading && users.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="empty">
+                      কোনো ব্যবহারকারী নেই।
+                    </td>
+                  </tr>
+                )}
+                {users.map((item) => (
+                  <tr key={item.id}>
+                    <td>
+                      <div className="cell-title">
+                        {item.displayName || item.username}
+                        {item.isSelf && <span className="muted small"> (আপনি)</span>}
+                      </div>
+                      <div className="muted small mono">@{item.username}</div>
+                    </td>
+                    <td>{item.roleName || <span className="muted">রোল নেই</span>}</td>
+                    <td>
+                      <span className={`badge ${item.isActive ? 'badge-active' : 'badge-inactive'}`}>
+                        {item.isActive ? 'সক্রিয়' : 'নিষ্ক্রিয়'}
+                      </span>
+                    </td>
+                    <td className="muted small">{formatDate(item.lastLoginAt)}</td>
+                    <td className="cell-actions">
+                      <button type="button" className="link-btn" onClick={() => startEdit(item)}>
+                        সম্পাদনা
+                      </button>
+                      {!item.isSelf && (
+                        <button
+                          type="button"
+                          className="link-btn danger"
+                          onClick={() => handleDelete(item)}
+                        >
+                          মুছুন
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section className="panel">
+          <h2>{editingItem ? `সম্পাদনা: ${editingItem.username}` : 'নতুন ব্যবহারকারী'}</h2>
+          <form className="stack" onSubmit={handleSubmit}>
+            <label>
+              ইউজারনেম *
+              <input
+                type="text"
+                value={draft.username}
+                onChange={(e) => setDraft({ ...draft, username: e.target.value })}
+                placeholder="যেমন: reporter1"
+                autoComplete="off"
+                required
+              />
+            </label>
+            <label>
+              প্রদর্শিত নাম
+              <input
+                type="text"
+                value={draft.displayName}
+                onChange={(e) => setDraft({ ...draft, displayName: e.target.value })}
+                placeholder="যেমন: রফিকুল ইসলাম"
+              />
+            </label>
+            <label>
+              {editingId === null ? 'পাসওয়ার্ড *' : 'নতুন পাসওয়ার্ড (ফাঁকা রাখলে অপরিবর্তিত)'}
+              <input
+                type="password"
+                value={draft.password}
+                onChange={(e) => setDraft({ ...draft, password: e.target.value })}
+                placeholder={editingId === null ? 'অন্তত ৬ অক্ষর' : 'পরিবর্তন করতে লিখুন'}
+                autoComplete="new-password"
+                required={editingId === null}
+              />
+            </label>
+            <label>
+              রোল *
+              <select
+                value={draft.roleId}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    roleId: e.target.value === '' ? '' : Number(e.target.value),
+                  })
+                }
+                required
+              >
+                {roles.length === 0 && <option value="">কোনো রোল নেই</option>}
+                {roles.map((role) => (
+                  <option key={role.id} value={role.id}>
+                    {role.name}
+                    {role.isSystem ? ' (সিস্টেম)' : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="check-row">
+              <input
+                type="checkbox"
+                checked={draft.isActive}
+                onChange={(e) => setDraft({ ...draft, isActive: e.target.checked })}
+              />
+              <span>অ্যাকাউন্ট সক্রিয়</span>
+            </label>
+            <div className="form-actions">
+              <button className="btn btn-primary" type="submit" disabled={busy}>
+                {busy ? 'সংরক্ষণ হচ্ছে…' : editingId === null ? 'যোগ করুন' : 'আপডেট করুন'}
+              </button>
+              {editingId !== null && (
+                <button
+                  className="btn btn-ghost"
+                  type="button"
+                  onClick={() => resetForm()}
+                  disabled={busy}
+                >
+                  বাতিল
+                </button>
+              )}
+            </div>
+          </form>
+        </section>
+      </div>
+    </>
+  )
+}

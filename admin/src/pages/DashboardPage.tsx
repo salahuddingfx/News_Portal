@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getStats, type DashboardStats } from '../api'
+import { useAuth } from '../auth'
 
 const STATUS_LABEL: Record<string, string> = {
   publish: 'প্রকাশিত',
@@ -9,6 +10,7 @@ const STATUS_LABEL: Record<string, string> = {
 }
 
 export default function DashboardPage() {
+  const { can } = useAuth()
   const [data, setData] = useState<DashboardStats | null>(null)
   const [error, setError] = useState('')
 
@@ -25,9 +27,11 @@ export default function DashboardPage() {
     <>
       <header className="page-head">
         <h1>ড্যাশবোর্ড</h1>
-        <Link className="btn btn-primary" to="/posts/new">
-          + নতুন খবর
-        </Link>
+        {can('posts.create') && (
+          <Link className="btn btn-primary" to="/posts/new">
+            + নতুন খবর
+          </Link>
+        )}
       </header>
 
       <div className="stat-grid">
@@ -46,6 +50,10 @@ export default function DashboardPage() {
         <div className="stat">
           <span className="stat-num">{stats.categories}</span>
           <span className="stat-label">ক্যাটাগরি</span>
+        </div>
+        <div className="stat">
+          <span className="stat-num">{stats.users}</span>
+          <span className="stat-label">ব্যবহারকারী</span>
         </div>
       </div>
 
@@ -76,7 +84,7 @@ export default function DashboardPage() {
                 </td>
                 <td className="muted">{row.updatedAt}</td>
                 <td className="cell-actions">
-                  <Link to={`/posts/${row.id}/edit`}>সম্পাদনা</Link>
+                  {can('posts.edit') && <Link to={`/posts/${row.id}/edit`}>সম্পাদনা</Link>}
                 </td>
               </tr>
             ))}
