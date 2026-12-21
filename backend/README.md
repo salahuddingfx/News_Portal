@@ -81,6 +81,7 @@ the chain is CMS → WP → static (`src/lib/wp.ts`).
 | `GET /api/categories` | — | `{items:[{id,name,slug,postCount,…}]}` |
 | `GET /api/headlines` | `limit` (≤20) | `{items:[{id,title,image,time}]}` |
 | `GET /api/settings` | — | all site settings (brand, nav, footer, contact, videos, ads, team) |
+| `POST /api/visits` | `{path, referrer?, ip?, country?, region?, city?}` | records a page view (`{ok, counted}`); bots and repeat views of the same page within 30 min are ignored; no raw IP is stored (daily salted hash) |
 | `GET /api/health` | — | `{status, db}` |
 
 Posts carry `id` (public/WP-stable id → `/article/{id}`), `date`, `title`, `excerpt`,
@@ -108,6 +109,7 @@ defaults (`src/lib/cmsSettings.ts`), so a missing key = old hardcoded data.
 | `POST /api/admin/logout` | revokes the token |
 | `GET /api/admin/me` | current user incl. `roleId/roleName/roleSlug/permissions[]` |
 | `GET /api/admin/stats` | dashboard counts + recently updated posts (`dashboard.view`) |
+| `GET /api/admin/analytics` | `?days=1..90` (default 14) → visitor summary, daily trend (`views`/`visitors`), hot topics, hot posts, location breakdown (`dashboard.view`) |
 | `GET /api/admin/posts` | `?status=publish|draft|trash&q=…` (all statuses) (`posts.view`) |
 | `GET /api/admin/posts/{id}` | full detail incl. `content`, `imageAlt` (`posts.view`) |
 | `POST /api/admin/posts` | create — `multipart/form-data` or JSON (`posts.create`) |
@@ -142,13 +144,25 @@ token → `401`; valid token without the required permission → `403`.
   (`#/settings/brand`, `…/nav`, `…/footer`, `…/contact`, `…/videos`, `…/ads`,
   `…/team`) under the collapsible "সেটিংস" group.
 
+## Visitor analytics
+
+- The Next.js site mounts `VisitorTracker` (root layout) → `POST /api/track`
+  (Next route handler) which attaches Vercel/Cloudflare geo headers + IP and
+  forwards to the backend `POST /api/visits`.
+- Table `visits` (raw IPs never stored): page path, resolved `post_id` (public
+  article id) / `category` name, `country`, `region`, `city`, `referrer`.
+- Dashboard (admin SPA) renders **Recharts** charts: total/today visitors &
+  page views, 7/14/30-day visitor trend (area chart), hot posts (bar chart),
+  hot topics (ranked bars) and location-wise visitors (bar chart).
+
 ## Deploying to shared hosting (cPanel)
 
 1. Build the admin once: `cd admin && npm install && npm run build` (output: `admin/dist/`,
    committed to the repo — no Node needed on the server).
 2. Upload the `backend/` folder (vendor included or run `composer install` on the server).
 3. Create a MySQL database + user in cPanel, import `sql/schema.sql` (existing DBs
-   predating RBAC: also run `php bin/migrate-rbac.php`), put credentials
+   predating RBAC: also run `php bin/migrate-rbac.php`; predating analytics:
+   `php bin/migrate-analytics.php`), put credentials
    in `backend/.env` (`DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS`).
 4. Set the URL/env vars in `backend/.env`:
    - `APP_BASE_URL=https://api.yourdomain.com` (used for uploaded-image URLs)
