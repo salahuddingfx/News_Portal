@@ -46,8 +46,8 @@ class UploadController
         $name = date('Ymd-His') . '-' . bin2hex(random_bytes(4)) . '.' . $extMap[$mime];
         $file->moveTo($dir . '/' . $name);
 
-        $url = rtrim((string) Config::get('APP_BASE_URL', ''), '/')
-            . '/uploads/' . date('Y') . '/' . date('m') . '/' . $name;
+        $relative = 'uploads/' . date('Y') . '/' . date('m') . '/' . $name;
+        $url = \App\Media::uploadPath($relative);
 
         return json_response($response, array('url' => $url), 201);
     }

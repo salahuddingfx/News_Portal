@@ -36,6 +36,7 @@ class Settings
 
     public static function set($key, $value)
     {
+        $value = Media::normalize($value);
         Database::query(
             'INSERT INTO settings (skey, svalue) VALUES (?, ?)
              ON DUPLICATE KEY UPDATE svalue = VALUES(svalue)',

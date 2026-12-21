@@ -3,8 +3,8 @@
 namespace App\Admin;
 
 use App\Auth;
-use App\Config;
 use App\Database;
+use App\Media;
 use App\Rbac;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -97,7 +97,7 @@ class PostController
                 $data['title'],
                 $this->slugify($data['title']),
                 $data['excerpt'],
-                $data['content'],
+                Media::normalize($data['content']),
                 $image,
                 $data['image_alt'],
                 $data['category_id'],
@@ -144,7 +144,7 @@ class PostController
                 $data['title'],
                 $this->slugify($data['title']),
                 $data['excerpt'],
-                $data['content'],
+                Media::normalize($data['content']),
                 $image,
                 $data['image_alt'],
                 $data['category_id'],
@@ -283,11 +283,11 @@ class PostController
             }
             $name = date('Ymd-His') . '-' . bin2hex(random_bytes(4)) . '.' . $extMap[$mime];
             $file->moveTo($dir . '/' . $name);
-            return rtrim((string) Config::get('APP_BASE_URL', ''), '/') . '/uploads/' . date('Y') . '/' . date('m') . '/' . $name;
+            return Media::uploadPath(date('Y') . '/' . date('m') . '/' . $name);
         }
 
-        $imageUrl = trim((string) $imageUrl);
-        if ($imageUrl !== '' && preg_match('#^https?://#i', $imageUrl)) {
+        $imageUrl = Media::normalize(trim((string) $imageUrl));
+        if ($imageUrl !== '' && (preg_match('#^https?://#i', $imageUrl) || $imageUrl[0] === '/')) {
             return $imageUrl;
         }
         return '';
