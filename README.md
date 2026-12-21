@@ -26,7 +26,7 @@ visitor analytics.
 Admin UI highlights: custom Bengali WYSIWYG editor, custom date/time picker,
 custom checkboxes, drag-free uploaders with progress, collapsible sidebar and
 responsive off-canvas drawer, topbar with date + account menu (profile and
-logout).
+logout), remember-me login and email-based forgot-password reset flow.
 
 ## Features
 
@@ -98,6 +98,7 @@ served from a separate admin subdomain in production.
 | `VITE_SITE_URL` | Admin build | Public site origin used to resolve `/media/…` images |
 | `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS` | `backend/.env` | Database connection |
 | `APP_BASE_URL`, `ADMIN_URL`, `CORS_ORIGIN` | `backend/.env` | Public API origin, admin redirect target and allowed browser origin |
+| `MAIL_DRIVER`, `MAIL_FROM`, `MAIL_FROM_NAME` | `backend/.env` | Password-reset mail: `mail` (default) or `log` for local dev (`backend/storage/mail.log`) |
 
 See [`AGENTS.md`](AGENTS.md) for detailed project conventions and design
 tokens, and [`backend/README.md`](backend/README.md) for API/deployment docs.

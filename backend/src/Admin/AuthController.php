@@ -4,10 +4,11 @@ namespace App\Admin;
 
 use App\Auth;
 use App\Database;
+use App\Mailer;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 
-/** POST /api/admin/login · POST /api/admin/logout · GET /api/admin/me · POST /api/admin/profile */
+/** POST /api/admin/login · logout · me · profile · forgot-password · reset-password */
 class AuthController
 {
     public function login(Request $request, Response $response): Response
@@ -15,8 +16,9 @@ class AuthController
         $body = (array) $request->getParsedBody();
         $username = isset($body['username']) ? (string) $body['username'] : '';
         $password = isset($body['password']) ? (string) $body['password'] : '';
+        $remember = !empty($body['remember']);
 
-        $token = Auth::login($username, $password);
+        $token = Auth::login($username, $password, $remember);
         if ($token === null) {
             return json_response($response, array('error' => 'ইউজারনেম বা পাসওয়ার্ড সঠিক নয়।'), 401);
         }
@@ -38,6 +40,98 @@ class AuthController
     }
 
     /**
+     * POST /api/admin/forgot-password — public.
+     * Request a reset link for a username or email. Always returns the same
+     * generic message so the endpoint cannot be used to enumerate accounts.
+     */
+    public function forgotPassword(Request $request, Response $response): Response
+    {
+        $body = (array) $request->getParsedBody();
+        $identifier = trim(isset($body['username'])
+            ? (string) $body['username']
+            : (isset($body['identifier']) ? (string) $body['identifier'] : ''));
+
+        $generic = 'যদি এই তথ্যের সাথে মিলে যাওয়া কোনো সক্রিয় অ্যাকাউন্ট থাকে এবং তাতে ইমেইল সংরক্ষিত থাকে, পাসওয়ার্ড রিসেট লিংক পাঠানো হয়েছে।';
+        if ($identifier === '') {
+            return json_response($response, array('ok' => true, 'message' => $generic));
+        }
+
+        $user = Database::one(
+            'SELECT id, username, display_name, email FROM users
+             WHERE is_active = 1 AND (username = ? OR (email IS NOT NULL AND email = ?)) LIMIT 1',
+            array($identifier, strtolower($identifier))
+        );
+        if (!$user || trim((string) $user['email']) === '') {
+            return json_response($response, array('ok' => true, 'message' => $generic));
+        }
+
+        // Throttle repeated requests for the same account (still generic).
+        $recent = Database::one(
+            'SELECT id FROM password_resets WHERE user_id = ? AND created_at > (NOW() - INTERVAL 30 SECOND) LIMIT 1',
+            array((int) $user['id'])
+        );
+        if ($recent) {
+            return json_response($response, array('ok' => true, 'message' => $generic));
+        }
+
+        $raw = bin2hex(random_bytes(32));
+        Database::query('DELETE FROM password_resets WHERE user_id = ? OR expires_at < NOW()', array((int) $user['id']));
+        Database::query(
+            'INSERT INTO password_resets (user_id, token_hash, expires_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 1800 SECOND))',
+            array((int) $user['id'], hash('sha256', $raw))
+        );
+
+        $adminUrl = rtrim((string) \App\Config::get('ADMIN_URL', 'https://admin.focuscoxsbazar.com/'), '/');
+        $link = $adminUrl . '/#/reset-password?token=' . $raw;
+        $sent = Mailer::sendPasswordReset((string) $user['email'], (string) $user['display_name'], $link, 30);
+        if (!$sent) {
+            error_log('Password reset mail failed for user ' . $user['username']);
+        }
+
+        return json_response($response, array('ok' => true, 'message' => $generic));
+    }
+
+    /**
+     * POST /api/admin/reset-password — public.
+     * Consumes a one-time reset token, updates the password, revokes every
+     * session token and invalidates outstanding reset tokens.
+     */
+    public function resetPassword(Request $request, Response $response): Response
+    {
+        $body = (array) $request->getParsedBody();
+        $token = trim(isset($body['token']) ? (string) $body['token'] : '');
+        $password = isset($body['password']) ? (string) $body['password'] : '';
+
+        if (!preg_match('/^[a-f0-9]{64}$/', $token)) {
+            return json_response($response, array('error' => 'রিসেট লিংকটি অবৈধ বা মেয়াদোত্তীর্ণ।'), 422);
+        }
+        if (strlen($password) < 6) {
+            return json_response($response, array('error' => 'নতুন পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে।'), 422);
+        }
+
+        $row = Database::one(
+            'SELECT r.id AS reset_id, r.user_id, u.is_active
+             FROM password_resets r
+             JOIN users u ON u.id = r.user_id
+             WHERE r.token_hash = ? AND r.expires_at > NOW() LIMIT 1',
+            array(hash('sha256', $token))
+        );
+        if (!$row || !(int) $row['is_active']) {
+            return json_response($response, array('error' => 'রিসেট লিংকটি অবৈধ বা মেয়াদোত্তীর্ণ। আবার অনুরোধ করুন।'), 422);
+        }
+
+        $userId = (int) $row['user_id'];
+        Database::query(
+            'UPDATE users SET password_hash = ? WHERE id = ?',
+            array(password_hash($password, PASSWORD_DEFAULT), $userId)
+        );
+        Database::query('DELETE FROM password_resets WHERE user_id = ?', array($userId));
+        Auth::revokeUserTokens($userId);
+
+        return json_response($response, array('ok' => true));
+    }
+
+    /**
      * Update the signed-in user's own profile (display name, username and
      * optionally password). No RBAC permission is needed — only a valid token.
      * Changing the password requires the current password and revokes every
@@ -48,7 +142,7 @@ class AuthController
         $viewer = $request->getAttribute('adminUser');
         $userId = (int) $viewer['id'];
         $row = Database::one(
-            'SELECT id, username, display_name, password_hash FROM users WHERE id = ?',
+            'SELECT id, username, display_name, email, password_hash FROM users WHERE id = ?',
             array($userId)
         );
         if (!$row) {
@@ -81,6 +175,25 @@ class AuthController
             $displayName = $username;
         }
 
+        if (array_key_exists('email', $body)) {
+            $email = strtolower(trim((string) $body['email']));
+        } else {
+            $email = $row['email'] !== null ? (string) $row['email'] : '';
+        }
+        if ($email !== '') {
+            if (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email, 'UTF-8') > 190) {
+                return json_response($response, array('error' => 'সঠিক ইমেইল ঠিকানা দিন।'), 422);
+            }
+            $emailClash = Database::one(
+                'SELECT id FROM users WHERE email IS NOT NULL AND email = ? AND id <> ?',
+                array($email, $userId)
+            );
+            if ($emailClash) {
+                return json_response($response, array('error' => 'এই ইমেইল ইতিমধ্যে অন্য অ্যাকাউন্টে ব্যবহৃত।'), 409);
+            }
+        }
+        $emailValue = $email !== '' ? $email : null;
+
         $newPassword = isset($body['new_password']) ? (string) $body['new_password'] : '';
         $currentPassword = isset($body['current_password']) ? (string) $body['current_password'] : '';
         $passwordChanged = false;
@@ -96,8 +209,8 @@ class AuthController
 
         if ($passwordChanged) {
             Database::query(
-                'UPDATE users SET username = ?, display_name = ?, password_hash = ? WHERE id = ?',
-                array($username, $displayName, password_hash($newPassword, PASSWORD_DEFAULT), $userId)
+                'UPDATE users SET username = ?, display_name = ?, email = ?, password_hash = ? WHERE id = ?',
+                array($username, $displayName, $emailValue, password_hash($newPassword, PASSWORD_DEFAULT), $userId)
             );
             $currentRaw = Auth::tokenFromRequest($request);
             if ($currentRaw !== '') {
@@ -108,8 +221,8 @@ class AuthController
             }
         } else {
             Database::query(
-                'UPDATE users SET username = ?, display_name = ? WHERE id = ?',
-                array($username, $displayName, $userId)
+                'UPDATE users SET username = ?, display_name = ?, email = ? WHERE id = ?',
+                array($username, $displayName, $emailValue, $userId)
             );
         }
 

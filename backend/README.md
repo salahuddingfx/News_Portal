@@ -13,7 +13,8 @@ backend/                  PHP Slim API (JSON only — no server-rendered pages)
 ├── src/
 │   ├── Config.php        ← .env loader
 │   ├── Database.php      ← shared PDO (utf8mb4, exceptions)
-│   ├── Auth.php          ← Bearer tokens (sha256-hashed, 7-day expiry) + role/permissions
+│   ├── Auth.php          ← Bearer tokens (sha256-hashed, 12h / 30d remember-me) + role/permissions
+│   ├── Mailer.php        ← password-reset email (PHP mail() or log driver for local dev)
 │   ├── Rbac.php          ← permission catalog + checks (role → permissions)
 │   ├── Api.php           ← public REST API used by src/lib/wp.ts
 │   ├── Helpers.php       ← escaping, flash, Bengali dates
@@ -22,9 +23,12 @@ backend/                  PHP Slim API (JSON only — no server-rendered pages)
 ├── bin/
 │   ├── create-admin.php  ← create/update the admin login (assigns admin role)
 │   ├── migrate-rbac.php  ← add roles/users columns + seed roles (existing DBs)
+│   ├── migrate-auth-recovery.php ← add users.email + password_resets table
+│   ├── reset-password.php ← CLI password reset fallback (revokes sessions)
 │   └── migrate-wp.php    ← one-time WP content + image migration
-├── sql/schema.sql        ← tables: roles, users, auth_tokens, categories, posts, settings
-└── .env                  ← DB credentials (never committed)
+├── sql/schema.sql        ← all tables (roles, users, auth_tokens, password_resets,
+│                           settings, categories, posts, visits)
+└── .env                  ← DB/mail credentials (never committed)
 
 admin/                    React + Vite admin panel (separate from backend/public)
 ├── src/pages/            ← Login, Dashboard, Posts, PostForm, Categories, Users,
@@ -33,7 +37,7 @@ admin/                    React + Vite admin panel (separate from backend/public
 │                           RequirePerm, FileUploader, RichTextEditor,
 │                           DateTimePicker, Checkbox, PasswordInput
 ├── src/auth.tsx          ← current user + permission checks (can(perm))
-├── src/api.ts            ← typed API client (Bearer token in localStorage)
+├── src/api.ts            ← typed API client (Bearer token in client-side cookie)
 └── vite.config.ts        ← builds into admin/dist (deployed to the admin subdomain)
 ```
 
@@ -46,9 +50,11 @@ cd backend
 composer install
 mysql -uroot -p -e "CREATE DATABASE focus_cms CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 mysql -uroot -p focus_cms < sql/schema.sql
-# existing DB from before RBAC (roles table + users.role_id/is_active/last_login_at):
+# existing DBs: run the migrations that apply (all are idempotent)
 php bin/migrate-rbac.php
-php bin/create-admin.php admin YOUR_PASSWORD     # admin login (gets the admin role)
+php bin/migrate-analytics.php
+php bin/migrate-auth-recovery.php                # users.email + password_resets
+php bin/create-admin.php admin YOUR_PASSWORD "ফোকাস এডমিন" admin@example.com
 php bin/migrate-wp.php                           # optional: pull existing WP content
 php -S 127.0.0.1:8080 -t public public/router.php
 ```
@@ -119,14 +125,16 @@ and stored as relative `/uploads/…` in content), undo/redo, clear format, full
 and HTML source toggle. Post cover image uses `FileUploader`; the optional direct
 URL box is collapsed behind a toggle so only one uploader is visible.
 
-## Admin API (Bearer token required except login)
+## Admin API (Bearer token required except public auth endpoints)
 
 | Endpoint | Notes |
 | --- | --- |
-| `POST /api/admin/login` | `{username,password}` → `{token,user}`; 401 on bad credentials or inactive user |
+| `POST /api/admin/login` | `{username,password,remember?}` (username or email) → `{token,user}`; 401 on bad credentials or inactive user. Token TTL: 12h, or 30 days when `remember` is true |
+| `POST /api/admin/forgot-password` | **public** — `{username}` (username or email); emails a 30-minute reset link when the active account has an email; always returns the same generic message |
+| `POST /api/admin/reset-password` | **public** — `{token,password}`; consumes the one-time token, updates the password and revokes all sessions |
 | `POST /api/admin/logout` | revokes the token |
-| `GET /api/admin/me` | current user incl. `roleId/roleName/roleSlug/permissions[]`, `lastLoginAt`, `createdAt` |
-| `POST /api/admin/profile` | update own `display_name`/`username`; optional password change requires `current_password` + `new_password` (revokes other sessions) |
+| `GET /api/admin/me` | current user incl. `email`, `roleId/roleName/roleSlug/permissions[]`, `lastLoginAt`, `createdAt` |
+| `POST /api/admin/profile` | update own `display_name`/`username`/`email`; optional password change requires `current_password` + `new_password` (revokes other sessions) |
 | `GET /api/admin/stats` | dashboard counts + recently updated posts (`dashboard.view`) |
 | `GET /api/admin/analytics` | `?days=1..90` (default 14) → visitor summary, daily trend (`views`/`visitors`), hot topics, hot posts, location breakdown (`dashboard.view`) |
 | `GET /api/admin/posts` | `?status=publish|draft|trash&q=…` (all statuses) (`posts.view`) |
@@ -156,9 +164,18 @@ token → `401`; valid token without the required permission → `403`.
 - `GET /api/admin/me` returns `permissions[]`; the React panel uses it to hide
   sidebar items and gate routes (`RequirePerm`).
 - Any signed-in user can open **প্রোফাইল ও নিরাপত্তা** (`#/profile`) from the
-  topbar account dropdown to update their display name/username or password
-  (`POST /api/admin/profile`); changing the password keeps the current session
-  and revokes every other token. The same dropdown has a logout action.
+  topbar account dropdown to update their display name/username/email or
+  password (`POST /api/admin/profile`); changing the password keeps the current
+  session and revokes every other token. The same dropdown has a logout action.
+- Login page has a custom **মনে রাখুন** (remember me) checkbox and **পাসওয়ার্ড
+  ভুলে গেছেন?** link (`#/forgot-password` → emailed `#/reset-password?token=…`).
+  Remembered logins use a 30-day persistent cookie + localStorage; unchecked
+  logins use a session cookie + sessionStorage and a 12-hour server token. Add
+  an email in Profile (or Users) so reset links can be delivered. Without email
+  or working mail, reset with `php bin/reset-password.php <username> <new-password>`.
+- Mail is sent via PHP `mail()` by default (`MAIL_DRIVER=mail`,
+  `MAIL_FROM=no-reply@focuscoxsbazar.com`, `MAIL_FROM_NAME=…`). For local dev,
+  `MAIL_DRIVER=log` writes reset links to `backend/storage/mail.log` (git-ignored).
 - Guard rails: cannot delete/deactivate yourself or change your own admin role;
   the last active admin can never be removed/demoted/deactivated; deactivating
   a user or resetting their password (by someone else) revokes their tokens.
@@ -197,13 +214,19 @@ token → `401`; valid token without the required permission → `403`.
    - `ADMIN_URL=https://admin.yourdomain.com/` (where the admin SPA lives; `/` and
      `/admin/*` on the API host 302-redirect there)
    - `CORS_ORIGIN=https://admin.yourdomain.com` (browser origin allowed to call
-     the API cross-origin; `*` also works — auth is Bearer tokens, no cookies)
+     the API cross-origin; `*` also works — auth is Bearer tokens; the admin
+     token cookie is host-only to the admin origin and not sent to the API)
+   - `MAIL_DRIVER=mail`, `MAIL_FROM=no-reply@yourdomain.com` (password-reset
+     emails via the host sendmail)
+   - Existing databases: run `php bin/migrate-auth-recovery.php` (adds
+     `users.email` + `password_resets`); add email addresses from Profile/Users
+     or pass the email to `bin/create-admin.php`.
 5. Point the api subdomain document root at `backend/public` (`.htaccess` included).
 6. Create a **second subdomain for the admin** (e.g. `admin.yourdomain.com`) with its
    own docroot and upload the **contents of `admin/dist/`** there. The built SPA
    calls `https://api.yourdomain.com` cross-origin (override at build time with
    `VITE_API_URL=… npm run build` if the API is elsewhere).
-7. Run `php bin/create-admin.php admin STRONG_PASSWORD` over SSH (or via a one-off PHP script).
+7. Run `php bin/create-admin.php admin STRONG_PASSWORD "Display Name" admin@yourdomain.com` over SSH (or via a one-off PHP script).
 8. In Vercel set env `CMS_API_URL=https://api.yourdomain.com/api` and redeploy.
 
 Uploads land in `backend/public/uploads/` — keep that directory writable (755/775).
@@ -211,8 +234,13 @@ Uploads land in `backend/public/uploads/` — keep that directory writable (755/
 ## Security notes
 
 - Passwords: `password_hash()` / `password_verify()`.
-- Admin auth = Bearer tokens; only the sha256 hash is stored, 7-day expiry, revoked
-  on logout, deactivation, admin password reset or user deletion.
+- Admin auth = Bearer tokens; only the sha256 hash is stored (12h normal, 30d with
+  remember-me), revoked on logout, password reset/change, deactivation or user
+  deletion. The browser stores the token in a host-only client-side cookie
+  (plus localStorage/sessionStorage depending on remember-me); reset emails are
+  delivered by PHP `mail()` and reset tokens are sha256-hashed, one-time and
+  expire in 30 minutes. Reset requests are throttled and always return a generic
+  response to prevent account enumeration.
 - RBAC: every `/api/admin/*` controller enforces a permission via `Rbac::deny()`;
   inactive users' tokens are rejected and the admin `is_system` role is locked.
 - All queries are prepared statements; output escaped with `htmlspecialchars`.
@@ -220,4 +248,7 @@ Uploads land in `backend/public/uploads/` — keep that directory writable (755/
   so hosting uploads need no Node tooling).
 - Changing your own password from the profile page requires the current
   password and revokes your other sessions.
+- Add an email address in Profile/Users (or via `bin/create-admin.php`) so the
+  forgot-password flow can send reset links; otherwise use the CLI fallback
+  `php bin/reset-password.php <username> <new-password>`.
 - Change the default admin password immediately after first login.

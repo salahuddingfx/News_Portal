@@ -4,10 +4,12 @@ import RequirePerm from './components/RequirePerm'
 import { AuthProvider, useAuth } from './auth'
 import CategoriesPage from './pages/CategoriesPage'
 import DashboardPage from './pages/DashboardPage'
+import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import LoginPage from './pages/LoginPage'
 import PostFormPage from './pages/PostFormPage'
 import PostsPage from './pages/PostsPage'
 import ProfilePage from './pages/ProfilePage'
+import ResetPasswordPage from './pages/ResetPasswordPage'
 import RolesPage from './pages/RolesPage'
 import UsersPage from './pages/UsersPage'
 import SettingsLayout from './pages/settings/SettingsLayout'
@@ -43,6 +45,8 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route
         element={
           <RequireAuth>

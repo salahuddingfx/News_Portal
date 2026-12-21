@@ -30,7 +30,7 @@ class UserController
         $viewer = $request->getAttribute('adminUser');
 
         $rows = Database::all(
-            'SELECT u.id, u.username, u.display_name, u.role_id, u.is_active,
+            'SELECT u.id, u.username, u.display_name, u.email, u.role_id, u.is_active,
                     u.last_login_at, u.created_at,
                     r.name AS role_name, r.slug AS role_slug
              FROM users u LEFT JOIN roles r ON r.id = u.role_id
@@ -78,11 +78,19 @@ class UserController
             $displayName = $username;
         }
 
+        $email = $this->normalizeEmail(isset($body['email']) ? (string) $body['email'] : '');
+        if ($email !== '' && !$this->validEmail($email)) {
+            return json_response($response, array('error' => 'সঠিক ইমেইল ঠিকানা দিন।'), 422);
+        }
+        if ($email !== '' && Database::one('SELECT id FROM users WHERE email = ?', array($email))) {
+            return json_response($response, array('error' => 'এই ইমেইল ইতিমধ্যে অন্য অ্যাকাউন্টে ব্যবহৃত।'), 409);
+        }
+
         $isActive = array_key_exists('is_active', $body) ? ((int) (bool) $body['is_active']) : 1;
 
         Database::query(
-            'INSERT INTO users (username, password_hash, display_name, role_id, is_active) VALUES (?, ?, ?, ?, ?)',
-            array($username, password_hash($password, PASSWORD_DEFAULT), $displayName, $roleId, $isActive)
+            'INSERT INTO users (username, password_hash, display_name, email, role_id, is_active) VALUES (?, ?, ?, ?, ?, ?)',
+            array($username, password_hash($password, PASSWORD_DEFAULT), $displayName, $email !== '' ? $email : null, $roleId, $isActive)
         );
 
         $id = (int) Database::pdo()->lastInsertId();
@@ -127,6 +135,19 @@ class UserController
             $displayName = $username;
         }
 
+        if (array_key_exists('email', $body)) {
+            $email = $this->normalizeEmail((string) $body['email']);
+        } else {
+            $email = $row['email'] !== null ? (string) $row['email'] : '';
+        }
+        if ($email !== '' && !$this->validEmail($email)) {
+            return json_response($response, array('error' => 'সঠিক ইমেইল ঠিকানা দিন।'), 422);
+        }
+        if ($email !== '' && Database::one('SELECT id FROM users WHERE email = ? AND id <> ?', array($email, $id))) {
+            return json_response($response, array('error' => 'এই ইমেইল ইতিমধ্যে অন্য অ্যাকাউন্টে ব্যবহৃত।'), 409);
+        }
+        $emailValue = $email !== '' ? $email : null;
+
         $roleId = array_key_exists('role_id', $body)
             ? $this->resolveRoleId($body['role_id'])
             : ($row['role_id'] !== null ? (int) $row['role_id'] : null);
@@ -160,13 +181,13 @@ class UserController
 
         if ($passwordSet) {
             Database::query(
-                'UPDATE users SET username = ?, display_name = ?, role_id = ?, is_active = ?, password_hash = ? WHERE id = ?',
-                array($username, $displayName, $roleId, $isActive, password_hash($password, PASSWORD_DEFAULT), $id)
+                'UPDATE users SET username = ?, display_name = ?, email = ?, role_id = ?, is_active = ?, password_hash = ? WHERE id = ?',
+                array($username, $displayName, $emailValue, $roleId, $isActive, password_hash($password, PASSWORD_DEFAULT), $id)
             );
         } else {
             Database::query(
-                'UPDATE users SET username = ?, display_name = ?, role_id = ?, is_active = ? WHERE id = ?',
-                array($username, $displayName, $roleId, $isActive, $id)
+                'UPDATE users SET username = ?, display_name = ?, email = ?, role_id = ?, is_active = ? WHERE id = ?',
+                array($username, $displayName, $emailValue, $roleId, $isActive, $id)
             );
         }
 
@@ -197,6 +218,7 @@ class UserController
             return json_response($response, array('error' => 'শেষ সক্রিয় অ্যাডমিন মুছে ফেলা যাবে না।'), 422);
         }
 
+        Database::query('DELETE FROM password_resets WHERE user_id = ?', array($id));
         Database::query('DELETE FROM users WHERE id = ?', array($id));
         return json_response($response, array('ok' => true));
     }
@@ -206,7 +228,7 @@ class UserController
     private function find($id)
     {
         return Database::one(
-            'SELECT u.id, u.username, u.display_name, u.role_id, u.is_active,
+            'SELECT u.id, u.username, u.display_name, u.email, u.role_id, u.is_active,
                     u.last_login_at, u.created_at,
                     r.name AS role_name, r.slug AS role_slug
              FROM users u LEFT JOIN roles r ON r.id = u.role_id
@@ -221,6 +243,7 @@ class UserController
             'id' => (int) $row['id'],
             'username' => (string) $row['username'],
             'displayName' => (string) $row['display_name'],
+            'email' => $row['email'] !== null ? (string) $row['email'] : '',
             'roleId' => $row['role_id'] !== null ? (int) $row['role_id'] : null,
             'roleName' => $row['role_name'] !== null ? (string) $row['role_name'] : null,
             'roleSlug' => $row['role_slug'] !== null ? (string) $row['role_slug'] : null,
@@ -229,6 +252,16 @@ class UserController
             'createdAt' => $row['created_at'],
             'isSelf' => (int) $row['id'] === (int) $viewerId,
         );
+    }
+
+    private function normalizeEmail($email)
+    {
+        return strtolower(trim((string) $email));
+    }
+
+    private function validEmail($email)
+    {
+        return filter_var($email, FILTER_VALIDATE_EMAIL) && mb_strlen($email, 'UTF-8') <= 190;
     }
 
     private static function validUsername($username)

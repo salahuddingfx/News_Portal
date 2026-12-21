@@ -4,6 +4,7 @@ export interface AdminUser {
   id: number
   username: string
   displayName: string
+  email?: string
   roleId: number | null
   roleName: string
   roleSlug: string
@@ -15,6 +16,7 @@ export interface AdminUser {
 export interface ProfileInput {
   username: string
   display_name: string
+  email?: string
   current_password?: string
   new_password?: string
 }
@@ -23,6 +25,7 @@ export interface UserItem {
   id: number
   username: string
   displayName: string
+  email: string
   roleId: number | null
   roleName: string | null
   roleSlug: string | null
@@ -36,6 +39,7 @@ export interface UserInput {
   username?: string
   password?: string
   display_name: string
+  email?: string
   role_id: number | ''
   is_active: boolean
 }
@@ -158,6 +162,7 @@ export interface PostInput {
 }
 
 const TOKEN_KEY = 'focus_cms_token'
+const REMEMBER_MAX_AGE = 30 * 24 * 60 * 60 // 30 days
 
 /**
  * API origin.
@@ -176,9 +181,51 @@ export const API_BASE = (
     : import.meta.env.VITE_API_URL || 'https://api.focuscoxsbazar.com'
 ).replace(/\/+$/, '')
 
-export const getToken = () => localStorage.getItem(TOKEN_KEY)
-export const setToken = (token: string) => localStorage.setItem(TOKEN_KEY, token)
-export const clearToken = () => localStorage.removeItem(TOKEN_KEY)
+function readCookie(name: string): string {
+  if (typeof document === 'undefined') return ''
+  const prefix = `${name}=`
+  for (const part of document.cookie.split('; ')) {
+    if (part.startsWith(prefix)) {
+      try {
+        return decodeURIComponent(part.slice(prefix.length))
+      } catch {
+        return part.slice(prefix.length)
+      }
+    }
+  }
+  return ''
+}
+
+function cookieFlags(remember = false): string {
+  const secure = typeof window !== 'undefined' && window.location.protocol === 'https:'
+  return `; Path=/; SameSite=Lax${remember ? `; Max-Age=${REMEMBER_MAX_AGE}` : ''}${secure ? '; Secure' : ''}`
+}
+
+/**
+ * Token storage: client-side cookie (primary) + storage keyed by "remember me".
+ * - Remembered: persistent cookie (30 days) + localStorage.
+ * - Session only: session cookie + sessionStorage (cleared when browser closes).
+ * The backend also enforces 30-day vs 12-hour token expiry.
+ */
+export const getToken = () =>
+  readCookie(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY)
+
+export const setToken = (token: string, remember = true) => {
+  document.cookie = `${TOKEN_KEY}=${encodeURIComponent(token)}${cookieFlags(remember)}`
+  if (remember) {
+    localStorage.setItem(TOKEN_KEY, token)
+    sessionStorage.removeItem(TOKEN_KEY)
+  } else {
+    sessionStorage.setItem(TOKEN_KEY, token)
+    localStorage.removeItem(TOKEN_KEY)
+  }
+}
+
+export const clearToken = () => {
+  document.cookie = `${TOKEN_KEY}=; Max-Age=0${cookieFlags(false)}`
+  localStorage.removeItem(TOKEN_KEY)
+  sessionStorage.removeItem(TOKEN_KEY)
+}
 
 export class ApiError extends Error {
   status: number
@@ -253,13 +300,27 @@ async function request<T>(path: string, options: { method?: string; body?: unkno
 
 /* ------------------------------- auth ------------------------------- */
 
-export async function login(username: string, password: string) {
+export async function login(username: string, password: string, remember = false) {
   const data = await request<{ token: string; user: AdminUser }>('/api/admin/login', {
     method: 'POST',
-    body: { username, password },
+    body: { username, password, remember },
   })
-  setToken(data.token)
+  setToken(data.token, remember)
   return data.user
+}
+
+export function forgotPassword(username: string) {
+  return request<{ ok: boolean; message: string }>('/api/admin/forgot-password', {
+    method: 'POST',
+    body: { username },
+  })
+}
+
+export function resetPassword(token: string, password: string) {
+  return request<{ ok: boolean }>('/api/admin/reset-password', {
+    method: 'POST',
+    body: { token, password },
+  })
 }
 
 export async function logout() {

@@ -34,15 +34,17 @@ $app->addRoutingMiddleware();
 $app->addErrorMiddleware(true, true, true);
 
 // ---------------------------------------------------------------------------
-// Admin auth guard: every /api/admin/* route except /api/admin/login needs a
-// valid Bearer token. The resolved user is attached as an attribute.
+// Admin auth guard: every /api/admin/* route except the public auth endpoints
+// (login, forgot-password, reset-password) needs a valid Bearer token. The
+// resolved user is attached as an attribute.
 // (CORS is added AFTER this guard so it becomes the outermost middleware —
 // preflights are answered before auth, and 401/404 responses still get the
 // CORS headers.)
 // ---------------------------------------------------------------------------
 $app->add(function (Request $request, $handler) {
     $path = $request->getUri()->getPath();
-    if (strpos($path, '/api/admin') === 0 && $path !== '/api/admin/login') {
+    $publicAdminPaths = array('/api/admin/login', '/api/admin/forgot-password', '/api/admin/reset-password');
+    if (strpos($path, '/api/admin') === 0 && !in_array($path, $publicAdminPaths, true)) {
         $user = Auth::user($request);
         if (!$user) {
             $response = new \Slim\Psr7\Response(401);
@@ -129,6 +131,8 @@ $app->get('/api/settings', function (Request $request, Response $response) {
 // Admin JSON API (React SPA at /admin/)
 // ---------------------------------------------------------------------------
 $app->post('/api/admin/login', array(AuthController::class, 'login'));
+$app->post('/api/admin/forgot-password', array(AuthController::class, 'forgotPassword'));
+$app->post('/api/admin/reset-password', array(AuthController::class, 'resetPassword'));
 $app->post('/api/admin/logout', array(AuthController::class, 'logout'));
 $app->get('/api/admin/me', array(AuthController::class, 'me'));
 $app->post('/api/admin/profile', array(AuthController::class, 'updateProfile'));

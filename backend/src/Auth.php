@@ -8,27 +8,33 @@ use Psr\Http\Message\ServerRequestInterface as Request;
  * Bearer-token admin authentication for the React admin panel.
  *
  * Login returns a random token once; only its sha256 hash is stored, so a DB
- * leak cannot leak usable tokens. Tokens expire after 7 days. Stateless on
- * every request, so no cookies/CSRF — safe cross-origin (Vercel ↔ API host).
+ * leak cannot leak usable tokens. Unremembered sessions expire after 12 hours;
+ * "remember me" sessions last 30 days. Stateless on every request — the admin
+ * SPA stores the token in a client-side cookie and sends it as Bearer, so no
+ * automatic cookie auth/CSRF is needed (safe cross-origin Vercel ↔ API host).
  */
 class Auth
 {
-    const TTL = 604800; // 7 days
+    const SESSION_TTL = 43200;      // 12 hours
+    const REMEMBER_TTL = 2592000;   // 30 days
 
     /** @return string|null raw token, or null on bad credentials / inactive user */
-    public static function login($username, $password)
+    public static function login($username, $password, $remember = false)
     {
+        $identifier = trim((string) $username);
         $user = Database::one(
-            'SELECT id, username, password_hash, is_active FROM users WHERE username = ?',
-            array(trim((string) $username))
+            'SELECT id, username, password_hash, is_active FROM users
+             WHERE username = ? OR (email IS NOT NULL AND email = ?) LIMIT 1',
+            array($identifier, strtolower($identifier))
         );
         if (!$user || !(int) $user['is_active'] || !password_verify((string) $password, $user['password_hash'])) {
             return null;
         }
+        $ttl = $remember ? self::REMEMBER_TTL : self::SESSION_TTL;
         $raw = bin2hex(random_bytes(32));
         Database::query(
-            'INSERT INTO auth_tokens (user_id, token_hash, expires_at) VALUES (?, ?, ?)',
-            array((int) $user['id'], hash('sha256', $raw), date('Y-m-d H:i:s', time() + self::TTL))
+            'INSERT INTO auth_tokens (user_id, token_hash, expires_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL ? SECOND))',
+            array((int) $user['id'], hash('sha256', $raw), $ttl)
         );
         Database::query(
             'UPDATE users SET last_login_at = NOW() WHERE id = ?',
@@ -56,7 +62,7 @@ class Auth
     /**
      * Resolve a raw token to the admin user incl. role + effective permissions.
      *
-     * @return array|null {id, username, displayName, roleId, roleName, roleSlug, permissions[], lastLoginAt, createdAt}
+     * @return array|null {id, username, displayName, email, roleId, roleName, roleSlug, permissions[], lastLoginAt, createdAt}
      */
     public static function userFromToken($raw)
     {
@@ -64,7 +70,7 @@ class Auth
             return null;
         }
         $row = Database::one(
-            'SELECT u.id, u.username, u.display_name, u.role_id, u.is_active,
+            'SELECT u.id, u.username, u.display_name, u.email, u.role_id, u.is_active,
                     u.last_login_at, u.created_at,
                     r.name AS role_name, r.slug AS role_slug, r.permissions AS role_permissions
              FROM auth_tokens t
@@ -86,6 +92,7 @@ class Auth
             'id' => (int) $row['id'],
             'username' => (string) $row['username'],
             'displayName' => (string) $row['display_name'],
+            'email' => $row['email'] !== null ? (string) $row['email'] : '',
             'roleId' => $row['role_id'] !== null ? (int) $row['role_id'] : null,
             'roleName' => $row['role_name'] !== null ? (string) $row['role_name'] : '',
             'roleSlug' => $roleSlug,

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { login } from '../api'
+import Checkbox from '../components/Checkbox'
 import PasswordInput from '../components/PasswordInput'
 
 export default function LoginPage() {
@@ -8,17 +9,20 @@ export default function LoginPage() {
   const location = useLocation()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  const [remember, setRemember] = useState(true)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+
+  const state = location.state as { from?: { pathname: string }; notice?: string } | null
+  const notice = state?.notice
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     setError('')
     setBusy(true)
     try {
-      await login(username, password)
-      const from = (location.state as { from?: { pathname: string } } | null)?.from?.pathname
-      navigate(from || '/', { replace: true })
+      await login(username, password, remember)
+      navigate(state?.from?.pathname || '/', { replace: true })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'লগইন ব্যর্থ হয়েছে।')
     } finally {
@@ -33,10 +37,11 @@ export default function LoginPage() {
           <span className="brand-mark">ফোকাস কক্সবাজার</span>
           <span className="brand-sub">কন্টেন্ট ম্যানেজমেন্ট</span>
         </div>
+        {notice && <div className="flash flash-success">{notice}</div>}
         {error && <div className="flash flash-error">{error}</div>}
         <form onSubmit={handleSubmit} className="stack">
           <label>
-            ইউজারনেম
+            ইউজারনেম বা ইমেইল
             <input
               type="text"
               value={username}
@@ -55,10 +60,26 @@ export default function LoginPage() {
               required
             />
           </label>
+          <div className="login-row">
+            <Checkbox
+              className="remember-row"
+              checked={remember}
+              onChange={setRemember}
+              ariaLabel="মনে রাখুন"
+            >
+              মনে রাখুন
+            </Checkbox>
+            <Link className="forgot-link" to="/forgot-password">
+              পাসওয়ার্ড ভুলে গেছেন?
+            </Link>
+          </div>
           <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
             {busy ? 'লগইন হচ্ছে…' : 'লগইন'}
           </button>
         </form>
+        <p className="login-hint">
+          “মনে রাখুন” বেছে নিলে এই ব্রাউজারে ৩০ দিন লগইন থাকবে; না নিলে ব্রাউজার বন্ধ হলে লগআউট হয়ে যাবে।
+        </p>
       </div>
     </div>
   )

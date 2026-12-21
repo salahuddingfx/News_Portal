@@ -56,7 +56,7 @@ This is a rebrand of a Dhaka Mail clone. Preserve the cloned layout and responsi
   password reset, role assignment), রোল ও অনুমতি (RBAC roles with permission
   checkboxes), and **সেটিংস as separate pages** (`#/settings/brand|nav|footer|contact|videos|ads|team`)
   inside collapsible sidebar groups (কন্টেন্ট / সেটিংস / অ্যাডমিন, `lucide-react`
-  icons). Bengali UI, token in localStorage. Backend enforces permissions per
+  icons). Bengali UI, token in a host-only client-side cookie (remember-me also localStorage; other sessions sessionStorage). Backend enforces permissions per
   endpoint via `App\Rbac` (`backend/src/Rbac.php`, catalog of 9 permissions);
   `GET /api/admin/me` returns `permissions[]`; the SPA hides links and gates routes
   with `RequirePerm`. Seeded roles: admin (system, locked), editor, author;
@@ -79,12 +79,20 @@ This is a rebrand of a Dhaka Mail clone. Preserve the cloned layout and responsi
   backend.
 - **Admin shell responsive + custom controls:** sticky topbar shows current Bengali
   date and signed-in account button; dropdown opens profile (`#/profile`), site
-  link and logout. At ≤900px the sidebar becomes an off-canvas drawer (hamburger
-  topbar, backdrop, scroll lock, Escape close); `.table-wrap` tables and
-  `ListEditor` collapse into labeled cards on phones, form grids stack. All date/
-  time inputs use custom `DateTimePicker` (Bengali calendar/time popovers; bottom
-  sheet on ≤600px), all checkboxes use custom `Checkbox` — no native date/time or
-  checkbox UI. Admin favicon is `admin/public/favicon.png`.
+  link and logout. Login page has custom **মনে রাখুন** (remember-me: 30-day
+  cookie/token vs session cookie/12h token) and **পাসওয়ার্ড ভুলে গেছেন?** →
+  `#/forgot-password` (email reset link via `Mailer`, 30-min one-time token) →
+  `#/reset-password?token=…`. Users have an optional email (profile + user
+  manager); migrations: `bin/migrate-auth-recovery.php`; CLI fallback:
+  `bin/reset-password.php <username> <new-password>`. Admin token is stored in a
+  host-only client-side cookie (plus localStorage if remembered / sessionStorage
+  otherwise), sent as Bearer; never shared with the public Next origin. At
+  ≤900px the sidebar becomes an off-canvas drawer (hamburger topbar, backdrop,
+  scroll lock, Escape close); `.table-wrap` tables and `ListEditor` collapse into
+  labeled cards on phones, form grids stack. All date/time inputs use custom
+  `DateTimePicker` (Bengali calendar/time popovers; bottom sheet on ≤600px), all
+  checkboxes use custom `Checkbox` — no native date/time or checkbox UI. Admin
+  favicon is `admin/public/favicon.png`.
 - **Site settings are CMS-managed** (`settings` table, seeded by
   `backend/bin/seed-settings.php`): brand/logo, navbar + "আরও" links (add/rename/
   reorder/hide), footer links & socials, contact info, YouTube videos, ad slots
@@ -170,12 +178,34 @@ Top-level: প্রচ্ছদ, কক্সবাজার, চট্টগ�
 1. Push to `https://github.com/salahuddingfx/News_Portal` (`main`).
 2. Import the repo in Vercel; framework preset Next.js; build `npm run build`; install `npm install`.
 3. Frontend env: `CMS_API_URL` = public URL of the PHP backend API (e.g. `https://api.focuscoxsbazar.com/api`). `WP_API_URL` optional (legacy fallback; defaults to `https://focuscoxsbazar.com/wp-json/wp/v2`). Without `CMS_API_URL` the site serves WP/static data as before.
-4. Backend deploy: upload `backend/` to shared hosting (cPanel), point a subdomain (`api.focuscoxsbazar.com`) docroot at `backend/public`, import `sql/schema.sql`, fill `backend/.env` (`APP_BASE_URL=https://api.focuscoxsbazar.com`, `ADMIN_URL=https://admin.focuscoxsbazar.com/`, `CORS_ORIGIN=https://admin.focuscoxsbazar.com`), run `php bin/create-admin.php` — full steps in `backend/README.md`.
+4. Backend deploy: upload `backend/` to shared hosting (cPanel), point a subdomain (`api.focuscoxsbazar.com`) docroot at `backend/public`, import `sql/schema.sql` (existing DBs: run `php bin/migrate-auth-recovery.php` too), fill `backend/.env` (`APP_BASE_URL=https://api.focuscoxsbazar.com`, `ADMIN_URL=https://admin.focuscoxsbazar.com/`, `CORS_ORIGIN=https://admin.focuscoxsbazar.com`, `MAIL_DRIVER=mail`, `MAIL_FROM=no-reply@focuscoxsbazar.com`), run `php bin/create-admin.php admin <password> "Display Name" admin@focuscoxsbazar.com` — full steps in `backend/README.md`.
 5. Admin panel deploy: create an `admin` subdomain (e.g. `admin.focuscoxsbazar.com`) with its own docroot and upload the contents of `admin/dist/` there (it's committed; rebuild with `cd admin && npm run build` after UI changes — on localhost builds it auto-uses the proxy, no env needed).
 6. Add `focuscoxsbazar.com` as the custom domain in Vercel when ready.
 
 ## Last verified
 
+- 2026-12-21 (7): **admin remember-me + forgot-password + cookie token storage** —
+  login page now has custom **মনে রাখুন** Checkbox (30-day persistent cookie/token
+  when checked; session cookie + sessionStorage + 12h token when unchecked;
+  token stored in host-only client-side `focus_cms_token` cookie plus
+  localStorage/sessionStorage, sent as Bearer; cleared on logout). Added
+  **পাসওয়ার্ড ভুলে গেছেন?** → `#/forgot-password` → emailed reset link →
+  `#/reset-password?token=…`. Backend: `users.email` + `password_resets` table
+  (`bin/migrate-auth-recovery.php`), `POST /api/admin/forgot-password` (generic
+  response, 30s throttle, 30-min one-time sha256 token, emails via new
+  `App\Mailer` with `MAIL_DRIVER=mail|log`), `POST /api/admin/reset-password`
+  (updates password, revokes all sessions), `POST /api/admin/profile` and
+  Users CRUD accept/validate email; login accepts username or email
+  (`Auth::login` TTLs use MySQL `NOW()` to avoid PHP/DB timezone skew).
+  `schema.sql` restored full table list (roles/users/auth_tokens/password_resets/
+  settings/categories/posts/visits). CLI fallback `bin/reset-password.php`.
+  Verified: migration idempotent; API e2e (TTL 720 vs 43200 min, profile/email
+  validation, forgot generic + log link, reset + reuse rejection, old token 401,
+  old password 401, new password login, duplicate/bad email 409/422, CLI reset);
+  CDP UI flow on desktop/390/320 (remember cookie session/persistent, logout
+  clears cookie+storage, forgot→log→reset→login notice→login as temp user,
+  profile/users email fields, zero overflow/errors); admin `npm run build`
+  passes; temp user/tokens/mail log cleaned up (18 posts, 1 admin user).
 - 2026-12-21 (6): **broken post fallback image fixed** — `src/lib/wp.ts`
   `FALLBACK_IMAGE` pointed at `/media/focus/focus-og.png` (nonexistent; the real
   file is `public/media/focus-og.png`), so every image-less post rendered a

@@ -48,6 +48,7 @@ export default function ProfilePage() {
   const { user, refresh } = useAuth()
   const [username, setUsername] = useState(user?.username ?? '')
   const [displayName, setDisplayName] = useState(user?.displayName ?? '')
+  const [email, setEmail] = useState(user?.email ?? '')
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -93,12 +94,14 @@ export default function ProfilePage() {
       const res = await updateProfile({
         username: cleanUsername,
         display_name: displayName.trim(),
+        email: email.trim(),
         ...(wantsPassword
           ? { current_password: currentPassword, new_password: newPassword }
           : {}),
       })
       setUsername(res.user.username)
       setDisplayName(res.user.displayName)
+      setEmail(res.user.email ?? '')
       setCurrentPassword('')
       setNewPassword('')
       setConfirmPassword('')
@@ -141,6 +144,7 @@ export default function ProfilePage() {
             <div className="profile-hero-id">
               <h2>{display}</h2>
               <div className="muted small mono">@{user.username}</div>
+              <div className="muted small">{user.email || 'ইমেইল যোগ করা হয়নি'}</div>
               <span className="badge badge-system">{user.roleName || 'রোল নেই'}</span>
             </div>
           </div>
@@ -210,6 +214,19 @@ export default function ProfilePage() {
                 required
               />
             </label>
+            <label>
+              ইমেইল (পাসওয়ার্ড রিসেটের জন্য)
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="email"
+                placeholder="যেমন: editor@focuscoxsbazar.com"
+              />
+            </label>
+            <p className="muted small" style={{ margin: 0 }}>
+              পাসওয়ার্ড ভুলে গেলে এই ইমেইলে রিসেট লিংক পাঠানো হবে। ফাঁকা রাখলে ফিচারটি কাজ করবে না।
+            </p>
 
             <div className="profile-divider">
               <span>পাসওয়ার্ড পরিবর্তন (ঐচ্ছিক)</span>

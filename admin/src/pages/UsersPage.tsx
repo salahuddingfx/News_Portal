@@ -14,12 +14,20 @@ import PasswordInput from '../components/PasswordInput'
 interface Draft {
   username: string
   displayName: string
+  email: string
   password: string
   roleId: number | ''
   isActive: boolean
 }
 
-const EMPTY: Draft = { username: '', displayName: '', password: '', roleId: '', isActive: true }
+const EMPTY: Draft = {
+  username: '',
+  displayName: '',
+  email: '',
+  password: '',
+  roleId: '',
+  isActive: true,
+}
 
 function defaultRoleId(roles: RoleItem[]): number | '' {
   return roles.find((r) => !r.isSystem)?.id ?? roles[0]?.id ?? ''
@@ -94,6 +102,7 @@ export default function UsersPage() {
           username,
           password: draft.password,
           display_name: draft.displayName.trim(),
+          email: draft.email.trim(),
           role_id: draft.roleId,
           is_active: draft.isActive,
         })
@@ -102,6 +111,7 @@ export default function UsersPage() {
         await updateUser(editingId, {
           username,
           display_name: draft.displayName.trim(),
+          email: draft.email.trim(),
           role_id: draft.roleId,
           is_active: draft.isActive,
           ...(draft.password ? { password: draft.password } : {}),
@@ -122,6 +132,7 @@ export default function UsersPage() {
     setDraft({
       username: item.username,
       displayName: item.displayName,
+      email: item.email || '',
       password: '',
       roleId: item.roleId ?? '',
       isActive: item.isActive,
@@ -200,6 +211,7 @@ export default function UsersPage() {
                         {item.isSelf && <span className="muted small"> (আপনি)</span>}
                       </div>
                       <div className="muted small mono">@{item.username}</div>
+                      <div className="muted small">{item.email || 'ইমেইল নেই'}</div>
                     </td>
                     <td data-label="রোল">{item.roleName || <span className="muted">রোল নেই</span>}</td>
                     <td data-label="অবস্থা">
@@ -250,6 +262,16 @@ export default function UsersPage() {
                 value={draft.displayName}
                 onChange={(e) => setDraft({ ...draft, displayName: e.target.value })}
                 placeholder="যেমন: রফিকুল ইসলাম"
+              />
+            </label>
+            <label>
+              ইমেইল (পাসওয়ার্ড রিসেটের জন্য)
+              <input
+                type="email"
+                value={draft.email}
+                onChange={(e) => setDraft({ ...draft, email: e.target.value })}
+                placeholder="যেমন: reporter@focuscoxsbazar.com"
+                autoComplete="off"
               />
             </label>
             <label>

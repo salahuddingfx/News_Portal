@@ -759,6 +759,53 @@ textarea.mono {
   color: var(--muted);
   font-size: 13px;
 }
+.login-card .flash {
+  margin-bottom: 14px;
+}
+.login-card .btn-block {
+  justify-content: center;
+  text-align: center;
+}
+.login-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 1px 0;
+}
+.login-row .cb {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+}
+.forgot-link {
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.login-alt {
+  margin-top: 14px;
+  text-align: center;
+}
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.login-hint {
+  margin: 14px 0 0;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+.login-code {
+  display: inline-block;
+  white-space: nowrap;
+  margin: 0 2px;
+}
 
 .loading {
   color: var(--muted);
