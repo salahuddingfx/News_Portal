@@ -31,6 +31,7 @@ import {
   type LocationStat,
 } from '../api'
 import { useAuth } from '../auth'
+import { useLiveEvents } from '../live'
 
 const STATUS_LABEL: Record<string, string> = {
   publish: 'প্রকাশিত',
@@ -314,6 +315,14 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true)
   const [analyticsLoading, setAnalyticsLoading] = useState(true)
   const [error, setError] = useState('')
+  const [liveTick, setLiveTick] = useState(0)
+
+  // Refresh counters/charts whenever content, users, roles or traffic change
+  // anywhere (this admin, another admin, or the public site).
+  useLiveEvents(
+    ['post.*', 'category.*', 'user.*', 'role.*', 'visit.created'],
+    () => setLiveTick((n) => n + 1)
+  )
 
   useEffect(() => {
     getStats()
@@ -323,11 +332,11 @@ export default function DashboardPage() {
       })
       .catch((err) => setError(err instanceof Error ? err.message : 'ড্যাশবোর্ড লোড করা যায়নি।'))
       .finally(() => setLoading(false))
-  }, [])
+  }, [liveTick])
 
   useEffect(() => {
     let cancelled = false
-    setAnalyticsLoading(true)
+    if (liveTick === 0) setAnalyticsLoading(true)
     getAnalytics(days)
       .then((data) => {
         if (cancelled) return
@@ -345,7 +354,7 @@ export default function DashboardPage() {
     return () => {
       cancelled = true
     }
-  }, [days])
+  }, [days, liveTick])
 
   if (loading) return <div className="loading">লোড হচ্ছে…</div>
   if (!stats) return <div className="flash flash-error">{error || 'ড্যাশবোর্ড লোড করা যায়নি।'}</div>
