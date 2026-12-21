@@ -13,21 +13,26 @@ backend/                  PHP Slim API (JSON only — no server-rendered pages)
 ├── src/
 │   ├── Config.php        ← .env loader
 │   ├── Database.php      ← shared PDO (utf8mb4, exceptions)
-│   ├── Auth.php          ← Bearer tokens (sha256-hashed, 7-day expiry)
+│   ├── Auth.php          ← Bearer tokens (sha256-hashed, 7-day expiry) + role/permissions
+│   ├── Rbac.php          ← permission catalog + checks (role → permissions)
 │   ├── Api.php           ← public REST API used by src/lib/wp.ts
 │   ├── Helpers.php       ← escaping, flash, Bengali dates
-│   └── Admin/            ← admin JSON controllers (auth, stats, posts, categories)
+│   └── Admin/            ← admin JSON controllers (auth, stats, posts, categories,
+│                           settings, upload, users, roles)
 ├── bin/
-│   ├── create-admin.php  ← create/update the admin login
+│   ├── create-admin.php  ← create/update the admin login (assigns admin role)
+│   ├── migrate-rbac.php  ← add roles/users columns + seed roles (existing DBs)
 │   └── migrate-wp.php    ← one-time WP content + image migration
-├── sql/schema.sql        ← tables: users, auth_tokens, categories, posts
+├── sql/schema.sql        ← tables: roles, users, auth_tokens, categories, posts, settings
 └── .env                  ← DB credentials (never committed)
 
 admin/                    React + Vite admin panel (source)
-├── src/pages/            ← Login, Dashboard, Posts, PostForm, Categories
-├── src/components/       ← sidebar Layout
+├── src/pages/            ← Login, Dashboard, Posts, PostForm, Categories, Users, Roles
+│                           + settings/ (per-section pages)
+├── src/components/       ← sidebar Layout (collapsible groups), RequirePerm, uploader
+├── src/auth.tsx          ← current user + permission checks (can(perm))
 ├── src/api.ts            ← typed API client (Bearer token in localStorage)
-└── vite.config.ts        ← builds into ../backend/public/admin
+└── vite.config.ts        ← builds into admin/dist (deployed to the admin subdomain)
 ```
 
 ## Local development
@@ -39,7 +44,9 @@ cd backend
 composer install
 mysql -uroot -p -e "CREATE DATABASE focus_cms CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 mysql -uroot -p focus_cms < sql/schema.sql
-php bin/create-admin.php admin YOUR_PASSWORD     # admin login
+# existing DB from before RBAC (roles table + users.role_id/is_active/last_login_at):
+php bin/migrate-rbac.php
+php bin/create-admin.php admin YOUR_PASSWORD     # admin login (gets the admin role)
 php bin/migrate-wp.php                           # optional: pull existing WP content
 php -S 127.0.0.1:8080 -t public public/router.php
 ```
@@ -97,27 +104,51 @@ defaults (`src/lib/cmsSettings.ts`), so a missing key = old hardcoded data.
 
 | Endpoint | Notes |
 | --- | --- |
-| `POST /api/admin/login` | `{username,password}` → `{token,user}` (401 on bad credentials) |
+| `POST /api/admin/login` | `{username,password}` → `{token,user}`; 401 on bad credentials or inactive user |
 | `POST /api/admin/logout` | revokes the token |
-| `GET /api/admin/me` | current user |
-| `GET /api/admin/stats` | dashboard counts + recently updated posts |
-| `GET /api/admin/posts` | `?status=publish|draft|trash&q=…` (all statuses) |
-| `GET /api/admin/posts/{id}` | full detail incl. `content`, `imageAlt` |
-| `POST /api/admin/posts` | create — `multipart/form-data` (file field `image`) or JSON |
-| `POST /api/admin/posts/{id}` | update (same body; no image → keeps existing) |
-| `POST /api/admin/posts/{id}/delete` | `{permanent:true}` deletes, otherwise trashes |
-| `GET/POST /api/admin/categories`, `…/{id}`, `…/{id}/delete` | category CRUD |
-| `GET /api/admin/settings` · `POST /api/admin/settings` | read / write one settings key (`{key, value}`) |
-| `POST /api/admin/upload` | multipart field `file` → `{url}` (logos, photos, ad images) |
+| `GET /api/admin/me` | current user incl. `roleId/roleName/roleSlug/permissions[]` |
+| `GET /api/admin/stats` | dashboard counts + recently updated posts (`dashboard.view`) |
+| `GET /api/admin/posts` | `?status=publish|draft|trash&q=…` (all statuses) (`posts.view`) |
+| `GET /api/admin/posts/{id}` | full detail incl. `content`, `imageAlt` (`posts.view`) |
+| `POST /api/admin/posts` | create — `multipart/form-data` or JSON (`posts.create`) |
+| `POST /api/admin/posts/{id}` | update (no image → keeps existing) (`posts.edit`) |
+| `POST /api/admin/posts/{id}/delete` | `{permanent:true}` deletes, otherwise trashes (`posts.delete`) |
+| `GET/POST /api/admin/categories`, `…/{id}`, `…/{id}/delete` | category CRUD (`categories.manage`; GET also allowed to post editors) |
+| `GET /api/admin/settings` · `POST /api/admin/settings` | read / write one settings key (`settings.manage`) |
+| `POST /api/admin/upload` | multipart field `file` → `{url}` (`posts.create`/`posts.edit`/`settings.manage`) |
+| `GET /api/admin/users` · `POST /api/admin/users` | list / create users (`users.manage`) |
+| `POST /api/admin/users/{id}` · `…/{id}/delete` | update (password optional) / delete (`users.manage`) |
+| `GET /api/admin/roles` | roles with user counts + permission catalog (`roles.manage` or `users.manage`) |
+| `POST /api/admin/roles`, `…/{id}`, `…/{id}/delete` | role CRUD with `permissions[]` (`roles.manage`) |
 
-Send `Authorization: Bearer <token>` on every protected call.
+Send `Authorization: Bearer <token>` on every protected call. Missing/expired
+token → `401`; valid token without the required permission → `403`.
+
+## RBAC (roles + permissions)
+
+- `users.role_id` points at `roles`; `roles.permissions` is a JSON array of keys
+  from `App\Rbac::CATALOG` (`dashboard.view`, `posts.view`, `posts.create`,
+  `posts.edit`, `posts.delete`, `categories.manage`, `settings.manage`,
+  `users.manage`, `roles.manage`).
+- Seeded roles: **admin** (`slug=admin`, `is_system=1` — implicitly allowed every
+  permission, cannot be edited/deleted), **editor**, **author**.
+- `GET /api/admin/me` returns `permissions[]`; the React panel uses it to hide
+  sidebar items and gate routes (`RequirePerm`).
+- Guard rails: cannot delete/deactivate yourself or change your own admin role;
+  the last active admin can never be removed/demoted/deactivated; deactivating
+  a user or resetting their password (by someone else) revokes their tokens.
+- Admin panel: **ব্যবহারকারী** (`#/users`) and **রোল ও অনুমতি** (`#/roles`)
+  live under the collapsible "অ্যাডমিন" sidebar group. Settings are per-page
+  (`#/settings/brand`, `…/nav`, `…/footer`, `…/contact`, `…/videos`, `…/ads`,
+  `…/team`) under the collapsible "সেটিংস" group.
 
 ## Deploying to shared hosting (cPanel)
 
 1. Build the admin once: `cd admin && npm install && npm run build` (output: `admin/dist/`,
    committed to the repo — no Node needed on the server).
 2. Upload the `backend/` folder (vendor included or run `composer install` on the server).
-3. Create a MySQL database + user in cPanel, import `sql/schema.sql`, put credentials
+3. Create a MySQL database + user in cPanel, import `sql/schema.sql` (existing DBs
+   predating RBAC: also run `php bin/migrate-rbac.php`), put credentials
    in `backend/.env` (`DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS`).
 4. Set the URL/env vars in `backend/.env`:
    - `APP_BASE_URL=https://api.yourdomain.com` (used for uploaded-image URLs)
@@ -139,7 +170,9 @@ Uploads land in `backend/public/uploads/` — keep that directory writable (755/
 
 - Passwords: `password_hash()` / `password_verify()`.
 - Admin auth = Bearer tokens; only the sha256 hash is stored, 7-day expiry, revoked
-  on logout. Stateless per request → no cookies/CSRF, safe cross-origin.
+  on logout, deactivation, admin password reset or user deletion.
+- RBAC: every `/api/admin/*` controller enforces a permission via `Rbac::deny()`;
+  inactive users' tokens are rejected and the admin `is_system` role is locked.
 - All queries are prepared statements; output escaped with `htmlspecialchars`.
 - `.env`, `vendor/` and `public/uploads/` are git-ignored (built admin IS committed
   so hosting uploads need no Node tooling).
