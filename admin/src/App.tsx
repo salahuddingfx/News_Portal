@@ -7,6 +7,7 @@ import DashboardPage from './pages/DashboardPage'
 import LoginPage from './pages/LoginPage'
 import PostFormPage from './pages/PostFormPage'
 import PostsPage from './pages/PostsPage'
+import ProfilePage from './pages/ProfilePage'
 import RolesPage from './pages/RolesPage'
 import UsersPage from './pages/UsersPage'
 import SettingsLayout from './pages/settings/SettingsLayout'
@@ -103,6 +104,7 @@ export default function App() {
           <Route index element={<Navigate to="/settings/brand" replace />} />
           <Route path=":section" element={<SettingsRoute />} />
         </Route>
+        <Route path="/profile" element={<ProfilePage />} />
         <Route
           path="/users"
           element={

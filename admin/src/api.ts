@@ -8,6 +8,15 @@ export interface AdminUser {
   roleName: string
   roleSlug: string
   permissions: string[]
+  lastLoginAt?: string | null
+  createdAt?: string | null
+}
+
+export interface ProfileInput {
+  username: string
+  display_name: string
+  current_password?: string
+  new_password?: string
 }
 
 export interface UserItem {
@@ -262,6 +271,13 @@ export async function logout() {
 }
 
 export const me = () => request<{ user: AdminUser }>('/api/admin/me')
+
+export function updateProfile(input: ProfileInput) {
+  return request<{ user: AdminUser; passwordChanged: boolean }>('/api/admin/profile', {
+    method: 'POST',
+    body: input,
+  })
+}
 
 /* ------------------------------ dashboard ------------------------------ */
 

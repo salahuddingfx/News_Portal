@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
+  CalendarDays,
   ChevronDown,
   ExternalLink,
   FolderTree,
@@ -74,6 +75,52 @@ const GROUPS: NavGroup[] = [
   },
 ]
 
+const BN_DIGITS = '০১২৩৪৫৬৭৮৯'
+const BN_MONTHS_FULL = [
+  'জানুয়ারি',
+  'ফেব্রুয়ারি',
+  'মার্চ',
+  'এপ্রিল',
+  'মে',
+  'জুন',
+  'জুলাই',
+  'আগস্ট',
+  'সেপ্টেম্বর',
+  'অক্টোবর',
+  'নভেম্বর',
+  'ডিসেম্বর',
+]
+const BN_MONTHS_SHORT = [
+  'জানু',
+  'ফেব',
+  'মার্চ',
+  'এপ্রিল',
+  'মে',
+  'জুন',
+  'জুলাই',
+  'আগস্ট',
+  'সেপ্টে',
+  'অক্টো',
+  'নভে',
+  'ডিসে',
+]
+const BN_WEEKDAYS = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার']
+
+function bnDigits(input: string | number) {
+  return String(input).replace(/\d/g, (d) => BN_DIGITS[Number(d)])
+}
+
+function todayLabels() {
+  const now = new Date()
+  const day = bnDigits(now.getDate())
+  const year = bnDigits(now.getFullYear())
+  const monthIdx = now.getMonth()
+  return {
+    full: `${day} ${BN_MONTHS_FULL[monthIdx]} ${year}, ${BN_WEEKDAYS[now.getDay()]}`,
+    short: `${day} ${BN_MONTHS_SHORT[monthIdx]} ${year}`,
+  }
+}
+
 function isActivePath(pathname: string, to: string) {
   return pathname === to || pathname.startsWith(to + '/')
 }
@@ -83,6 +130,8 @@ export default function Layout() {
   const { user, loading, can, logout: doLogout } = useAuth()
   const [open, setOpen] = useState<Record<string, boolean>>({ content: true })
   const [navOpen, setNavOpen] = useState(false)
+  const [profileOpen, setProfileOpen] = useState(false)
+  const profileRef = useRef<HTMLDivElement>(null)
 
   // Auto-expand the group that holds the active page.
   useEffect(() => {
@@ -92,12 +141,13 @@ export default function Layout() {
     }
   }, [location.pathname])
 
-  // Close the mobile drawer after navigating.
+  // Close drawers/menus after navigating.
   useEffect(() => {
     setNavOpen(false)
+    setProfileOpen(false)
   }, [location.pathname])
 
-  // Escape closes the drawer; lock page scroll and auto-close when resizing up.
+  // Escape closes the mobile drawer; lock page scroll and auto-close when resizing up.
   useEffect(() => {
     if (!navOpen) return
     const previousOverflow = document.body.style.overflow
@@ -117,7 +167,30 @@ export default function Layout() {
     }
   }, [navOpen])
 
+  // Close the profile dropdown on outside click / Escape.
+  useEffect(() => {
+    if (!profileOpen) return
+    function handlePointer(event: MouseEvent | TouchEvent) {
+      if (profileRef.current && !profileRef.current.contains(event.target as Node)) {
+        setProfileOpen(false)
+      }
+    }
+    function handleKey(event: KeyboardEvent) {
+      if (event.key === 'Escape') setProfileOpen(false)
+    }
+    document.addEventListener('mousedown', handlePointer)
+    document.addEventListener('touchstart', handlePointer)
+    document.addEventListener('keydown', handleKey)
+    return () => {
+      document.removeEventListener('mousedown', handlePointer)
+      document.removeEventListener('touchstart', handlePointer)
+      document.removeEventListener('keydown', handleKey)
+    }
+  }, [profileOpen])
+
   async function handleLogout() {
+    setProfileOpen(false)
+    setNavOpen(false)
     try {
       await logout()
     } finally {
@@ -129,6 +202,8 @@ export default function Layout() {
   if (!user) return null
 
   const displayName = user.displayName || user.username
+  const initial = Array.from(displayName.trim())[0] || 'অ'
+  const today = todayLabels()
 
   const groups = GROUPS.map((group) => ({
     ...group,
@@ -137,26 +212,6 @@ export default function Layout() {
 
   return (
     <div className={`admin-shell${navOpen ? ' nav-open' : ''}`}>
-      <header className="mobile-bar">
-        <button
-          type="button"
-          className="mobile-nav-btn"
-          aria-label={navOpen ? 'মেনু বন্ধ করুন' : 'মেনু খুলুন'}
-          aria-controls="admin-sidebar"
-          aria-expanded={navOpen}
-          onClick={() => setNavOpen((prev) => !prev)}
-        >
-          {navOpen ? <X size={20} /> : <MenuIcon size={20} />}
-        </button>
-        <div className="mobile-brand">
-          <span className="mobile-brand-mark">ফোকাস</span>
-          <span className="mobile-brand-sub">কক্সবাজার অ্যাডমিন</span>
-        </div>
-        <span className="mobile-user" title={user.username}>
-          {displayName}
-        </span>
-      </header>
-
       <div
         className={`sidebar-backdrop${navOpen ? ' is-open' : ''}`}
         aria-hidden="true"
@@ -239,9 +294,110 @@ export default function Layout() {
           </button>
         </div>
       </aside>
-      <main className="main">
-        <Outlet />
-      </main>
+
+      <div className="content-shell">
+        <header className="topbar">
+          <div className="topbar-left">
+            <button
+              type="button"
+              className="mobile-nav-btn"
+              aria-label={navOpen ? 'মেনু বন্ধ করুন' : 'মেনু খুলুন'}
+              aria-controls="admin-sidebar"
+              aria-expanded={navOpen}
+              onClick={() => setNavOpen((prev) => !prev)}
+            >
+              {navOpen ? <X size={20} /> : <MenuIcon size={20} />}
+            </button>
+            <div className="topbar-brand">
+              <span className="topbar-brand-mark">ফোকাস</span>
+              <span className="topbar-brand-sub">কক্সবাজার অ্যাডমিন</span>
+            </div>
+            <span className="topbar-title">অ্যাডমিন প্যানেল</span>
+          </div>
+
+          <div className="topbar-right">
+            <span className="topbar-date" title={today.full}>
+              <CalendarDays size={15} className="topbar-date-ic" />
+              <span className="topbar-date-full">{today.full}</span>
+              <span className="topbar-date-short">{today.short}</span>
+            </span>
+
+            <div className="profile-wrap" ref={profileRef}>
+              <button
+                type="button"
+                className={`profile-btn${profileOpen ? ' is-open' : ''}`}
+                aria-haspopup="menu"
+                aria-expanded={profileOpen}
+                aria-label={`প্রোফাইল মেনু — ${displayName}`}
+                onClick={() => setProfileOpen((prev) => !prev)}
+              >
+                <span className="profile-avatar" aria-hidden="true">
+                  {initial}
+                </span>
+                <span className="profile-meta">
+                  <strong className="profile-name">{displayName}</strong>
+                  <span className="profile-role">{user.roleName || 'কোনো রোল নেই'}</span>
+                </span>
+                <ChevronDown size={15} className="profile-chev" />
+              </button>
+
+              {profileOpen && (
+                <div className="profile-menu" role="menu">
+                  <div className="profile-menu-head">
+                    <span className="profile-avatar profile-avatar-lg" aria-hidden="true">
+                      {initial}
+                    </span>
+                    <div className="profile-menu-id">
+                      <strong>{displayName}</strong>
+                      <span className="profile-username mono">@{user.username}</span>
+                      <span className="profile-badge">{user.roleName || 'রোল নেই'}</span>
+                    </div>
+                  </div>
+                  <div className="profile-menu-date">
+                    <CalendarDays size={13} />
+                    {today.full}
+                  </div>
+                  <div className="profile-menu-sep" />
+                  <NavLink
+                    to="/profile"
+                    className="profile-menu-item"
+                    role="menuitem"
+                    onClick={() => setProfileOpen(false)}
+                  >
+                    <UserRound size={16} />
+                    প্রোফাইল ও নিরাপত্তা
+                  </NavLink>
+                  <a
+                    href={SITE_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="profile-menu-item"
+                    role="menuitem"
+                    onClick={() => setProfileOpen(false)}
+                  >
+                    <ExternalLink size={16} />
+                    সাইট দেখুন ↗
+                  </a>
+                  <div className="profile-menu-sep" />
+                  <button
+                    type="button"
+                    className="profile-menu-item is-danger"
+                    role="menuitem"
+                    onClick={handleLogout}
+                  >
+                    <LogOut size={16} />
+                    লগআউট
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </header>
+
+        <main className="main">
+          <Outlet />
+        </main>
+      </div>
     </div>
   )
 }

@@ -56,7 +56,7 @@ class Auth
     /**
      * Resolve a raw token to the admin user incl. role + effective permissions.
      *
-     * @return array|null {id, username, displayName, roleId, roleName, roleSlug, permissions[]}
+     * @return array|null {id, username, displayName, roleId, roleName, roleSlug, permissions[], lastLoginAt, createdAt}
      */
     public static function userFromToken($raw)
     {
@@ -65,6 +65,7 @@ class Auth
         }
         $row = Database::one(
             'SELECT u.id, u.username, u.display_name, u.role_id, u.is_active,
+                    u.last_login_at, u.created_at,
                     r.name AS role_name, r.slug AS role_slug, r.permissions AS role_permissions
              FROM auth_tokens t
              JOIN users u ON u.id = t.user_id
@@ -89,6 +90,8 @@ class Auth
             'roleName' => $row['role_name'] !== null ? (string) $row['role_name'] : '',
             'roleSlug' => $roleSlug,
             'permissions' => $permissions,
+            'lastLoginAt' => $row['last_login_at'],
+            'createdAt' => $row['created_at'],
         );
     }
 

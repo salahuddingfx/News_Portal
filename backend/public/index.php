@@ -131,6 +131,7 @@ $app->get('/api/settings', function (Request $request, Response $response) {
 $app->post('/api/admin/login', array(AuthController::class, 'login'));
 $app->post('/api/admin/logout', array(AuthController::class, 'logout'));
 $app->get('/api/admin/me', array(AuthController::class, 'me'));
+$app->post('/api/admin/profile', array(AuthController::class, 'updateProfile'));
 
 $app->get('/api/admin/stats', array(DashboardController::class, 'stats'));
 $app->get('/api/admin/analytics', array(AnalyticsController::class, 'index'));
