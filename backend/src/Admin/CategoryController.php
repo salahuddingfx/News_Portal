@@ -3,6 +3,7 @@
 namespace App\Admin;
 
 use App\Database;
+use App\Events;
 use App\Rbac;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -61,6 +62,11 @@ class CategoryController
              FROM categories c WHERE c.id = ?',
             array($id)
         );
+        Events::emit('category.created', 'category', (string) $row['id'], array(
+            'id' => (int) $row['id'],
+            'name' => (string) $row['name'],
+            'slug' => (string) $row['slug'],
+        ));
         return json_response($response, $this->serialize($row), 201);
     }
 
@@ -95,6 +101,11 @@ class CategoryController
              FROM categories c WHERE c.id = ?',
             array((int) $args['id'])
         );
+        Events::emit('category.updated', 'category', (string) $row['id'], array(
+            'id' => (int) $row['id'],
+            'name' => (string) $row['name'],
+            'slug' => (string) $row['slug'],
+        ));
         return json_response($response, $this->serialize($row));
     }
 
@@ -103,12 +114,17 @@ class CategoryController
         if (($deny = Rbac::deny($request, $response, 'categories.manage')) !== null) {
             return $deny;
         }
-        $row = Database::one('SELECT id FROM categories WHERE id = ?', array((int) $args['id']));
+        $row = Database::one('SELECT id, name, slug FROM categories WHERE id = ?', array((int) $args['id']));
         if (!$row) {
             return json_response($response, array('error' => 'ক্যাটাগরি পাওয়া যায়নি।'), 404);
         }
         // Posts keep their content; category_id becomes NULL (ON DELETE SET NULL).
         Database::query('DELETE FROM categories WHERE id = ?', array((int) $args['id']));
+        Events::emit('category.deleted', 'category', (string) $row['id'], array(
+            'id' => (int) $row['id'],
+            'name' => (string) $row['name'],
+            'slug' => (string) $row['slug'],
+        ));
         return json_response($response, array('ok' => true));
     }
 

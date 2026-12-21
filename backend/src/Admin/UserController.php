@@ -4,6 +4,7 @@ namespace App\Admin;
 
 use App\Auth;
 use App\Database;
+use App\Events;
 use App\Rbac;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -101,6 +102,11 @@ class UserController
         $id = (int) Database::pdo()->lastInsertId();
         $row = $this->find($id);
         $viewer = $request->getAttribute('adminUser');
+        Events::emit('user.created', 'user', (string) $id, array(
+            'id' => $id,
+            'username' => (string) $row['username'],
+            'displayName' => (string) $row['display_name'],
+        ));
         return json_response($response, $this->serialize($row, (int) $viewer['id']), 201);
     }
 
@@ -211,7 +217,14 @@ class UserController
             Auth::revokeUserTokens($id);
         }
 
-        return json_response($response, $this->serialize($this->find($id), (int) $viewer['id']));
+        $fresh = $this->find($id);
+        Events::emit('user.updated', 'user', (string) $id, array(
+            'id' => $id,
+            'username' => (string) $fresh['username'],
+            'displayName' => (string) $fresh['display_name'],
+            'isActive' => (int) $fresh['is_active'] === 1,
+        ));
+        return json_response($response, $this->serialize($fresh, (int) $viewer['id']));
     }
 
     public function delete(Request $request, Response $response, $args): Response
@@ -234,6 +247,11 @@ class UserController
 
         Database::query('DELETE FROM password_resets WHERE user_id = ?', array($id));
         Database::query('DELETE FROM users WHERE id = ?', array($id));
+        Events::emit('user.deleted', 'user', (string) $id, array(
+            'id' => $id,
+            'username' => (string) $row['username'],
+            'displayName' => (string) $row['display_name'],
+        ));
         return json_response($response, array('ok' => true));
     }
 

@@ -15,6 +15,7 @@ use App\Admin\VisitController;
 use App\Api;
 use App\Auth;
 use App\Config;
+use App\Events;
 use App\Settings;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -111,6 +112,12 @@ $app->get('/api/headlines', function (Request $request, Response $response) {
 // Visitor tracking — called server-to-server by the Next.js /api/track route.
 $app->post('/api/visits', array(VisitController::class, 'store'));
 
+// Live updates (Server-Sent Events). The public stream carries post/category/
+// settings events so the website can refresh itself event-wise.
+$app->get('/api/events', function (Request $request) {
+    Events::stream($request, false);
+});
+
 $app->get('/api/health', function (Request $request, Response $response) {
     try {
         \App\Database::value('SELECT 1');
@@ -139,6 +146,12 @@ $app->post('/api/admin/profile', array(AuthController::class, 'updateProfile'));
 
 $app->get('/api/admin/stats', array(DashboardController::class, 'stats'));
 $app->get('/api/admin/analytics', array(AnalyticsController::class, 'index'));
+
+// Authenticated SSE stream (filtered by the user's permissions). EventSource
+// cannot send headers, so the admin client reads it with fetch() + Bearer.
+$app->get('/api/admin/events', function (Request $request) {
+    Events::stream($request, true);
+});
 
 $app->get('/api/admin/posts', array(PostController::class, 'index'));
 $app->get('/api/admin/posts/{id:\d+}', array(PostController::class, 'show'));

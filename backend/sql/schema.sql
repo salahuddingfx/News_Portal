@@ -97,6 +97,20 @@ CREATE TABLE IF NOT EXISTS posts (
   CONSTRAINT fk_post_category FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Event outbox for the SSE live-update streams (GET /api/events and
+-- GET /api/admin/events). Every content mutation appends a row; clients
+-- subscribe and refresh only the affected views. Pruned automatically.
+CREATE TABLE IF NOT EXISTS events (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  type VARCHAR(80) NOT NULL,
+  entity VARCHAR(40) NOT NULL DEFAULT '',
+  entity_id VARCHAR(80) NOT NULL DEFAULT '',
+  payload LONGTEXT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_event_time (created_at),
+  KEY idx_event_type (type)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Page views tracked by the public site (POST /api/visits) for the admin
 -- dashboard analytics. Raw IPs are never stored — only a daily sha256 hash.
 CREATE TABLE IF NOT EXISTS visits (

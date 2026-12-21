@@ -2,6 +2,7 @@
 
 namespace App\Admin;
 
+use App\Events;
 use App\Rbac;
 use App\Settings;
 use Psr\Http\Message\ResponseInterface as Response;
@@ -37,6 +38,7 @@ class SettingsController
         }
 
         Settings::set($key, $body['value']);
+        Events::emit('settings.updated', 'settings', $key, array('key' => $key));
         return json_response($response, array('ok' => true, 'key' => $key));
     }
 }

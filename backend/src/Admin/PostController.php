@@ -4,6 +4,7 @@ namespace App\Admin;
 
 use App\Auth;
 use App\Database;
+use App\Events;
 use App\Media;
 use App\Rbac;
 use Psr\Http\Message\ResponseInterface as Response;
@@ -113,6 +114,12 @@ class PostController
             'SELECT p.*, c.name AS category_name FROM posts p LEFT JOIN categories c ON c.id = p.category_id WHERE p.id = ?',
             array($id)
         );
+        Events::emit('post.created', 'post', (string) $row['wp_id'], array(
+            'id' => (int) $row['id'],
+            'wpId' => (int) $row['wp_id'],
+            'title' => (string) $row['title'],
+            'status' => (string) $row['status'],
+        ));
         return json_response($response, $this->serialize($row), 201);
     }
 
@@ -160,6 +167,12 @@ class PostController
             'SELECT p.*, c.name AS category_name FROM posts p LEFT JOIN categories c ON c.id = p.category_id WHERE p.id = ?',
             array((int) $args['id'])
         );
+        Events::emit('post.updated', 'post', (string) $row['wp_id'], array(
+            'id' => (int) $row['id'],
+            'wpId' => (int) $row['wp_id'],
+            'title' => (string) $row['title'],
+            'status' => (string) $row['status'],
+        ));
         return json_response($response, $this->serialize($row));
     }
 
@@ -170,17 +183,30 @@ class PostController
             return $deny;
         }
         $body = (array) $request->getParsedBody();
-        $post = Database::one('SELECT status FROM posts WHERE id = ?', array((int) $args['id']));
+        $post = Database::one(
+            'SELECT id, wp_id, title, status FROM posts WHERE id = ?',
+            array((int) $args['id'])
+        );
         if (!$post) {
             return json_response($response, array('error' => 'খবর পাওয়া যায়নি।'), 404);
         }
 
+        $payload = array(
+            'id' => (int) $post['id'],
+            'wpId' => (int) $post['wp_id'],
+            'title' => (string) $post['title'],
+        );
+
         if (!empty($body['permanent']) || $post['status'] === 'trash') {
             Database::query('DELETE FROM posts WHERE id = ?', array((int) $args['id']));
+            $payload['status'] = 'deleted';
+            Events::emit('post.deleted', 'post', (string) $post['wp_id'], $payload);
             return json_response($response, array('ok' => true, 'deleted' => true));
         }
 
         Database::query("UPDATE posts SET status = 'trash' WHERE id = ?", array((int) $args['id']));
+        $payload['status'] = 'trash';
+        Events::emit('post.trashed', 'post', (string) $post['wp_id'], $payload);
         return json_response($response, array('ok' => true, 'trashed' => true));
     }
 

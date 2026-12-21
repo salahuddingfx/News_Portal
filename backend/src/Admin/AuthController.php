@@ -4,6 +4,7 @@ namespace App\Admin;
 
 use App\Auth;
 use App\Database;
+use App\Events;
 use App\Mailer;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -240,6 +241,12 @@ class AuthController
         }
 
         $fresh = Auth::userFromToken(Auth::tokenFromRequest($request));
+        Events::emit('user.updated', 'user', (string) $userId, array(
+            'id' => $userId,
+            'username' => isset($fresh['username']) ? (string) $fresh['username'] : $username,
+            'displayName' => isset($fresh['displayName']) ? (string) $fresh['displayName'] : $displayName,
+            'self' => true,
+        ));
         return json_response($response, array('user' => $fresh, 'passwordChanged' => $passwordChanged));
     }
 

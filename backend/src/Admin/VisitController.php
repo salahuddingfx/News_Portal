@@ -2,6 +2,7 @@
 
 namespace App\Admin;
 
+use App\Events;
 use App\Visits;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -21,6 +22,11 @@ class VisitController
         $result = Visits::record($request, $body);
         if (isset($result['error'])) {
             return json_response($response, array('error' => $result['error']), 422);
+        }
+        if (!empty($result['counted'])) {
+            // Throttled so live dashboards refresh a few seconds after traffic,
+            // not once per page view.
+            Events::emitThrottled('visit.created', 'visit', '', array(), 4);
         }
         return json_response(
             $response,

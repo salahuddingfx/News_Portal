@@ -3,6 +3,7 @@
 namespace App\Admin;
 
 use App\Database;
+use App\Events;
 use App\Rbac;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -64,6 +65,10 @@ class RoleController
 
         $id = (int) Database::pdo()->lastInsertId();
         $row = $this->find($id);
+        Events::emit('role.created', 'role', (string) $id, array(
+            'id' => $id,
+            'name' => (string) $row['name'],
+        ));
         return json_response($response, $this->serialize($row), 201);
     }
 
@@ -97,7 +102,12 @@ class RoleController
             array($name, $description, json_encode($permissions, JSON_UNESCAPED_UNICODE), $id)
         );
 
-        return json_response($response, $this->serialize($this->find($id)));
+        $fresh = $this->find($id);
+        Events::emit('role.updated', 'role', (string) $id, array(
+            'id' => $id,
+            'name' => (string) $fresh['name'],
+        ));
+        return json_response($response, $this->serialize($fresh));
     }
 
     public function delete(Request $request, Response $response, $args): Response
@@ -123,6 +133,10 @@ class RoleController
         }
 
         Database::query('DELETE FROM roles WHERE id = ?', array($id));
+        Events::emit('role.deleted', 'role', (string) $id, array(
+            'id' => $id,
+            'name' => (string) $row['name'],
+        ));
         return json_response($response, array('ok' => true));
     }
 
