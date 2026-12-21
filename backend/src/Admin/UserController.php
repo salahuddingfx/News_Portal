@@ -138,6 +138,9 @@ class UserController
             ? ((int) (bool) $body['is_active'])
             : (int) $row['is_active'];
 
+        if ($id === (int) $viewer['id'] && !$isActive) {
+            return json_response($response, array('error' => 'নিজের অ্যাকাউন্ট নিষ্ক্রিয় করা যাবে না।'), 422);
+        }
         $newRoleSlug = (string) Database::value('SELECT slug FROM roles WHERE id = ?', array($roleId));
         $wasAdmin = $row['role_slug'] === 'admin';
 
@@ -147,9 +150,6 @@ class UserController
         }
         if ($wasAdmin && ($newRoleSlug !== 'admin' || !$isActive) && $this->activeAdminCount($id) === 0) {
             return json_response($response, array('error' => 'অন্তত একজন সক্রিয় অ্যাডমিন থাকতে হবে।'), 422);
-        }
-        if ($id === (int) $viewer['id'] && !$isActive) {
-            return json_response($response, array('error' => 'নিজের অ্যাকাউন্ট নিষ্ক্রিয় করা যাবে না।'), 422);
         }
 
         $password = isset($body['password']) ? (string) $body['password'] : '';
