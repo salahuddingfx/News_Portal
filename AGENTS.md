@@ -47,7 +47,15 @@ This is a rebrand of a Dhaka Mail clone. Preserve the cloned layout and responsi
   `.env.local`), falls back to the WordPress REST API, then to the static files below —
   the chain is **CMS → WP → static**, so the site never hard-fails.
 - **Admin panel = React + Vite** (`admin/`): Login, Dashboard, খবর CRUD (image
-  upload), ক্যাটাগরি CRUD, **সেটিংস** — Bengali UI, token in localStorage. `npm run dev` serves
+  upload), ক্যাটাগরি CRUD, ব্যবহারকারী (user manager: create/edit/deactivate/delete,
+  password reset, role assignment), রোল ও অনুমতি (RBAC roles with permission
+  checkboxes), and **সেটিংস as separate pages** (`#/settings/brand|nav|footer|contact|videos|ads|team`)
+  inside collapsible sidebar groups (কন্টেন্ট / সেটিংস / অ্যাডমিন, `lucide-react`
+  icons). Bengali UI, token in localStorage. Backend enforces permissions per
+  endpoint via `App\Rbac` (`backend/src/Rbac.php`, catalog of 9 permissions);
+  `GET /api/admin/me` returns `permissions[]`; the SPA hides links and gates routes
+  with `RequirePerm`. Seeded roles: admin (system, locked), editor, author;
+  existing DBs upgraded with `php bin/migrate-rbac.php`. `npm run dev` serves
   it at `http://localhost:5173/` (proxies `/api` → :8080); `npm run build`
   outputs into `admin/dist/` (committed, so shared hosting needs no Node) which is
   uploaded to the admin subdomain docroot (`https://admin.focuscoxsbazar.com/`)
@@ -144,6 +152,8 @@ Top-level: প্রচ্ছদ, কক্সবাজার, চট্টগ�
 6. Add `focuscoxsbazar.com` as the custom domain in Vercel when ready.
 
 ## Last verified
+
+- 2026-12-21: **admin user manager + RBAC + page-wise settings** — new backend `src/Rbac.php` (permission catalog: `dashboard.view`, `posts.view`, `posts.create`, `posts.edit`, `posts.delete`, `categories.manage`, `settings.manage`, `users.manage`, `roles.manage`; `can/canAny/deny`), `Admin/UserController.php` (list/create/update/delete, password reset, activate/deactivate, last-admin & self guards; deactivation/password reset revokes tokens) and `Admin/RoleController.php` (list + catalog, create/update/delete; system `admin` role locked, roles in use blocked); `Auth` now returns `roleId/roleName/roleSlug/permissions[]`, rejects inactive users, records `last_login_at`; permission guards added to posts/categories/settings/upload/dashboard controllers; new tables/columns (`roles`, `users.role_id/is_active/last_login_at`) in `schema.sql` + idempotent `bin/migrate-rbac.php` (seeds admin/editor/author, assigns existing users to admin); `index.php` routes `/api/admin/users*` + `/api/admin/roles*`; `create-admin.php` assigns admin role. Admin SPA (`lucide-react` added): `auth.tsx` AuthProvider + `useAuth().can()`, `RequirePerm` route guard, `Layout` with collapsible icon sidebar groups (কন্টেন্ট / সেটিংস / অ্যাডমিন) that auto-open the active group, new `UsersPage` (`#/users`) and `RolesPage` (`#/roles`), `DashboardPage` adds users stat + permission-aware buttons; tabbed `SettingsPage` removed and replaced by `pages/settings/` (`SettingsLayout` + `SettingsRoute` + `SettingsSectionPage` + `SettingsSections`) with per-section URLs `#/settings/brand|nav|footer|contact|videos|ads|team`. Verified: migration run twice idempotent; API e2e — create role/user, limited-role 403s on posts.create/delete/settings/roles.create/upload/categories.manage while dashboard/posts list/categories/roles(read via users.manage)/users allowed, deactivation → 401 + inactive login 401, role change → author perms (create post 201, delete/settings 403), self-delete/self-deactivate/self-role-change/system-role edit+delete/role-in-use delete → 422, cleanup restored 1 user/3 roles/18 posts; `admin npm run build` (tsc+vite) passes; `admin/dist` rebuilt.
 
 - 2026-12-17 (8): **admin form controls upgraded** — new `admin/src/components/FileUploader.tsx` (drag-and-drop + click-to-browse, type/size validation [images ≤5 MB, Bengali errors], XHR upload with **progress bar** via `api.ts:uploadFileWithProgress`, preview with file name, বাছুন/মুছুন, compact variant for table cells, `previewBg` for dark logos) now used **everywhere**: post form (instant upload → `image_url` — the deferred multipart `imageFile` path was removed from `createPost/updatePost/toFormData`), settings brand logos, ad-slot creatives, and `ListEditor` image columns (replaces `window.alert` errors with inline messages). New `admin/src/components/DateTimePicker.tsx` for প্রকাশের সময়: separate date+time inputs, quick chips (এখন/আজ/কাল/মুছুন) and a live **Bengali preview** ("আজ, রাত ১১:০৫" / "২০ ডিসেম্বর ২০২৬ (রবিবার), সকাল ৯:০০"); emits `YYYY-MM-DDTHH:mm`, empty = backend fills save-time now. Matching CSS (`.fu-*`, `.dt-*`, `.chip`) appended to `styles.css`. Verified: `tsc`+vite build pass, end-to-end through the preview proxy — login, upload → URL, create post with `image_url` (stored as post image) + `2026-12-21T09:30` (stored `2026-12-21 09:30:00`), empty `published_at` → now, draft hidden from public API, test posts/files cleaned up (public total back to 18).
 
