@@ -278,6 +278,13 @@ export function DateTimePicker({ value, onChange }: DateTimePickerProps) {
 
   return (
     <div className="dt" ref={rootRef}>
+      {open && (
+        <div
+          className="dt-sheet-backdrop"
+          aria-hidden="true"
+          onMouseDown={() => setOpen(null)}
+        />
+      )}
       <div className="dt-inputs-wrap">
         <div className="dt-inputs">
           <button

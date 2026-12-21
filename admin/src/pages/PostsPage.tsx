@@ -91,62 +91,73 @@ export default function PostsPage() {
       {error && <div className="flash flash-error">{error}</div>}
 
       <section className="panel">
-        <table className="table">
-          <thead>
-            <tr>
-              <th>শিরোনাম</th>
-              <th>ক্যাটাগরি</th>
-              <th>অবস্থা</th>
-              <th>প্রকাশকাল</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading && (
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
               <tr>
-                <td colSpan={5} className="empty">
-                  লোড হচ্ছে…
-                </td>
+                <th>শিরোনাম</th>
+                <th>ক্যাটাগরি</th>
+                <th>অবস্থা</th>
+                <th>প্রকাশকাল</th>
+                <th></th>
               </tr>
-            )}
-            {!loading && items.length === 0 && (
-              <tr>
-                <td colSpan={5} className="empty">
-                  কোনো খবর পাওয়া যায়নি।
-                </td>
-              </tr>
-            )}
-            {!loading &&
-              items.map((post) => (
-                <tr key={post.id}>
-                  <td className="cell-title">
-                    <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-                      {post.image ? (
-                        <img className="thumb" src={publicImageUrl(post.image)} alt="" loading="lazy" />
-                      ) : (
-                        <span className="thumb" />
-                      )}
-                      <span>
-                        {post.title}
-                        <span className="muted small"> · ID {post.wpId}</span>
-                      </span>
-                    </div>
-                  </td>
-                  <td>{post.categoryName || '—'}</td>
-                  <td>
-                    <span className={`badge badge-${post.status}`}>{STATUS_LABEL[post.status]}</span>
-                  </td>
-                  <td className="muted">{post.publishedAt || '—'}</td>
-                  <td className="cell-actions">
-                    <Link to={`/posts/${post.id}/edit`}>সম্পাদনা</Link>
-                    <button type="button" className="link-btn danger" onClick={() => handleDelete(post)}>
-                      {post.status === 'trash' ? 'স্থায়ী মুছুন' : 'ট্র্যাশ'}
-                    </button>
+            </thead>
+            <tbody>
+              {loading && (
+                <tr>
+                  <td colSpan={5} className="empty">
+                    লোড হচ্ছে…
                   </td>
                 </tr>
-              ))}
-          </tbody>
-        </table>
+              )}
+              {!loading && items.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="empty">
+                    কোনো খবর পাওয়া যায়নি।
+                  </td>
+                </tr>
+              )}
+              {!loading &&
+                items.map((post) => (
+                  <tr key={post.id}>
+                    <td className="cell-title">
+                      <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                        {post.image ? (
+                          <img
+                            className="thumb"
+                            src={publicImageUrl(post.image)}
+                            alt=""
+                            loading="lazy"
+                          />
+                        ) : (
+                          <span className="thumb" />
+                        )}
+                        <span>
+                          {post.title}
+                          <span className="muted small"> · ID {post.wpId}</span>
+                        </span>
+                      </div>
+                    </td>
+                    <td>{post.categoryName || '—'}</td>
+                    <td>
+                      <span className={`badge badge-${post.status}`}>{STATUS_LABEL[post.status]}</span>
+                    </td>
+                    <td className="muted">{post.publishedAt || '—'}</td>
+                    <td className="cell-actions">
+                      <Link to={`/posts/${post.id}/edit`}>সম্পাদনা</Link>
+                      <button
+                        type="button"
+                        className="link-btn danger"
+                        onClick={() => handleDelete(post)}
+                      >
+                        {post.status === 'trash' ? 'স্থায়ী মুছুন' : 'ট্র্যাশ'}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
       </section>
     </>
   )
