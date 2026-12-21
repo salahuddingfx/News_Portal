@@ -24,6 +24,7 @@ backend/                  PHP Slim API (JSON only — no server-rendered pages)
 │   ├── create-admin.php  ← create/update the admin login (assigns admin role)
 │   ├── migrate-rbac.php  ← add roles/users columns + seed roles (existing DBs)
 │   ├── migrate-auth-recovery.php ← add users.email + password_resets table
+│   ├── migrate-user-avatar.php ← add users.avatar (profile photo path)
 │   ├── reset-password.php ← CLI password reset fallback (revokes sessions)
 │   └── migrate-wp.php    ← one-time WP content + image migration
 ├── sql/schema.sql        ← all tables (roles, users, auth_tokens, password_resets,
@@ -54,6 +55,7 @@ mysql -uroot -p focus_cms < sql/schema.sql
 php bin/migrate-rbac.php
 php bin/migrate-analytics.php
 php bin/migrate-auth-recovery.php                # users.email + password_resets
+php bin/migrate-user-avatar.php                  # users.avatar (profile photos)
 php bin/create-admin.php admin YOUR_PASSWORD "ফোকাস এডমিন" admin@example.com
 php bin/migrate-wp.php                           # optional: pull existing WP content
 php -S 127.0.0.1:8080 -t public public/router.php
@@ -164,9 +166,13 @@ token → `401`; valid token without the required permission → `403`.
 - `GET /api/admin/me` returns `permissions[]`; the React panel uses it to hide
   sidebar items and gate routes (`RequirePerm`).
 - Any signed-in user can open **প্রোফাইল ও নিরাপত্তা** (`#/profile`) from the
-  topbar account dropdown to update their display name/username/email or
-  password (`POST /api/admin/profile`); changing the password keeps the current
-  session and revokes every other token. The same dropdown has a logout action.
+  topbar account dropdown to update their display name/username/email, upload a
+  profile photo, or change their password (`POST /api/admin/profile`); changing
+  the password keeps the current session and revokes every other token. The
+  same dropdown has a logout action. Profile photos are also editable from the
+  **ব্যবহারকারী** page (upload/remove via `POST /api/admin/upload`, stored as a
+  root-relative `/uploads/…` path in `users.avatar`) and appear in the topbar,
+  account menu and user list (initial-letter fallback when none is set).
 - Login page has a custom **মনে রাখুন** (remember me) checkbox and **পাসওয়ার্ড
   ভুলে গেছেন?** link (`#/forgot-password` → emailed `#/reset-password?token=…`).
   Remembered logins use a 30-day persistent cookie + localStorage; unchecked
@@ -219,8 +225,9 @@ token → `401`; valid token without the required permission → `403`.
    - `MAIL_DRIVER=mail`, `MAIL_FROM=no-reply@yourdomain.com` (password-reset
      emails via the host sendmail)
    - Existing databases: run `php bin/migrate-auth-recovery.php` (adds
-     `users.email` + `password_resets`); add email addresses from Profile/Users
-     or pass the email to `bin/create-admin.php`.
+     `users.email` + `password_resets`) and `php bin/migrate-user-avatar.php`
+     (adds `users.avatar`); add email addresses from Profile/Users or pass the
+     email to `bin/create-admin.php`.
 5. Point the api subdomain document root at `backend/public` (`.htaccess` included).
 6. Create a **second subdomain for the admin** (e.g. `admin.yourdomain.com`) with its
    own docroot and upload the **contents of `admin/dist/`** there. The built SPA

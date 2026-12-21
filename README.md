@@ -26,7 +26,8 @@ visitor analytics.
 Admin UI highlights: custom Bengali WYSIWYG editor, custom date/time picker,
 custom checkboxes, drag-free uploaders with progress, collapsible sidebar and
 responsive off-canvas drawer, topbar with date + account menu (profile and
-logout), remember-me login and email-based forgot-password reset flow.
+logout), remember-me login, email-based forgot-password reset flow and profile
+photo uploads for every user (topbar/menu/list avatars).
 
 ## Features
 

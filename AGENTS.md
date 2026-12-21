@@ -83,7 +83,10 @@ This is a rebrand of a Dhaka Mail clone. Preserve the cloned layout and responsi
   cookie/token vs session cookie/12h token) and **পাসওয়ার্ড ভুলে গেছেন?** →
   `#/forgot-password` (email reset link via `Mailer`, 30-min one-time token) →
   `#/reset-password?token=…`. Users have an optional email (profile + user
-  manager); migrations: `bin/migrate-auth-recovery.php`; CLI fallback:
+  manager) and an optional profile photo (`users.avatar`, uploaded via
+  `POST /api/admin/upload`, shown in topbar/menu/user list with initial
+  fallback; editable from Profile and Users); migrations:
+  `bin/migrate-auth-recovery.php`, `bin/migrate-user-avatar.php`; CLI fallback:
   `bin/reset-password.php <username> <new-password>`. Admin token is stored in a
   host-only client-side cookie (plus localStorage if remembered / sessionStorage
   otherwise), sent as Bearer; never shared with the public Next origin. At
@@ -178,12 +181,26 @@ Top-level: প্রচ্ছদ, কক্সবাজার, চট্টগ�
 1. Push to `https://github.com/salahuddingfx/News_Portal` (`main`).
 2. Import the repo in Vercel; framework preset Next.js; build `npm run build`; install `npm install`.
 3. Frontend env: `CMS_API_URL` = public URL of the PHP backend API (e.g. `https://api.focuscoxsbazar.com/api`). `WP_API_URL` optional (legacy fallback; defaults to `https://focuscoxsbazar.com/wp-json/wp/v2`). Without `CMS_API_URL` the site serves WP/static data as before.
-4. Backend deploy: upload `backend/` to shared hosting (cPanel), point a subdomain (`api.focuscoxsbazar.com`) docroot at `backend/public`, import `sql/schema.sql` (existing DBs: run `php bin/migrate-auth-recovery.php` too), fill `backend/.env` (`APP_BASE_URL=https://api.focuscoxsbazar.com`, `ADMIN_URL=https://admin.focuscoxsbazar.com/`, `CORS_ORIGIN=https://admin.focuscoxsbazar.com`, `MAIL_DRIVER=mail`, `MAIL_FROM=no-reply@focuscoxsbazar.com`), run `php bin/create-admin.php admin <password> "Display Name" admin@focuscoxsbazar.com` — full steps in `backend/README.md`.
+4. Backend deploy: upload `backend/` to shared hosting (cPanel), point a subdomain (`api.focuscoxsbazar.com`) docroot at `backend/public`, import `sql/schema.sql` (existing DBs: run `php bin/migrate-auth-recovery.php` and `php bin/migrate-user-avatar.php` too), fill `backend/.env` (`APP_BASE_URL=https://api.focuscoxsbazar.com`, `ADMIN_URL=https://admin.focuscoxsbazar.com/`, `CORS_ORIGIN=https://admin.focuscoxsbazar.com`, `MAIL_DRIVER=mail`, `MAIL_FROM=no-reply@focuscoxsbazar.com`), run `php bin/create-admin.php admin <password> "Display Name" admin@focuscoxsbazar.com` — full steps in `backend/README.md`.
 5. Admin panel deploy: create an `admin` subdomain (e.g. `admin.focuscoxsbazar.com`) with its own docroot and upload the contents of `admin/dist/` there (it's committed; rebuild with `cd admin && npm run build` after UI changes — on localhost builds it auto-uses the proxy, no env needed).
 6. Add `focuscoxsbazar.com` as the custom domain in Vercel when ready.
 
 ## Last verified
 
+- 2026-12-21 (8): **admin user profile photos** — new `users.avatar` column
+  (`bin/migrate-user-avatar.php`, idempotent; `schema.sql` updated) storing
+  host-agnostic `/uploads/…` paths; `Auth::userFromToken`, `AuthController::profile`
+  and `UserController` CRUD now accept/serialize/validate `avatar`; upload
+  permission also allows `users.manage`. New admin `UserAvatar` component
+  (circular photo with Bengali initial fallback) and `AvatarUploader` (round
+  live preview, click/drag-drop upload, progress, remove) used on Profile and
+  Users create/edit; avatars shown in topbar, account menu, profile hero and
+  user list, including mobile cards. Verified: migration twice; API e2e
+  (upload → profile/user avatar set, `/api/admin/me` returns it, invalid avatar
+  422, clear, cleanup); CDP desktop + 390/320px upload→save→topbar/menu image
+  loaded, remove→initial restored, user created with photo in list/edit preview,
+  zero overflow/errors; `admin npm run build` passes; temp user/files/tokens
+  cleaned up (1 admin, 18 posts).
 - 2026-12-21 (7): **admin remember-me + forgot-password + cookie token storage** —
   login page now has custom **মনে রাখুন** Checkbox (30-day persistent cookie/token
   when checked; session cookie + sessionStorage + 12h token when unchecked;
