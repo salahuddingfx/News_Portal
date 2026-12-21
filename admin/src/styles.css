@@ -2017,6 +2017,10 @@ textarea.mono {
     width: 100%;
     overflow: visible;
   }
+  .table-wrap .table {
+    display: block;
+    min-width: 0;
+  }
   .table-wrap thead {
     display: none;
   }
@@ -2208,12 +2212,6 @@ textarea.mono {
   }
   .chip {
     padding: 5px 12px;
-  }
-  .dt-pop {
-    width: min(318px, calc(100vw - 40px));
-  }
-  .dt-time-pop {
-    width: min(286px, calc(100vw - 40px));
   }
   .topic-line {
     align-items: flex-start;
