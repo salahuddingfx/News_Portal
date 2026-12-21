@@ -1,20 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { getSettings, saveSetting, type SettingsBag } from '../api'
-import ListEditor, { type Col } from '../components/settings/ListEditor'
-import { FileUploader } from '../components/FileUploader'
+import type { ReactNode } from 'react'
+import ListEditor, { type Col } from '../../components/settings/ListEditor'
+import { FileUploader } from '../../components/FileUploader'
 
-type Bag = Record<string, any>
-type Tab = 'brand' | 'nav' | 'footer' | 'contact' | 'videos' | 'ads' | 'team'
-
-const TABS: Array<{ id: Tab; label: string }> = [
-  { id: 'brand', label: 'ব্র্যান্ড ও লোগো' },
-  { id: 'nav', label: 'নেভিগেশন' },
-  { id: 'footer', label: 'ফুটার' },
-  { id: 'contact', label: 'যোগাযোগ' },
-  { id: 'videos', label: 'ভিডিও' },
-  { id: 'ads', label: 'বিজ্ঞাপন' },
-  { id: 'team', label: 'টিম' },
-]
+export type Bag = Record<string, any>
 
 const ICON_OPTIONS = [
   { value: 'facebook', label: 'Facebook' },
@@ -68,102 +56,9 @@ const navMoreCols: Col[] = [
   { key: 'enabled', label: 'দেখান', type: 'check' },
 ]
 
-/* --------------------------------- page ---------------------------------- */
+/* ------------------------------ shared fields ------------------------------ */
 
-export default function SettingsPage() {
-  const [settings, setSettings] = useState<SettingsBag | null>(null)
-  const [tab, setTab] = useState<Tab>('brand')
-  const [flash, setFlash] = useState('')
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    getSettings()
-      .then((data) => setSettings(data))
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false))
-  }, [])
-
-  function slice(): Bag {
-    return (settings?.[tab] as Bag) ?? {}
-  }
-
-  function patch(next: Bag) {
-    setSettings((prev) => ({ ...(prev ?? {}), [tab]: next }))
-  }
-
-  async function handleSave(event?: FormEvent) {
-    event?.preventDefault()
-    if (!settings) return
-    setBusy(true)
-    setError('')
-    setFlash('')
-    try {
-      await saveSetting(tab, settings[tab] ?? {})
-      setFlash('সংরক্ষণ হয়েছে — সাইটে প্রভাব ফেলতে কয়েক মিনিট লাগবে।')
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'সংরক্ষণ ব্যর্থ হয়েছে।')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  if (loading) return <div className="loading">লোড হচ্ছে…</div>
-  if (!settings) return <div className="flash flash-error">{error || 'সেটিংস পাওয়া যায়নি।'}</div>
-
-  return (
-    <>
-      <header className="page-head">
-        <h1>সাইট সেটিংস</h1>
-        <button type="button" className="btn btn-primary" onClick={() => handleSave()} disabled={busy}>
-          {busy ? 'সংরক্ষণ হচ্ছে…' : 'সংরক্ষণ করুন'}
-        </button>
-      </header>
-
-      {flash && <div className="flash flash-success">{flash}</div>}
-      {error && <div className="flash flash-error">{error}</div>}
-
-      <div className="filters">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            className={`btn ${tab === t.id ? 'btn-primary' : 'btn-ghost'}`}
-            onClick={() => {
-              setTab(t.id)
-              setFlash('')
-              setError('')
-            }}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      <form className="panel" onSubmit={handleSave}>
-        {tab === 'brand' && <BrandSection value={slice()} onChange={patch} />}
-        {tab === 'nav' && <NavSection value={slice()} onChange={patch} />}
-        {tab === 'footer' && <FooterSection value={slice()} onChange={patch} />}
-        {tab === 'contact' && <ContactSection value={slice()} onChange={patch} />}
-        {tab === 'videos' && <VideoSection value={slice()} onChange={patch} />}
-        {tab === 'ads' && <AdsSection value={slice()} onChange={patch} />}
-        {tab === 'team' && <TeamSection value={slice()} onChange={patch} />}
-
-        <div className="form-actions" style={{ marginTop: 18 }}>
-          <button type="submit" className="btn btn-primary" disabled={busy}>
-            {busy ? 'সংরক্ষণ হচ্ছে…' : 'সংরক্ষণ করুন'}
-          </button>
-          <span className="muted small">প্রতিটি ট্যাব আলাদাভাবে সংরক্ষিত হয়।</span>
-        </div>
-      </form>
-    </>
-  )
-}
-
-/* -------------------------------- sections -------------------------------- */
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label>
       {label}
@@ -192,7 +87,9 @@ function Text({
   )
 }
 
-function BrandSection({ value, onChange }: { value: Bag; onChange: (v: Bag) => void }) {
+/* -------------------------------- sections -------------------------------- */
+
+export function BrandSection({ value, onChange }: { value: Bag; onChange: (v: Bag) => void }) {
   const set = (k: string) => (v: string) => onChange({ ...value, [k]: v })
 
   return (
@@ -232,7 +129,7 @@ function BrandSection({ value, onChange }: { value: Bag; onChange: (v: Bag) => v
   )
 }
 
-function NavSection({ value, onChange }: { value: Bag; onChange: (v: Bag) => void }) {
+export function NavSection({ value, onChange }: { value: Bag; onChange: (v: Bag) => void }) {
   const cats: Bag[] = Array.isArray(value.categories) ? value.categories : []
   const more: Bag[] = Array.isArray(value.more) ? value.more : []
 
@@ -272,7 +169,7 @@ function NavSection({ value, onChange }: { value: Bag; onChange: (v: Bag) => voi
   )
 }
 
-function FooterSection({ value, onChange }: { value: Bag; onChange: (v: Bag) => void }) {
+export function FooterSection({ value, onChange }: { value: Bag; onChange: (v: Bag) => void }) {
   const editors: Bag[] = Array.isArray(value.editors) ? value.editors : []
   const links: Bag[] = Array.isArray(value.importantLinks) ? value.importantLinks : []
   const social: Bag[] = Array.isArray(value.social) ? value.social : []
@@ -331,7 +228,7 @@ function FooterSection({ value, onChange }: { value: Bag; onChange: (v: Bag) => 
   )
 }
 
-function ContactSection({ value, onChange }: { value: Bag; onChange: (v: Bag) => void }) {
+export function ContactSection({ value, onChange }: { value: Bag; onChange: (v: Bag) => void }) {
   const set = (k: string) => (v: string) => onChange({ ...value, [k]: v })
   return (
     <div className="form-grid">
@@ -346,7 +243,7 @@ function ContactSection({ value, onChange }: { value: Bag; onChange: (v: Bag) =>
   )
 }
 
-function VideoSection({ value, onChange }: { value: Bag; onChange: (v: Bag) => void }) {
+export function VideoSection({ value, onChange }: { value: Bag; onChange: (v: Bag) => void }) {
   const items: Bag[] = Array.isArray(value.items) ? value.items : []
   return (
     <div className="stack">
@@ -418,7 +315,7 @@ function AdSlotEditor({ slot, value, onChange }: { slot: { key: string; label: s
   )
 }
 
-function AdsSection({ value, onChange }: { value: Bag; onChange: (v: Bag) => void }) {
+export function AdsSection({ value, onChange }: { value: Bag; onChange: (v: Bag) => void }) {
   return (
     <div>
       <p className="muted small" style={{ marginTop: 0 }}>
@@ -432,7 +329,7 @@ function AdsSection({ value, onChange }: { value: Bag; onChange: (v: Bag) => voi
   )
 }
 
-function TeamSection({ value, onChange }: { value: Bag; onChange: (v: Bag) => void }) {
+export function TeamSection({ value, onChange }: { value: Bag; onChange: (v: Bag) => void }) {
   const groups: Bag[] = Array.isArray(value.groups) ? value.groups : []
 
   function setGroup(index: number, next: Bag) {
