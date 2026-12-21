@@ -194,20 +194,20 @@ export default function UsersPage() {
                 )}
                 {users.map((item) => (
                   <tr key={item.id}>
-                    <td>
+                    <td data-label="ব্যবহারকারী">
                       <div className="cell-title">
                         {item.displayName || item.username}
                         {item.isSelf && <span className="muted small"> (আপনি)</span>}
                       </div>
                       <div className="muted small mono">@{item.username}</div>
                     </td>
-                    <td>{item.roleName || <span className="muted">রোল নেই</span>}</td>
-                    <td>
+                    <td data-label="রোল">{item.roleName || <span className="muted">রোল নেই</span>}</td>
+                    <td data-label="অবস্থা">
                       <span className={`badge ${item.isActive ? 'badge-active' : 'badge-inactive'}`}>
                         {item.isActive ? 'সক্রিয়' : 'নিষ্ক্রিয়'}
                       </span>
                     </td>
-                    <td className="muted small">{formatDate(item.lastLoginAt)}</td>
+                    <td className="muted small" data-label="শেষ লগইন">{formatDate(item.lastLoginAt)}</td>
                     <td className="cell-actions">
                       <button type="button" className="link-btn" onClick={() => startEdit(item)}>
                         সম্পাদনা

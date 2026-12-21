@@ -169,20 +169,20 @@ export default function RolesPage() {
                 )}
                 {roles.map((role) => (
                   <tr key={role.id}>
-                    <td>
+                    <td data-label="রোল">
                       <div className="cell-title">{role.name}</div>
                       {role.description && <div className="muted small">{role.description}</div>}
                       <div className="muted small mono">{role.slug}</div>
                     </td>
-                    <td>
+                    <td data-label="ধরন">
                       {role.isSystem ? (
                         <span className="badge badge-system">সিস্টেম</span>
                       ) : (
                         <span className="badge badge-custom">কাস্টম</span>
                       )}
                     </td>
-                    <td>{role.userCount}</td>
-                    <td>{role.permissions.length}</td>
+                    <td data-label="ব্যবহারকারী">{role.userCount}</td>
+                    <td data-label="অনুমতি">{role.permissions.length}</td>
                     <td className="cell-actions">
                       {role.isSystem ? (
                         <span className="muted small">লক করা</span>

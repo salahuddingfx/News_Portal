@@ -570,11 +570,11 @@ export default function DashboardPage() {
               )}
               {recent.map((row) => (
                 <tr key={row.id}>
-                  <td className="cell-title">{row.title}</td>
-                  <td>
+                  <td className="cell-title" data-label="শিরোনাম">{row.title}</td>
+                  <td data-label="অবস্থা">
                     <span className={`badge badge-${row.status}`}>{STATUS_LABEL[row.status]}</span>
                   </td>
-                  <td className="muted">{row.updatedAt}</td>
+                  <td className="muted" data-label="আপডেট">{row.updatedAt}</td>
                   <td className="cell-actions">
                     {can('posts.edit') && <Link to={`/posts/${row.id}/edit`}>সম্পাদনা</Link>}
                   </td>

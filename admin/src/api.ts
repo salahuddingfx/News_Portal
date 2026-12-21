@@ -194,7 +194,7 @@ export class ApiError extends Error {
  */
 export const SITE_URL = (
   import.meta.env.VITE_SITE_URL ||
-  (import.meta.env.PROD ? 'https://focuscoxsbazar.com' : 'http://127.0.0.1:3000')
+  (import.meta.env.PROD && !isLocalhost ? 'https://focuscoxsbazar.com' : 'http://127.0.0.1:3000')
 ).replace(/\/+$/, '')
 
 function hostIsConfigured(host: string): boolean {

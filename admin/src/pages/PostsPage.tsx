@@ -120,7 +120,7 @@ export default function PostsPage() {
               {!loading &&
                 items.map((post) => (
                   <tr key={post.id}>
-                    <td className="cell-title">
+                    <td className="cell-title" data-label="শিরোনাম">
                       <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
                         {post.image ? (
                           <img
@@ -138,11 +138,11 @@ export default function PostsPage() {
                         </span>
                       </div>
                     </td>
-                    <td>{post.categoryName || '—'}</td>
-                    <td>
+                    <td data-label="ক্যাটাগরি">{post.categoryName || '—'}</td>
+                    <td data-label="অবস্থা">
                       <span className={`badge badge-${post.status}`}>{STATUS_LABEL[post.status]}</span>
                     </td>
-                    <td className="muted">{post.publishedAt || '—'}</td>
+                    <td className="muted" data-label="প্রকাশকাল">{post.publishedAt || '—'}</td>
                     <td className="cell-actions">
                       <Link to={`/posts/${post.id}/edit`}>সম্পাদনা</Link>
                       <button

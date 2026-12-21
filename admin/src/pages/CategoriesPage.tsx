@@ -132,7 +132,7 @@ export default function CategoriesPage() {
               )}
               {items.map((cat) => (
                 <tr key={cat.id}>
-                  <td>
+                  <td data-label="নাম">
                     {cat.name}
                     {editingId === cat.id && (
                       <form className="cat-edit" onSubmit={saveEdit}>
@@ -171,8 +171,8 @@ export default function CategoriesPage() {
                       </form>
                     )}
                   </td>
-                  <td className="muted mono small">{cat.slug}</td>
-                  <td>{cat.postCount}</td>
+                  <td className="muted mono small" data-label="স্লাগ">{cat.slug}</td>
+                  <td data-label="খবর">{cat.postCount}</td>
                   <td className="cell-actions">
                     <button type="button" className="link-btn" onClick={() => startEdit(cat)}>
                       সম্পাদনা
