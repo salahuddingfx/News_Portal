@@ -42,8 +42,15 @@ export default function ListEditor({ rows, cols, onChange, addLabel = '+ যো�
 
   if (rows.length === 0) {
     return (
-      <div className="muted small" style={{ padding: '8px 0' }}>
-        {empty}
+      <div>
+        <div className="muted small" style={{ padding: '8px 0' }}>
+          {empty}
+        </div>
+        {onAdd && (
+          <button type="button" className="btn" onClick={onAdd}>
+            {addLabel}
+          </button>
+        )}
       </div>
     )
   }
