@@ -324,6 +324,21 @@ export default function Layout() {
           </div>
 
           <div className="topbar-right">
+            <span
+              className={`live-pill is-${liveStatus}`}
+              title={
+                liveStatus === 'live'
+                  ? 'লাইভ আপডেট সংযুক্ত — পরিবর্তন সঙ্গে সঙ্গে দেখা যাবে'
+                  : liveStatus === 'connecting'
+                    ? 'লাইভ আপডেটে সংযোগ হচ্ছে…'
+                    : 'লাইভ আপডেট বিচ্ছিন্ন — আবার সংযোগের চেষ্টা চলছে'
+              }
+            >
+              <span className="live-dot" aria-hidden="true" />
+              <span className="live-text">
+                {liveStatus === 'live' ? 'লাইভ' : liveStatus === 'connecting' ? 'সংযোগ…' : 'অফলাইন'}
+              </span>
+            </span>
             <span className="topbar-date" title={today.full}>
               <CalendarDays size={15} className="topbar-date-ic" />
               <span className="topbar-date-full">{today.full}</span>

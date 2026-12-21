@@ -6,6 +6,7 @@ import {
   updateCategory,
   type CategoryItem,
 } from '../api'
+import { useLiveEvents } from '../live'
 
 interface Draft {
   name: string
@@ -24,7 +25,8 @@ export default function CategoriesPage() {
   const [flash, setFlash] = useState('')
   const [loading, setLoading] = useState(true)
 
-  const load = useCallback(() => {
+  const load = useCallback((silent = false) => {
+    if (!silent) setLoading(true)
     listCategories()
       .then((data) => {
         setItems(data.items)
@@ -35,6 +37,8 @@ export default function CategoriesPage() {
   }, [])
 
   useEffect(load, [load])
+
+  useLiveEvents(['category.*'], () => load(true))
 
   function fail(err: unknown) {
     setError(err instanceof Error ? err.message : 'কাজটি সম্পন্ন হয়নি।')

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { deletePost, listPosts, publicImageUrl, type PostItem } from '../api'
+import { useLiveEvents } from '../live'
 
 const STATUS_LABEL: Record<string, string> = {
   publish: 'প্রকাশিত',
@@ -16,8 +17,8 @@ export default function PostsPage() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
 
-  const load = useCallback(() => {
-    setLoading(true)
+  const load = useCallback((silent = false) => {
+    if (!silent) setLoading(true)
     listPosts({ status, q: search })
       .then((data) => {
         setItems(data.items)
@@ -28,6 +29,9 @@ export default function PostsPage() {
   }, [status, search])
 
   useEffect(load, [load])
+
+  // Any post change (this tab, another admin, another device) refreshes the list.
+  useLiveEvents(['post.*'], () => load(true))
 
   function handleFilter(event: FormEvent) {
     event.preventDefault()

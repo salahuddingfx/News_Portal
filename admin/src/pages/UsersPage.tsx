@@ -12,6 +12,7 @@ import AvatarUploader from '../components/AvatarUploader'
 import Checkbox from '../components/Checkbox'
 import PasswordInput from '../components/PasswordInput'
 import UserAvatar from '../components/UserAvatar'
+import { useLiveEvents } from '../live'
 
 interface Draft {
   username: string
@@ -51,7 +52,8 @@ export default function UsersPage() {
   const [draft, setDraft] = useState<Draft>(EMPTY)
   const [busy, setBusy] = useState(false)
 
-  const load = useCallback(() => {
+  const load = useCallback((silent = false) => {
+    if (!silent) setLoading(true)
     Promise.all([listUsers(), listRoles()])
       .then(([userData, roleData]) => {
         setUsers(userData.items)
@@ -66,6 +68,8 @@ export default function UsersPage() {
   }, [])
 
   useEffect(load, [load])
+
+  useLiveEvents(['user.*', 'role.*'], () => load(true))
 
   function resetForm(roleList: RoleItem[] = roles) {
     setEditingId(null)

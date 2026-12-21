@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Outlet, useOutletContext } from 'react-router-dom'
 import { getSettings, type SettingsBag } from '../../api'
+import { useLiveEvents } from '../../live'
 
 export interface SettingsContextValue {
   settings: SettingsBag
@@ -14,11 +15,22 @@ export default function SettingsLayout() {
   const [settings, setSettings] = useState<SettingsBag | null>(null)
   const [error, setError] = useState('')
 
-  useEffect(() => {
+  const load = useCallback((silent = false) => {
     getSettings()
-      .then(setSettings)
-      .catch((err) => setError(err instanceof Error ? err.message : 'সেটিংস পাওয়া যায়নি।'))
+      .then((data) => {
+        setSettings(data)
+        setError('')
+      })
+      .catch((err) => {
+        if (!silent) setError(err instanceof Error ? err.message : 'সেটিংস পাওয়া যায়নি।')
+      })
   }, [])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  useLiveEvents(['settings.*'], () => load(true))
 
   if (error) return <div className="flash flash-error">{error}</div>
   if (!settings) return <div className="loading">লোড হচ্ছে…</div>

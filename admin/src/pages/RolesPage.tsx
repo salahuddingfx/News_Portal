@@ -8,6 +8,7 @@ import {
   type PermissionDef,
   type RoleItem,
 } from '../api'
+import { useLiveEvents } from '../live'
 
 interface Draft {
   name: string
@@ -27,7 +28,8 @@ export default function RolesPage() {
   const [draft, setDraft] = useState<Draft>(EMPTY)
   const [busy, setBusy] = useState(false)
 
-  const load = useCallback(() => {
+  const load = useCallback((silent = false) => {
+    if (!silent) setLoading(true)
     listRoles()
       .then((data) => {
         setRoles(data.items)
@@ -39,6 +41,8 @@ export default function RolesPage() {
   }, [])
 
   useEffect(load, [load])
+
+  useLiveEvents(['role.*', 'user.*'], () => load(true))
 
   function fail(err: unknown) {
     setError(err instanceof Error ? err.message : 'কাজটি সম্পন্ন হয়নি।')
