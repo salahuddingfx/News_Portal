@@ -1,5 +1,5 @@
 import { useRef, useState, type DragEvent } from 'react'
-import { uploadFileWithProgress } from '../api'
+import { uploadFileWithProgress, publicImageUrl } from '../api'
 
 interface FileUploaderProps {
   /** Current image URL ('' = কিছু নেই)। */
@@ -127,7 +127,7 @@ export function FileUploader({
       ) : value ? (
         <div className={`fu-preview${dragOver ? ' is-drag' : ''}`} {...dragProps}>
           <img
-            src={value}
+            src={publicImageUrl(value)}
             alt=""
             style={previewBg ? { background: previewBg } : undefined}
             onClick={openPicker}

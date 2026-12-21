@@ -161,7 +161,7 @@ const isLocalhost =
   typeof window !== 'undefined' &&
   (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
 
-const API_BASE = (
+export const API_BASE = (
   import.meta.env.DEV || isLocalhost
     ? ''
     : import.meta.env.VITE_API_URL || 'https://api.focuscoxsbazar.com'
@@ -189,9 +189,20 @@ export const SITE_URL = (
 ).replace(/\/+$/, '')
 
 export function publicImageUrl(path: string): string {
-  if (!path) return ''
-  if (/^https?:\/\//i.test(path)) return path
-  return SITE_URL + (path.startsWith('/') ? path : '/' + path)
+  const raw = (path || '').trim()
+  if (!raw) return ''
+  // Backend uploads are stored relative (`/uploads/…`) and resolved against the
+  // configured API base URL (localhost dev uses the Vite `/uploads` proxy).
+  const uploadsIdx = raw.indexOf('/uploads/')
+  if (uploadsIdx === 0) return `${API_BASE}${raw}`
+  if (uploadsIdx > 0 && /^https?:\/\//i.test(raw)) {
+    const host = raw.slice(0, uploadsIdx).replace(/^https?:\/\//i, '')
+    if (/^(localhost|127\.0\.0\.1|api\.focuscoxsbazar\.com)(:\d+)?$/i.test(host)) {
+      return `${API_BASE}${raw.slice(uploadsIdx)}`
+    }
+  }
+  if (/^https?:\/\//i.test(raw)) return raw
+  return SITE_URL + (raw.startsWith('/') ? raw : '/' + raw)
 }
 
 async function request<T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
