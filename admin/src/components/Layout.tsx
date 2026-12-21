@@ -25,6 +25,7 @@ import {
 import { logout, SITE_URL } from '../api'
 import UserAvatar from './UserAvatar'
 import { useAuth } from '../auth'
+import { useLiveEvents, useLiveStatus } from '../live'
 
 interface NavItem {
   to: string
@@ -128,7 +129,8 @@ function isActivePath(pathname: string, to: string) {
 
 export default function Layout() {
   const location = useLocation()
-  const { user, loading, can, logout: doLogout } = useAuth()
+  const { user, loading, can, logout: doLogout, refresh: refreshUser } = useAuth()
+  const liveStatus = useLiveStatus()
   const [open, setOpen] = useState<Record<string, boolean>>({ content: true })
   const [navOpen, setNavOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
@@ -188,6 +190,12 @@ export default function Layout() {
       document.removeEventListener('keydown', handleKey)
     }
   }, [profileOpen])
+
+  // Keep the topbar/profile identity in sync when the signed-in account is
+  // edited elsewhere (profile page, another tab, an admin).
+  useLiveEvents(['user.updated'], (event) => {
+    if (user && Number(event.payload.id) === Number(user.id)) void refreshUser()
+  })
 
   async function handleLogout() {
     setProfileOpen(false)

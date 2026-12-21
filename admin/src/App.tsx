@@ -2,6 +2,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import Layout from './components/Layout'
 import RequirePerm from './components/RequirePerm'
 import { AuthProvider, useAuth } from './auth'
+import { LiveProvider } from './live'
 import CategoriesPage from './pages/CategoriesPage'
 import DashboardPage from './pages/DashboardPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
@@ -51,7 +52,9 @@ export default function App() {
         element={
           <RequireAuth>
             <AuthProvider>
-              <Layout />
+              <LiveProvider>
+                <Layout />
+              </LiveProvider>
             </AuthProvider>
           </RequireAuth>
         }
