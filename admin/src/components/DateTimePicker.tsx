@@ -1,3 +1,6 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Clock } from 'lucide-react'
+
 interface DateTimePickerProps {
   /** 'YYYY-MM-DDTHH:mm' — খালি মানে সময় নির্ধারিত হয়নি। */
   value: string
@@ -19,8 +22,27 @@ const MONTHS = [
   'ডিসেম্বর',
 ]
 
+const SHORT_MONTHS = [
+  'জানু',
+  'ফেব',
+  'মার্চ',
+  'এপ্রিল',
+  'মে',
+  'জুন',
+  'জুলাই',
+  'আগস্ট',
+  'সেপ্টে',
+  'অক্টো',
+  'নভে',
+  'ডিসে',
+]
+
 // JS-এর getDay(): 0 = রবিবার
 const WEEKDAYS = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার']
+const SHORT_WEEKDAYS = ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহ', 'শুক্র', 'শনি']
+
+const HOURS = Array.from({ length: 24 }, (_, i) => i)
+const MINUTES = Array.from({ length: 60 }, (_, i) => i)
 
 function bnNum(input: string | number) {
   return String(input).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)])
@@ -44,6 +66,17 @@ function shiftDay(offset: number) {
   return d
 }
 
+/** "2026-12-20" → { y, m (1-12), d } */
+function parseDatePart(datePart: string) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(datePart)
+  if (!match) return null
+  const y = Number(match[1])
+  const m = Number(match[2])
+  const d = Number(match[3])
+  if (!y || m < 1 || m > 12 || d < 1 || d > 31) return null
+  return { y, m, d }
+}
+
 /** বাংলা সময়কাল: সকাল/দুপুর/বিকাল/সন্ধ্যা/রাত */
 function timePeriod(hour: number) {
   if (hour >= 4 && hour < 12) return 'সকাল'
@@ -61,6 +94,13 @@ function bnClock(hhmm: string) {
   return `${timePeriod(hour)} ${bnNum(h12)}:${bnNum(m)}`
 }
 
+/** "2026-12-20" → "২০ ডিসে ২০২৬" */
+function bnDateLabel(datePart: string) {
+  const parsed = parseDatePart(datePart)
+  if (!parsed) return datePart
+  return `${bnNum(parsed.d)} ${SHORT_MONTHS[parsed.m - 1]} ${bnNum(parsed.y)}`
+}
+
 function relativeLabel(datePart: string) {
   if (datePart === localDate(new Date())) return 'আজ'
   if (datePart === localDate(shiftDay(1))) return 'কাল'
@@ -72,21 +112,127 @@ function relativeLabel(datePart: string) {
 function formatPreview(value: string) {
   if (!value) return ''
   const [datePart, timePart = '00:00'] = value.split('T')
-  const [y, m, d] = datePart.split('-').map(Number)
-  if (!y || !m || !d) return ''
+  const parsed = parseDatePart(datePart)
+  if (!parsed) return ''
   const rel = relativeLabel(datePart)
   if (rel) return `${rel}, ${bnClock(timePart)}`
-  const weekday = WEEKDAYS[new Date(y, m - 1, d).getDay()]
-  return `${bnNum(d)} ${MONTHS[m - 1]} ${bnNum(y)} (${weekday}), ${bnClock(timePart)}`
+  const weekday = WEEKDAYS[new Date(parsed.y, parsed.m - 1, parsed.d).getDay()]
+  return `${bnNum(parsed.d)} ${MONTHS[parsed.m - 1]} ${bnNum(parsed.y)} (${weekday}), ${bnClock(
+    timePart
+  )}`
+}
+
+interface CalendarCell {
+  key: string
+  date: Date
+  day: number
+  inMonth: boolean
+}
+
+function buildCalendarCells(year: number, monthIndex: number): CalendarCell[] {
+  const first = new Date(year, monthIndex, 1)
+  const startDay = first.getDay()
+  const daysInMonth = new Date(year, monthIndex + 1, 0).getDate()
+  const totalCells = Math.ceil((startDay + daysInMonth) / 7) * 7
+  const cells: CalendarCell[] = []
+  for (let i = 0; i < totalCells; i++) {
+    const date = new Date(year, monthIndex, 1 - startDay + i)
+    cells.push({
+      key: localDate(date),
+      date,
+      day: date.getDate(),
+      inMonth: date.getMonth() === monthIndex,
+    })
+  }
+  return cells
+}
+
+function scrollSelectedIntoView(container: HTMLDivElement | null) {
+  if (!container) return
+  const selected = container.querySelector<HTMLElement>('.is-selected')
+  if (!selected) return
+  container.scrollTop = selected.offsetTop - container.clientHeight / 2 + selected.offsetHeight / 2
 }
 
 /**
- * Custom date + time picker: separate date/time inputs (browser calendar),
- * quick actions (এখন/আজ/কাল/মুছুন) and a live Bengali preview of the
- * chosen moment. Emits 'YYYY-MM-DDTHH:mm' (backend accepts it as-is).
+ * Fully custom Bengali date + time picker (no native browser date/time inputs):
+ * a calendar popover and a scrollable 24-hour clock popover, both with Bengali
+ * numerals, plus quick actions (এখন/আজ/কাল/মুছুন) and a live preview.
+ * Emits 'YYYY-MM-DDTHH:mm' (backend accepts it as-is).
  */
 export function DateTimePicker({ value, onChange }: DateTimePickerProps) {
-  const [datePart, timePart = ''] = value.split('T')
+  const [datePart = '', timePart = ''] = value.split('T')
+  const [open, setOpen] = useState<'date' | 'time' | null>(null)
+  const [viewMonth, setViewMonth] = useState(() => {
+    const now = new Date()
+    return new Date(now.getFullYear(), now.getMonth(), 1)
+  })
+  const rootRef = useRef<HTMLDivElement>(null)
+  const hourListRef = useRef<HTMLDivElement>(null)
+  const minuteListRef = useRef<HTMLDivElement>(null)
+
+  const todayPart = localDate(new Date())
+  const selectedDate = parseDatePart(datePart)
+  const selectedHour = /^\d{2}/.test(timePart) ? Number(timePart.slice(0, 2)) : null
+  const selectedMinute = /^\d{2}:\d{2}$/.test(timePart) ? Number(timePart.slice(3, 5)) : null
+
+  const cells = useMemo(
+    () => buildCalendarCells(viewMonth.getFullYear(), viewMonth.getMonth()),
+    [viewMonth]
+  )
+
+  // Close on outside click / Escape.
+  useEffect(() => {
+    if (!open) return
+    function handlePointer(event: MouseEvent | TouchEvent) {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
+        setOpen(null)
+      }
+    }
+    function handleKey(event: KeyboardEvent) {
+      if (event.key === 'Escape') setOpen(null)
+    }
+    document.addEventListener('mousedown', handlePointer)
+    document.addEventListener('touchstart', handlePointer)
+    document.addEventListener('keydown', handleKey)
+    return () => {
+      document.removeEventListener('mousedown', handlePointer)
+      document.removeEventListener('touchstart', handlePointer)
+      document.removeEventListener('keydown', handleKey)
+    }
+  }, [open])
+
+  // Keep the selected hour / minute centred when the time popover opens.
+  useEffect(() => {
+    if (open !== 'time') return
+    scrollSelectedIntoView(hourListRef.current)
+    scrollSelectedIntoView(minuteListRef.current)
+  }, [open])
+
+  function toggleDate() {
+    if (open === 'date') {
+      setOpen(null)
+      return
+    }
+    const parsed = parseDatePart(datePart)
+    const base = parsed ? new Date(parsed.y, parsed.m - 1, 1) : new Date()
+    setViewMonth(new Date(base.getFullYear(), base.getMonth(), 1))
+    setOpen('date')
+  }
+
+  function toggleTime() {
+    if (open === 'time') {
+      setOpen(null)
+      return
+    }
+    if (!datePart) {
+      const now = new Date()
+      onChange(`${localDate(now)}T${timePart || localTime(now)}`)
+    } else if (!timePart) {
+      onChange(`${datePart}T${localTime(new Date())}`)
+    }
+    setOpen('time')
+  }
 
   function pickDate(nextDate: string) {
     if (!nextDate) {
@@ -95,14 +241,17 @@ export function DateTimePicker({ value, onChange }: DateTimePickerProps) {
     }
     // তারিখ বাছলে আগের সময় থাকলে সেটি, নাহলে এখনকার সময়
     onChange(`${nextDate}T${timePart || localTime(new Date())}`)
+    setOpen(null)
   }
 
-  function pickTime(nextTime: string) {
-    if (!nextTime) {
-      onChange('')
-      return
-    }
-    onChange(`${datePart || localDate(new Date())}T${nextTime}`)
+  function pickHour(hour: number) {
+    const minute = selectedMinute ?? new Date().getMinutes()
+    onChange(`${datePart || localDate(new Date())}T${pad(hour)}:${pad(minute)}`)
+  }
+
+  function pickMinute(minute: number) {
+    const hour = selectedHour ?? new Date().getHours()
+    onChange(`${datePart || localDate(new Date())}T${pad(hour)}:${pad(minute)}`)
   }
 
   function setNow() {
@@ -114,25 +263,166 @@ export function DateTimePicker({ value, onChange }: DateTimePickerProps) {
     onChange(`${localDate(shiftDay(offset))}T${timePart || localTime(new Date())}`)
   }
 
+  function shiftMonth(delta: number) {
+    setViewMonth((prev) => new Date(prev.getFullYear(), prev.getMonth() + delta, 1))
+  }
+
+  function goToday() {
+    const now = new Date()
+    setViewMonth(new Date(now.getFullYear(), now.getMonth(), 1))
+    pickDate(localDate(now))
+  }
+
   const preview = formatPreview(value)
+  const monthTitle = `${MONTHS[viewMonth.getMonth()]} ${bnNum(viewMonth.getFullYear())}`
 
   return (
-    <div className="dt">
-      <div className="dt-inputs">
-        <input
-          type="date"
-          value={datePart}
-          onChange={(event) => pickDate(event.target.value)}
-          aria-label="তারিখ"
-        />
-        <input
-          type="time"
-          step={60}
-          value={timePart}
-          onChange={(event) => pickTime(event.target.value)}
-          aria-label="সময়"
-        />
+    <div className="dt" ref={rootRef}>
+      <div className="dt-inputs-wrap">
+        <div className="dt-inputs">
+          <button
+            type="button"
+            className={`dt-trigger${open === 'date' ? ' is-open' : ''}`}
+            onClick={toggleDate}
+            aria-haspopup="dialog"
+            aria-expanded={open === 'date'}
+          >
+            <CalendarDays size={16} className="dt-ic" />
+            <span className={`dt-trigger-value${datePart ? '' : ' is-placeholder'}`}>
+              {datePart ? bnDateLabel(datePart) : 'তারিখ বাছুন'}
+            </span>
+            <ChevronDown size={14} className="dt-caret" />
+          </button>
+          <button
+            type="button"
+            className={`dt-trigger${open === 'time' ? ' is-open' : ''}`}
+            onClick={toggleTime}
+            aria-haspopup="dialog"
+            aria-expanded={open === 'time'}
+          >
+            <Clock size={16} className="dt-ic" />
+            <span className={`dt-trigger-value${timePart ? '' : ' is-placeholder'}`}>
+              {timePart ? bnClock(timePart) : 'সময় বাছুন'}
+            </span>
+            <ChevronDown size={14} className="dt-caret" />
+          </button>
+        </div>
+
+        {open === 'date' && (
+          <div className="dt-pop dt-cal" role="dialog" aria-label="তারিখ নির্বাচন">
+            <div className="dt-cal-head">
+              <button
+                type="button"
+                className="dt-nav"
+                onClick={() => shiftMonth(-1)}
+                aria-label="আগের মাস"
+              >
+                <ChevronLeft size={17} />
+              </button>
+              <span className="dt-cal-title">{monthTitle}</span>
+              <button
+                type="button"
+                className="dt-nav"
+                onClick={() => shiftMonth(1)}
+                aria-label="পরের মাস"
+              >
+                <ChevronRight size={17} />
+              </button>
+            </div>
+            <div className="dt-weekdays" aria-hidden="true">
+              {SHORT_WEEKDAYS.map((day) => (
+                <span key={day}>{day}</span>
+              ))}
+            </div>
+            <div className="dt-days" role="grid">
+              {cells.map((cell) => {
+                const key = localDate(cell.date)
+                const isSelected = datePart === key
+                const isToday = todayPart === key
+                return (
+                  <button
+                    key={cell.key}
+                    type="button"
+                    className={`dt-day${cell.inMonth ? '' : ' is-outside'}${
+                      isSelected ? ' is-selected' : ''
+                    }${isToday ? ' is-today' : ''}`}
+                    onClick={() => pickDate(key)}
+                    aria-pressed={isSelected}
+                    aria-label={`${bnNum(cell.day)} ${MONTHS[cell.date.getMonth()]} ${bnNum(
+                      cell.date.getFullYear()
+                    )}`}
+                  >
+                    {bnNum(cell.day)}
+                  </button>
+                )
+              })}
+            </div>
+            <div className="dt-pop-foot">
+              <span className="dt-pop-note">{selectedDate ? bnDateLabel(datePart) : 'তারিখ নির্বাচন করা হয়নি'}</span>
+              <button type="button" className="chip" onClick={goToday}>
+                আজ
+              </button>
+            </div>
+          </div>
+        )}
+
+        {open === 'time' && (
+          <div className="dt-pop dt-time-pop" role="dialog" aria-label="সময় নির্বাচন">
+            <div className="dt-cal-head">
+              <span className="dt-cal-title">{timePart ? bnClock(timePart) : 'সময় বাছুন'}</span>
+              <span className="muted small">২৪ ঘণ্টা</span>
+            </div>
+            <div className="dt-time-cols">
+              <div className="dt-time-col">
+                <span className="dt-col-label">ঘণ্টা</span>
+                <div className="dt-list" ref={hourListRef}>
+                  {HOURS.map((hour) => (
+                    <button
+                      key={hour}
+                      type="button"
+                      className={`dt-opt${selectedHour === hour ? ' is-selected' : ''}`}
+                      onClick={() => pickHour(hour)}
+                    >
+                      {bnNum(pad(hour))}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="dt-time-col">
+                <span className="dt-col-label">মিনিট</span>
+                <div className="dt-list" ref={minuteListRef}>
+                  {MINUTES.map((minute) => (
+                    <button
+                      key={minute}
+                      type="button"
+                      className={`dt-opt${selectedMinute === minute ? ' is-selected' : ''}`}
+                      onClick={() => pickMinute(minute)}
+                    >
+                      {bnNum(pad(minute))}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <div className="dt-pop-foot">
+              <button
+                type="button"
+                className="chip"
+                onClick={() => {
+                  setNow()
+                  setOpen(null)
+                }}
+              >
+                এখন
+              </button>
+              <button type="button" className="btn btn-primary dt-done" onClick={() => setOpen(null)}>
+                ঠিক আছে
+              </button>
+            </div>
+          </div>
+        )}
       </div>
+
       <div className="dt-bar">
         <span className={`dt-preview${preview ? '' : ' is-empty'}`}>
           {preview || 'সময় নির্বাচন করা হয়নি — সংরক্ষণের মুহূর্তে বসবে'}
