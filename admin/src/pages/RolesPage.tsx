@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import Checkbox from '../components/Checkbox'
 import {
   createRole,
   deleteRole,
@@ -236,15 +237,15 @@ export default function RolesPage() {
             <div className="field-label">অনুমতি</div>
             <div className="perm-grid">
               {catalog.map((perm) => (
-                <label key={perm.key} className="perm-item">
-                  <input
-                    type="checkbox"
-                    checked={draft.permissions.includes(perm.key)}
-                    onChange={() => togglePermission(perm.key)}
-                  />
-                  <span>{perm.label}</span>
+                <Checkbox
+                  key={perm.key}
+                  className="perm-item"
+                  checked={draft.permissions.includes(perm.key)}
+                  onChange={() => togglePermission(perm.key)}
+                >
+                  <span className="perm-label">{perm.label}</span>
                   <span className="perm-key mono">{perm.key}</span>
-                </label>
+                </Checkbox>
               ))}
             </div>
             <div className="form-actions">

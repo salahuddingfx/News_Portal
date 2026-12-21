@@ -18,6 +18,7 @@ import {
   UserRound,
   Users,
   Video,
+  X,
   type LucideIcon,
 } from 'lucide-react'
 import { logout, SITE_URL } from '../api'
@@ -81,6 +82,7 @@ export default function Layout() {
   const location = useLocation()
   const { user, loading, can, logout: doLogout } = useAuth()
   const [open, setOpen] = useState<Record<string, boolean>>({ content: true })
+  const [navOpen, setNavOpen] = useState(false)
 
   // Auto-expand the group that holds the active page.
   useEffect(() => {
@@ -89,6 +91,31 @@ export default function Layout() {
       setOpen((prev) => (prev[group.id] ? prev : { ...prev, [group.id]: true }))
     }
   }, [location.pathname])
+
+  // Close the mobile drawer after navigating.
+  useEffect(() => {
+    setNavOpen(false)
+  }, [location.pathname])
+
+  // Escape closes the drawer; lock page scroll and auto-close when resizing up.
+  useEffect(() => {
+    if (!navOpen) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    function handleKey(event: KeyboardEvent) {
+      if (event.key === 'Escape') setNavOpen(false)
+    }
+    function handleResize() {
+      if (window.innerWidth > 900) setNavOpen(false)
+    }
+    document.addEventListener('keydown', handleKey)
+    window.addEventListener('resize', handleResize)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      document.removeEventListener('keydown', handleKey)
+      window.removeEventListener('resize', handleResize)
+    }
+  }, [navOpen])
 
   async function handleLogout() {
     try {
@@ -101,17 +128,55 @@ export default function Layout() {
   if (loading) return <div className="loading">লোড হচ্ছে…</div>
   if (!user) return null
 
+  const displayName = user.displayName || user.username
+
   const groups = GROUPS.map((group) => ({
     ...group,
     items: group.items.filter((item) => can(item.perm)),
   })).filter((group) => group.items.length > 0)
 
   return (
-    <div className="admin-shell">
-      <aside className="sidebar">
+    <div className={`admin-shell${navOpen ? ' nav-open' : ''}`}>
+      <header className="mobile-bar">
+        <button
+          type="button"
+          className="mobile-nav-btn"
+          aria-label={navOpen ? 'মেনু বন্ধ করুন' : 'মেনু খুলুন'}
+          aria-controls="admin-sidebar"
+          aria-expanded={navOpen}
+          onClick={() => setNavOpen((prev) => !prev)}
+        >
+          {navOpen ? <X size={20} /> : <MenuIcon size={20} />}
+        </button>
+        <div className="mobile-brand">
+          <span className="mobile-brand-mark">ফোকাস</span>
+          <span className="mobile-brand-sub">কক্সবাজার অ্যাডমিন</span>
+        </div>
+        <span className="mobile-user" title={user.username}>
+          {displayName}
+        </span>
+      </header>
+
+      <div
+        className={`sidebar-backdrop${navOpen ? ' is-open' : ''}`}
+        aria-hidden="true"
+        onClick={() => setNavOpen(false)}
+      />
+
+      <aside id="admin-sidebar" className={`sidebar${navOpen ? ' is-open' : ''}`}>
         <div className="brand">
-          <span className="brand-mark">ফোকাস</span>
-          <span className="brand-sub">কক্সবাজার অ্যাডমিন</span>
+          <div className="brand-text">
+            <span className="brand-mark">ফোকাস</span>
+            <span className="brand-sub">কক্সবাজার অ্যাডমিন</span>
+          </div>
+          <button
+            type="button"
+            className="sidebar-close"
+            aria-label="মেনু বন্ধ করুন"
+            onClick={() => setNavOpen(false)}
+          >
+            <X size={18} />
+          </button>
         </div>
         <nav>
           {can('dashboard.view') && (
@@ -165,7 +230,7 @@ export default function Layout() {
         </nav>
         <div className="sidebar-foot">
           <span className="who">
-            {user.displayName || user.username}
+            {displayName}
             {user.roleName && <span className="who-role">{user.roleName}</span>}
           </span>
           <button type="button" className="link-btn" onClick={handleLogout}>

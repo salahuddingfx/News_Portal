@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import Checkbox from '../../components/Checkbox'
 import ListEditor, { type Col } from '../../components/settings/ListEditor'
 import { FileUploader } from '../../components/FileUploader'
 
@@ -280,10 +281,12 @@ function AdSlotEditor({ slot, value, onChange }: { slot: { key: string; label: s
 
   return (
     <section className="cat-edit" style={{ marginBottom: 14 }}>
-      <label style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <input type="checkbox" style={{ width: 'auto' }} checked={Boolean(ad.enabled)} onChange={(e) => set('enabled', e.target.checked)} />
-        <span>{slot.label}</span>
-      </label>
+      <Checkbox
+        checked={Boolean(ad.enabled)}
+        onChange={(enabled) => set('enabled', enabled)}
+      >
+        {slot.label}
+      </Checkbox>
       <label>
         বিজ্ঞাপনের HTML কোড (AdSense ইত্যাদি) — ছবির চেয়ে এটি থাকলে সেটিই দেখানো হবে
         <textarea

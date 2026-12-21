@@ -1,3 +1,4 @@
+import Checkbox from '../Checkbox'
 import { FileUploader } from '../FileUploader'
 
 export interface Col {
@@ -56,7 +57,7 @@ export default function ListEditor({ rows, cols, onChange, addLabel = '+ যো�
   }
 
   return (
-    <div style={{ overflowX: 'auto' }}>
+    <div className="list-editor">
       <table className="table">
         <thead>
           <tr>
@@ -70,14 +71,25 @@ export default function ListEditor({ rows, cols, onChange, addLabel = '+ যো�
           {rows.map((row, index) => (
             <tr key={index}>
               {cols.map((col) => (
-                <td key={col.key}>
+                <td
+                  key={col.key}
+                  data-label={col.label}
+                  className={
+                    col.type === 'textarea'
+                      ? 'le-wide'
+                      : col.type === 'image'
+                      ? 'le-img'
+                      : col.type === 'check'
+                      ? 'le-check'
+                      : undefined
+                  }
+                >
                   {col.type === 'check' ? (
-                    <input
-                      type="checkbox"
-                      style={{ width: 'auto' }}
+                    <Checkbox
+                      className="list-check"
                       checked={Boolean(row[col.key])}
-                      onChange={(e) => setRow(index, col.key, e.target.checked)}
-                      aria-label={col.label}
+                      onChange={(checked) => setRow(index, col.key, checked)}
+                      ariaLabel={col.label}
                     />
                   ) : col.type === 'textarea' ? (
                     <textarea
@@ -98,7 +110,7 @@ export default function ListEditor({ rows, cols, onChange, addLabel = '+ যো�
                       ))}
                     </select>
                   ) : col.type === 'image' ? (
-                    <div style={{ minWidth: 170 }}>
+                    <div style={{ minWidth: 160 }}>
                       <FileUploader
                         compact
                         value={String(row[col.key] ?? '')}

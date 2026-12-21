@@ -105,6 +105,7 @@ export default function CategoriesPage() {
       <div className="two-col">
         <section className="panel">
           <h2>তালিকা</h2>
+          <div className="table-wrap">
           <table className="table">
             <thead>
               <tr>
@@ -188,6 +189,7 @@ export default function CategoriesPage() {
               ))}
             </tbody>
           </table>
+          </div>
         </section>
 
         <section className="panel">

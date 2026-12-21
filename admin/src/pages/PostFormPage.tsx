@@ -219,10 +219,10 @@ export default function PostFormPage() {
           />
         </label>
 
-        <label>
-          প্রকাশের সময়
+        <div className="field">
+          <span className="field-label">প্রকাশের সময়</span>
           <DateTimePicker value={form.published_at} onChange={(v) => set('published_at', v)} />
-        </label>
+        </div>
 
         <label className="span-2">
           ট্যাগ <span className="muted small">— কমা দিয়ে আলাদা করুন</span>

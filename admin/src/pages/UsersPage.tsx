@@ -8,6 +8,7 @@ import {
   type RoleItem,
   type UserItem,
 } from '../api'
+import Checkbox from '../components/Checkbox'
 import PasswordInput from '../components/PasswordInput'
 
 interface Draft {
@@ -282,14 +283,13 @@ export default function UsersPage() {
                 ))}
               </select>
             </label>
-            <label className="check-row">
-              <input
-                type="checkbox"
-                checked={draft.isActive}
-                onChange={(e) => setDraft({ ...draft, isActive: e.target.checked })}
-              />
-              <span>অ্যাকাউন্ট সক্রিয়</span>
-            </label>
+            <Checkbox
+              className="check-row"
+              checked={draft.isActive}
+              onChange={(isActive) => setDraft({ ...draft, isActive })}
+            >
+              অ্যাকাউন্ট সক্রিয়
+            </Checkbox>
             <div className="form-actions">
               <button className="btn btn-primary" type="submit" disabled={busy}>
                 {busy ? 'সংরক্ষণ হচ্ছে…' : editingId === null ? 'যোগ করুন' : 'আপডেট করুন'}
