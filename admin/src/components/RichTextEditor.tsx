@@ -35,7 +35,7 @@ import {
   Unlink,
   X,
 } from 'lucide-react'
-import { publicImageUrl, uploadFileWithProgress } from '../api'
+import { API_BASE, publicImageUrl, SITE_URL, uploadFileWithProgress } from '../api'
 import '../editor.css'
 
 interface Props {
@@ -50,8 +50,16 @@ const DEFAULT_FONT = 16
 
 /* --------------------------- media url conversion --------------------------- */
 
-function isOurUploadHost(host: string) {
-  return /^(localhost|127\.0\.0\.1|api\.focuscoxsbazar\.com)(:\d+)?$/i.test(host)
+function hostIsOurs(host: string): boolean {
+  if (/^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(host)) return true
+  return [API_BASE, SITE_URL].some((base) => {
+    if (!base) return false
+    try {
+      return new URL(base).host.toLowerCase() === host.toLowerCase()
+    } catch {
+      return false
+    }
+  })
 }
 
 /** Convert a stored `/uploads/…` (or old API URL) to a stored relative path. */
@@ -62,13 +70,13 @@ function toStoredMediaUrl(url: string): string {
   const uploadsIdx = raw.indexOf('/uploads/')
   if (uploadsIdx > 0 && /^https?:\/\//i.test(raw)) {
     const host = raw.slice(0, uploadsIdx).replace(/^https?:\/\//i, '')
-    if (isOurUploadHost(host)) return raw.slice(uploadsIdx)
+    if (hostIsOurs(host)) return raw.slice(uploadsIdx)
   }
   if (raw.includes('/media/')) {
     const mediaIdx = raw.indexOf('/media/')
-    if (/^https?:\/\/(localhost|127\.0\.0\.1|focuscoxsbazar\.com)(:\d+)?\//i.test(raw.slice(0, mediaIdx + 1))) {
-      return raw.slice(mediaIdx)
-    }
+    const prefix = raw.slice(0, mediaIdx)
+    const match = /^https?:\/\/([^/]+)/i.exec(prefix)
+    if (match && hostIsOurs(match[1])) return raw.slice(mediaIdx)
   }
   return raw
 }

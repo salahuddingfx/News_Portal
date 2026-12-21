@@ -20,7 +20,7 @@ import {
   Video,
   type LucideIcon,
 } from 'lucide-react'
-import { logout } from '../api'
+import { logout, SITE_URL } from '../api'
 import { useAuth } from '../auth'
 
 interface NavItem {
@@ -158,7 +158,7 @@ export default function Layout() {
             )
           })}
 
-          <a href={SITE_HOME} target="_blank" rel="noopener noreferrer">
+          <a href={SITE_URL} target="_blank" rel="noopener noreferrer">
             <ExternalLink size={16} className="nav-ic" />
             সাইট দেখুন ↗
           </a>
@@ -180,7 +180,3 @@ export default function Layout() {
     </div>
   )
 }
-
-const SITE_HOME =
-  import.meta.env.VITE_SITE_URL ||
-  (import.meta.env.PROD ? 'https://focuscoxsbazar.com' : 'http://127.0.0.1:3000')

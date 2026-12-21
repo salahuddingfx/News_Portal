@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import { Facebook, Twitter, MessageCircle, Linkedin } from 'lucide-react'
-import { SITE_NAME } from '@/lib/site'
+import { SITE_NAME, SITE_URL } from '@/lib/site'
 import { getSiteSettings, mergeSettings } from '@/lib/cmsSettings'
 
 export const metadata: Metadata = {
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export default async function CareerPage() {
   const brand = (await mergeSettings(await getSiteSettings())).brand
   const careerEmail = brand.careerEmail
-  const shareUrl = encodeURIComponent('https://focuscoxsbazar.com/career')
+  const shareUrl = encodeURIComponent(`${SITE_URL}/career`)
   const shareText = encodeURIComponent('সাফল্যের সহযাত্রী হতে চাইলে')
 
   return (

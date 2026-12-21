@@ -188,6 +188,18 @@ export const SITE_URL = (
   (import.meta.env.PROD ? 'https://focuscoxsbazar.com' : 'http://127.0.0.1:3000')
 ).replace(/\/+$/, '')
 
+function hostIsConfigured(host: string): boolean {
+  const check = (base: string) => {
+    if (!base) return false
+    try {
+      return new URL(base).host.toLowerCase() === host.toLowerCase()
+    } catch {
+      return false
+    }
+  }
+  return /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(host) || check(API_BASE) || check(SITE_URL)
+}
+
 export function publicImageUrl(path: string): string {
   const raw = (path || '').trim()
   if (!raw) return ''
@@ -197,9 +209,7 @@ export function publicImageUrl(path: string): string {
   if (uploadsIdx === 0) return `${API_BASE}${raw}`
   if (uploadsIdx > 0 && /^https?:\/\//i.test(raw)) {
     const host = raw.slice(0, uploadsIdx).replace(/^https?:\/\//i, '')
-    if (/^(localhost|127\.0\.0\.1|api\.focuscoxsbazar\.com)(:\d+)?$/i.test(host)) {
-      return `${API_BASE}${raw.slice(uploadsIdx)}`
-    }
+    if (hostIsConfigured(host)) return `${API_BASE}${raw.slice(uploadsIdx)}`
   }
   if (/^https?:\/\//i.test(raw)) return raw
   return SITE_URL + (raw.startsWith('/') ? raw : '/' + raw)
