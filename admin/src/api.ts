@@ -90,6 +90,51 @@ export interface DashboardStats {
   recent: Array<{ id: number; wpId: number; title: string; status: PostStatus; updatedAt: string }>
 }
 
+export interface AnalyticsSummary {
+  totalViews: number
+  totalVisitors: number
+  todayViews: number
+  todayVisitors: number
+  rangeViews: number
+  rangeVisitors: number
+}
+
+export interface TrendPoint {
+  date: string
+  views: number
+  visitors: number
+}
+
+export interface HotTopic {
+  category: string
+  views: number
+  visitors: number
+}
+
+export interface HotPost {
+  postId: number
+  title: string
+  views: number
+  visitors: number
+}
+
+export interface LocationStat {
+  country: string
+  region: string
+  city: string
+  views: number
+  visitors: number
+}
+
+export interface AnalyticsData {
+  days: number
+  summary: AnalyticsSummary
+  trend: TrendPoint[]
+  hotTopics: HotTopic[]
+  hotPosts: HotPost[]
+  locations: LocationStat[]
+}
+
 export interface PostInput {
   title: string
   excerpt: string
@@ -200,6 +245,9 @@ export const me = () => request<{ user: AdminUser }>('/api/admin/me')
 /* ------------------------------ dashboard ------------------------------ */
 
 export const getStats = () => request<DashboardStats>('/api/admin/stats')
+
+export const getAnalytics = (days = 14) =>
+  request<AnalyticsData>(`/api/admin/analytics?days=${encodeURIComponent(String(days))}`)
 
 /* ------------------------------- posts ------------------------------- */
 

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Admin\AnalyticsController;
 use App\Admin\AuthController;
 use App\Admin\CategoryController;
 use App\Admin\DashboardController;
@@ -10,6 +11,7 @@ use App\Admin\RoleController;
 use App\Admin\SettingsController;
 use App\Admin\UploadController;
 use App\Admin\UserController;
+use App\Admin\VisitController;
 use App\Api;
 use App\Auth;
 use App\Config;
@@ -38,11 +40,12 @@ $app->add(function (Request $request, $handler) use ($corsOrigin) {
     $response = $handler->handle($request);
     $path = $request->getUri()->getPath();
     if (strpos($path, '/api/') === 0) {
+        $cache = strpos($path, '/api/admin') === 0 ? 'no-store' : 'public, max-age=60';
         $response = $response
             ->withHeader('Access-Control-Allow-Origin', $corsOrigin)
             ->withHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
             ->withHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization')
-            ->withHeader('Cache-Control', 'public, max-age=60');
+            ->withHeader('Cache-Control', $cache);
     }
     return $response;
 });
@@ -93,6 +96,9 @@ $app->get('/api/headlines', function (Request $request, Response $response) {
     return json_response($response, Api::headlines(isset($params['limit']) ? $params['limit'] : 5));
 });
 
+// Visitor tracking — called server-to-server by the Next.js /api/track route.
+$app->post('/api/visits', array(VisitController::class, 'store'));
+
 $app->get('/api/health', function (Request $request, Response $response) {
     try {
         \App\Database::value('SELECT 1');
@@ -117,6 +123,7 @@ $app->post('/api/admin/logout', array(AuthController::class, 'logout'));
 $app->get('/api/admin/me', array(AuthController::class, 'me'));
 
 $app->get('/api/admin/stats', array(DashboardController::class, 'stats'));
+$app->get('/api/admin/analytics', array(AnalyticsController::class, 'index'));
 
 $app->get('/api/admin/posts', array(PostController::class, 'index'));
 $app->get('/api/admin/posts/{id:\d+}', array(PostController::class, 'show'));

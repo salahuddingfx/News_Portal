@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { login } from '../api'
+import PasswordInput from '../components/PasswordInput'
 
 export default function LoginPage() {
   const navigate = useNavigate()
@@ -47,10 +48,9 @@ export default function LoginPage() {
           </label>
           <label>
             পাসওয়ার্ড
-            <input
-              type="password"
+            <PasswordInput
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={setPassword}
               autoComplete="current-password"
               required
             />

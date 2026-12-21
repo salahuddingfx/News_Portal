@@ -8,6 +8,7 @@ import {
   type RoleItem,
   type UserItem,
 } from '../api'
+import PasswordInput from '../components/PasswordInput'
 
 interface Draft {
   username: string
@@ -252,10 +253,9 @@ export default function UsersPage() {
             </label>
             <label>
               {editingId === null ? 'পাসওয়ার্ড *' : 'নতুন পাসওয়ার্ড (ফাঁকা রাখলে অপরিবর্তিত)'}
-              <input
-                type="password"
+              <PasswordInput
                 value={draft.password}
-                onChange={(e) => setDraft({ ...draft, password: e.target.value })}
+                onChange={(password) => setDraft((prev) => ({ ...prev, password }))}
                 placeholder={editingId === null ? 'অন্তত ৬ অক্ষর' : 'পরিবর্তন করতে লিখুন'}
                 autoComplete="new-password"
                 required={editingId === null}

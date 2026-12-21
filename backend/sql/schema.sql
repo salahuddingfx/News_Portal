@@ -27,3 +27,21 @@ CREATE TABLE IF NOT EXISTS users (
   KEY idx_user_role (role_id),
   CONSTRAINT fk_user_role FOREIGN KEY (role_id) REFERENCES roles (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- Page views tracked by the public site (POST /api/visits) for the admin
+-- dashboard analytics. Raw IPs are never stored — only a daily sha256 hash.
+CREATE TABLE IF NOT EXISTS visits (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  visitor_hash CHAR(64) NOT NULL COMMENT 'sha256(ip|user-agent|date) — no raw IP stored',
+  path VARCHAR(255) NOT NULL,
+  post_id INT UNSIGNED NULL COMMENT 'public article id (posts.wp_id)',
+  category VARCHAR(128) NOT NULL DEFAULT '',
+  country VARCHAR(64) NOT NULL DEFAULT '',
+  region VARCHAR(128) NOT NULL DEFAULT '',
+  city VARCHAR(128) NOT NULL DEFAULT '',
+  referrer VARCHAR(255) NOT NULL DEFAULT '',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_visit_time (created_at),
+  KEY idx_visit_post (post_id),
+  KEY idx_visit_visitor (visitor_hash, created_at),
+  KEY idx_visit_location (country, region, city)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

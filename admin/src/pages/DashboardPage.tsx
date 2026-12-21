@@ -1,6 +1,35 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { getStats, type DashboardStats } from '../api'
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
+import {
+  Activity,
+  Eye,
+  FileText,
+  FolderTree,
+  Newspaper,
+  Trash2,
+  TrendingUp,
+  UserRound,
+  Users,
+  type LucideIcon,
+} from 'lucide-react'
+import {
+  getAnalytics,
+  getStats,
+  type AnalyticsData,
+  type DashboardStats,
+  type LocationStat,
+} from '../api'
 import { useAuth } from '../auth'
 
 const STATUS_LABEL: Record<string, string> = {
@@ -9,19 +38,346 @@ const STATUS_LABEL: Record<string, string> = {
   trash: 'ট্র্যাশ',
 }
 
+/* ------------------------------ formatting ------------------------------ */
+
+const BN_DIGITS = '০১২৩৪৫৬৭৮৯'
+const BN_MONTHS = ['জানু', 'ফেব', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টে', 'অক্টো', 'নভে', 'ডিসে']
+const BN_MONTHS_FULL = [
+  'জানুয়ারি',
+  'ফেব্রুয়ারি',
+  'মার্চ',
+  'এপ্রিল',
+  'মে',
+  'জুন',
+  'জুলাই',
+  'আগস্ট',
+  'সেপ্টেম্বর',
+  'অক্টোবর',
+  'নভেম্বর',
+  'ডিসেম্বর',
+]
+
+function bn(value: string | number) {
+  return String(value).replace(/\d/g, (d) => BN_DIGITS[Number(d)])
+}
+
+function num(value: number) {
+  return bn(Math.round(value).toLocaleString('en-US'))
+}
+
+function parseDate(value: string) {
+  const [y, m, d] = value.split('-').map(Number)
+  return { y, m, d }
+}
+
+function shortDate(value: string) {
+  const { m, d } = parseDate(value)
+  if (!m || !d) return value
+  return `${bn(d)} ${BN_MONTHS[m - 1] ?? ''}`
+}
+
+function fullDate(value: string) {
+  const { y, m, d } = parseDate(value)
+  if (!m || !d) return value
+  return `${bn(d)} ${BN_MONTHS_FULL[m - 1] ?? ''} ${bn(y || '')}`.trim()
+}
+
+function truncate(value: string, max: number) {
+  const text = String(value ?? '')
+  return text.length > max ? `${text.slice(0, max - 1)}…` : text
+}
+
+const CITY_BN: Record<string, string> = {
+  "Cox's Bazar": 'কক্সবাজার',
+  CoxsBazar: 'কক্সবাজার',
+  Chattogram: 'চট্টগ্রাম',
+  Chittagong: 'চট্টগ্রাম',
+  Dhaka: 'ঢাকা',
+  Sylhet: 'সিলেট',
+  Khulna: 'খুলনা',
+  Rajshahi: 'রাজশাহী',
+  Barishal: 'বরিশাল',
+  Barisal: 'বরিশাল',
+  Rangpur: 'রংপুর',
+  Mymensingh: 'ময়মনসিংহ',
+  Cumilla: 'কুমিল্লা',
+  Comilla: 'কুমিল্লা',
+  Teknaf: 'টেকনাফ',
+  Ukhiya: 'উখিয়া',
+  Ramu: 'রামু',
+  Kolkata: 'কলকাতা',
+  Delhi: 'দিল্লি',
+  London: 'লন্ডন',
+  'New York': 'নিউইয়র্ক',
+  Dubai: 'দুবাই',
+  'Abu Dhabi': 'আবুধাবি',
+  Sharjah: 'শারজাহ',
+  Riyadh: 'রিয়াদ',
+  Jeddah: 'জেদ্দা',
+  Doha: 'দোহা',
+  'Kuwait City': 'কুয়েত সিটি',
+  Muscat: 'মাসকাত',
+  Manama: 'মানামা',
+  'Kuala Lumpur': 'কুয়ালালামপুর',
+  Singapore: 'সিঙ্গাপুর',
+  Bangkok: 'ব্যাংকক',
+  Tokyo: 'টোকিও',
+  Seoul: 'সিউল',
+  Beijing: 'বেইজিং',
+  Toronto: 'টরন্টো',
+  Sydney: 'সিডনি',
+  Rome: 'রোম',
+  Paris: 'প্যারিস',
+  Berlin: 'বার্লিন',
+  Malé: 'মালে',
+  Male: 'মালে',
+}
+
+const COUNTRY_BN: Record<string, string> = {
+  BD: 'বাংলাদেশ',
+  IN: 'ভারত',
+  SA: 'সৌদি আরব',
+  AE: 'সংযুক্ত আরব আমিরাত',
+  QA: 'কাতার',
+  KW: 'কুয়েত',
+  OM: 'ওমান',
+  BH: 'বাহরাইন',
+  MY: 'মালয়েশিয়া',
+  SG: 'সিঙ্গাপুর',
+  GB: 'যুক্তরাজ্য',
+  US: 'যুক্তরাষ্ট্র',
+  CA: 'কানাডা',
+  AU: 'অস্ট্রেলিয়া',
+  IT: 'ইতালি',
+  FR: 'ফ্রান্স',
+  DE: 'জার্মানি',
+  JP: 'জাপান',
+  KR: 'দক্ষিণ কোরিয়া',
+  CN: 'চীন',
+  TH: 'থাইল্যান্ড',
+  MV: 'মালদ্বীপ',
+  NP: 'নেপাল',
+  PK: 'পাকিস্তান',
+}
+
+function locationLabel(loc: LocationStat) {
+  const city = CITY_BN[loc.city] || loc.city
+  const countryCode = loc.country.toUpperCase()
+  const country = COUNTRY_BN[countryCode] || loc.country
+  if (city) {
+    if (countryCode && countryCode !== 'BD') return `${city}, ${country || loc.country}`
+    return city
+  }
+  if (loc.region) return loc.region
+  if (country) return country
+  return 'অজানা'
+}
+
+/* -------------------------------- charts -------------------------------- */
+
+interface TooltipItem {
+  name?: string | number
+  dataKey?: string | number
+  value?: string | number
+  color?: string
+  payload?: Record<string, unknown>
+}
+
+function ChartTooltip({
+  active,
+  payload,
+}: {
+  active?: boolean
+  payload?: TooltipItem[]
+}) {
+  if (!active || !payload || payload.length === 0) return null
+  const data = (payload[0].payload ?? {}) as Record<string, unknown>
+  const title =
+    typeof data.fullTitle === 'string'
+      ? data.fullTitle
+      : typeof data.date === 'string'
+        ? fullDate(data.date)
+        : String(data.label ?? '')
+
+  return (
+    <div className="chart-tip">
+      <div className="chart-tip-title">{title}</div>
+      {payload.map((item) => (
+        <div key={String(item.dataKey)} className="chart-tip-row">
+          <span className="chart-tip-dot" style={{ background: item.color || '#D12026' }} />
+          <span>{item.name}</span>
+          <strong style={{ marginLeft: 'auto' }}>{num(Number(item.value ?? 0))}</strong>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+const AXIS_TICK = { fontSize: 12, fill: '#6b7280' }
+
+interface ChartRow {
+  label: string
+  fullTitle?: string
+  views: number
+  visitors?: number
+}
+
+function HorizontalBars({
+  rows,
+  height,
+  color = '#D12026',
+  title = 'ভিউ',
+}: {
+  rows: ChartRow[]
+  height: number
+  color?: string
+  title?: string
+}) {
+  return (
+    <div className="chart-box" style={{ height }}>
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart
+          data={rows}
+          layout="vertical"
+          margin={{ top: 4, right: 18, left: 4, bottom: 0 }}
+          barCategoryGap={12}
+        >
+          <CartesianGrid strokeDasharray="3 3" stroke="#e8eaee" horizontal={false} />
+          <XAxis
+            type="number"
+            allowDecimals={false}
+            tick={AXIS_TICK}
+            tickLine={false}
+            axisLine={false}
+          />
+          <YAxis
+            type="category"
+            dataKey="label"
+            width={140}
+            tick={{ fontSize: 12, fill: '#2f343f' }}
+            tickLine={false}
+            axisLine={false}
+          />
+          <Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgba(47,52,63,0.06)' }} />
+          <Bar dataKey="views" name={title} fill={color} radius={[0, 4, 4, 0]} barSize={16} />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  )
+}
+
+/* --------------------------------- page ---------------------------------- */
+
+const EMPTY_ANALYTICS: AnalyticsData = {
+  days: 14,
+  summary: {
+    totalViews: 0,
+    totalVisitors: 0,
+    todayViews: 0,
+    todayVisitors: 0,
+    rangeViews: 0,
+    rangeVisitors: 0,
+  },
+  trend: [],
+  hotTopics: [],
+  hotPosts: [],
+  locations: [],
+}
+
+function StatCard({
+  icon: Icon,
+  value,
+  label,
+  accent,
+}: {
+  icon: LucideIcon
+  value: number
+  label: string
+  accent?: boolean
+}) {
+  return (
+    <div className={`stat${accent ? ' stat-accent' : ''}`}>
+      <span className="stat-ic">
+        <Icon size={18} />
+      </span>
+      <span className="stat-num">{num(value)}</span>
+      <span className="stat-label">{label}</span>
+    </div>
+  )
+}
+
 export default function DashboardPage() {
   const { can } = useAuth()
-  const [data, setData] = useState<DashboardStats | null>(null)
+  const [stats, setStats] = useState<DashboardStats | null>(null)
+  const [analytics, setAnalytics] = useState<AnalyticsData | null>(null)
+  const [days, setDays] = useState(14)
+  const [loading, setLoading] = useState(true)
+  const [analyticsLoading, setAnalyticsLoading] = useState(true)
   const [error, setError] = useState('')
 
   useEffect(() => {
-    getStats().then(setData).catch((err) => setError(err.message))
+    getStats()
+      .then((data) => {
+        setStats(data)
+        setError('')
+      })
+      .catch((err) => setError(err instanceof Error ? err.message : 'ড্যাশবোর্ড লোড করা যায়নি।'))
+      .finally(() => setLoading(false))
   }, [])
 
-  if (error) return <div className="flash flash-error">{error}</div>
-  if (!data) return <div className="loading">লোড হচ্ছে…</div>
+  useEffect(() => {
+    let cancelled = false
+    setAnalyticsLoading(true)
+    getAnalytics(days)
+      .then((data) => {
+        if (cancelled) return
+        setAnalytics(data)
+        setError('')
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : 'অ্যানালিটিক্স লোড করা যায়নি।')
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setAnalyticsLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [days])
 
-  const { stats, recent } = data
+  if (loading) return <div className="loading">লোড হচ্ছে…</div>
+  if (!stats) return <div className="flash flash-error">{error || 'ড্যাশবোর্ড লোড করা যায়নি।'}</div>
+
+  const { recent } = stats
+  const a = analytics ?? EMPTY_ANALYTICS
+  const { summary } = a
+  const hasTraffic = summary.totalViews > 0
+
+  const trendRows = a.trend.map((point) => ({
+    ...point,
+    label: shortDate(point.date),
+  }))
+
+  const postRows: ChartRow[] = a.hotPosts.map((post) => ({
+    label: truncate(post.title, 22),
+    fullTitle: post.title,
+    views: post.views,
+    visitors: post.visitors,
+  }))
+
+  const locationRows: ChartRow[] = a.locations.map((loc) => {
+    const label = locationLabel(loc)
+    return {
+      label: truncate(label, 20),
+      fullTitle: label,
+      views: loc.views,
+      visitors: loc.visitors,
+    }
+  })
+
+  const maxTopic = a.hotTopics[0]?.views || 1
 
   return (
     <>
@@ -34,62 +390,199 @@ export default function DashboardPage() {
         )}
       </header>
 
+      {error && <div className="flash flash-error">{error}</div>}
+
       <div className="stat-grid">
-        <div className="stat">
-          <span className="stat-num">{stats.published}</span>
-          <span className="stat-label">প্রকাশিত খবর</span>
-        </div>
-        <div className="stat">
-          <span className="stat-num">{stats.draft}</span>
-          <span className="stat-label">খসড়া</span>
-        </div>
-        <div className="stat">
-          <span className="stat-num">{stats.trash}</span>
-          <span className="stat-label">ট্র্যাশ</span>
-        </div>
-        <div className="stat">
-          <span className="stat-num">{stats.categories}</span>
-          <span className="stat-label">ক্যাটাগরি</span>
-        </div>
-        <div className="stat">
-          <span className="stat-num">{stats.users}</span>
-          <span className="stat-label">ব্যবহারকারী</span>
-        </div>
+        <StatCard icon={Newspaper} value={stats.stats.published} label="প্রকাশিত খবর" />
+        <StatCard icon={FileText} value={stats.stats.draft} label="খসড়া" />
+        <StatCard icon={Trash2} value={stats.stats.trash} label="ট্র্যাশ" />
+        <StatCard icon={FolderTree} value={stats.stats.categories} label="ক্যাটাগরি" />
+        <StatCard icon={UserRound} value={stats.stats.users} label="ব্যবহারকারী" />
+        <StatCard icon={Users} value={summary.totalVisitors} label="মোট ভিজিটর" accent />
+        <StatCard icon={TrendingUp} value={summary.totalViews} label="মোট পেজভিউ" accent />
+        <StatCard icon={Activity} value={summary.todayVisitors} label="আজকের ভিজিটর" accent />
+        <StatCard icon={Eye} value={summary.todayViews} label="আজকের পেজভিউ" accent />
       </div>
 
+      {/* Visitor trend */}
+      <section className="panel">
+        <div className="panel-head">
+          <div>
+            <h2>ভিজিটর ট্রেন্ড</h2>
+            <p className="muted small" style={{ margin: 0 }}>
+              দৈনিক পেজভিউ ও ইউনিক ভিজিটর — শেষ {bn(days)} দিনে {num(summary.rangeViews)} ভিউ,{' '}
+              {num(summary.rangeVisitors)} ভিজিটর
+            </p>
+          </div>
+          <div className="range-chips">
+            {analyticsLoading && <span className="muted small">লোড হচ্ছে…</span>}
+            {[7, 14, 30].map((d) => (
+              <button
+                key={d}
+                type="button"
+                className={`chip${days === d ? ' is-active' : ''}`}
+                onClick={() => setDays(d)}
+                disabled={analyticsLoading}
+              >
+                {bn(d)} দিন
+              </button>
+            ))}
+          </div>
+        </div>
+        {!hasTraffic ? (
+          <div className="empty">
+            এখনো কোনো ভিজিটর ডেটা নেই — সাইটে ভিজিট এলে এখানে ট্রেন্ড দেখা যাবে।
+          </div>
+        ) : (
+          <div className="chart-box" style={{ height: 270 }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={trendRows} margin={{ top: 8, right: 12, left: -10, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="viewsFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#D12026" stopOpacity={0.28} />
+                    <stop offset="100%" stopColor="#D12026" stopOpacity={0.02} />
+                  </linearGradient>
+                  <linearGradient id="visitorsFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#2F343F" stopOpacity={0.2} />
+                    <stop offset="100%" stopColor="#2F343F" stopOpacity={0.02} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e8eaee" vertical={false} />
+                <XAxis
+                  dataKey="label"
+                  tick={AXIS_TICK}
+                  tickLine={false}
+                  axisLine={false}
+                  minTickGap={14}
+                />
+                <YAxis
+                  allowDecimals={false}
+                  tick={AXIS_TICK}
+                  tickLine={false}
+                  axisLine={false}
+                  width={40}
+                />
+                <Tooltip content={<ChartTooltip />} />
+                <Area
+                  type="monotone"
+                  dataKey="views"
+                  name="পেজভিউ"
+                  stroke="#D12026"
+                  strokeWidth={2}
+                  fill="url(#viewsFill)"
+                  activeDot={{ r: 4 }}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="visitors"
+                  name="ইউনিক ভিজিটর"
+                  stroke="#2F343F"
+                  strokeWidth={1.8}
+                  fill="url(#visitorsFill)"
+                  activeDot={{ r: 4 }}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        )}
+      </section>
+
+      {/* Hot posts + hot topics */}
+      <div className="two-col">
+        <section className="panel">
+          <div className="panel-head">
+            <h2>গরম খবর</h2>
+            <span className="muted small">সর্বাধিক পঠিত খবর ({bn(days)} দিন)</span>
+          </div>
+          {postRows.length === 0 ? (
+            <div className="empty">এই সময়ে কোনো খবর পঠিত হয়নি।</div>
+          ) : (
+            <HorizontalBars
+              rows={postRows}
+              height={Math.max(190, postRows.length * 38 + 24)}
+            />
+          )}
+        </section>
+
+        <section className="panel">
+          <div className="panel-head">
+            <h2>জনপ্রিয় টপিক</h2>
+            <span className="muted small">শীর্ষ ক্যাটাগরি</span>
+          </div>
+          {a.hotTopics.length === 0 ? (
+            <div className="empty">এই সময়ে কোনো টপিক ভিজিট হয়নি।</div>
+          ) : (
+            <div className="topic-list">
+              {a.hotTopics.map((topic, index) => (
+                <div className="topic-row" key={topic.category}>
+                  <div className="topic-line">
+                    <span className="topic-rank">{bn(index + 1)}</span>
+                    <span className="topic-name">{topic.category}</span>
+                    <span className="topic-count">{num(topic.views)} ভিউ</span>
+                  </div>
+                  <div className="topic-bar">
+                    <span style={{ width: `${Math.max(6, (topic.views / maxTopic) * 100)}%` }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+
+      {/* Location-wise visitors */}
+      <section className="panel">
+        <div className="panel-head">
+          <h2>এলাকাভিত্তিক ভিজিটর</h2>
+          <span className="muted small">ভিজিটরের অবস্থান অনুযায়ী ({bn(days)} দিন)</span>
+        </div>
+        {locationRows.length === 0 ? (
+          <div className="empty">এই সময়ে কোনো অবস্থানের ডেটা নেই।</div>
+        ) : (
+          <HorizontalBars
+            rows={locationRows}
+            height={Math.max(190, locationRows.length * 38 + 24)}
+            color="#2F343F"
+          />
+        )}
+      </section>
+
+      {/* Recent updates (unchanged) */}
       <section className="panel">
         <h2>সাম্প্রতিক আপডেট</h2>
-        <table className="table">
-          <thead>
-            <tr>
-              <th>শিরোনাম</th>
-              <th>অবস্থা</th>
-              <th>আপডেট</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {recent.length === 0 && (
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
               <tr>
-                <td colSpan={4} className="empty">
-                  এখনো কোনো খবর নেই — <Link to="/posts/new">প্রথম খবরটি যোগ করুন</Link>।
-                </td>
+                <th>শিরোনাম</th>
+                <th>অবস্থা</th>
+                <th>আপডেট</th>
+                <th></th>
               </tr>
-            )}
-            {recent.map((row) => (
-              <tr key={row.id}>
-                <td className="cell-title">{row.title}</td>
-                <td>
-                  <span className={`badge badge-${row.status}`}>{STATUS_LABEL[row.status]}</span>
-                </td>
-                <td className="muted">{row.updatedAt}</td>
-                <td className="cell-actions">
-                  {can('posts.edit') && <Link to={`/posts/${row.id}/edit`}>সম্পাদনা</Link>}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {recent.length === 0 && (
+                <tr>
+                  <td colSpan={4} className="empty">
+                    এখনো কোনো খবর নেই — <Link to="/posts/new">প্রথম খবরটি যোগ করুন</Link>।
+                  </td>
+                </tr>
+              )}
+              {recent.map((row) => (
+                <tr key={row.id}>
+                  <td className="cell-title">{row.title}</td>
+                  <td>
+                    <span className={`badge badge-${row.status}`}>{STATUS_LABEL[row.status]}</span>
+                  </td>
+                  <td className="muted">{row.updatedAt}</td>
+                  <td className="cell-actions">
+                    {can('posts.edit') && <Link to={`/posts/${row.id}/edit`}>সম্পাদনা</Link>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
     </>
   )
