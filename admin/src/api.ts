@@ -4,6 +4,53 @@ export interface AdminUser {
   id: number
   username: string
   displayName: string
+  roleId: number | null
+  roleName: string
+  roleSlug: string
+  permissions: string[]
+}
+
+export interface UserItem {
+  id: number
+  username: string
+  displayName: string
+  roleId: number | null
+  roleName: string | null
+  roleSlug: string | null
+  isActive: boolean
+  lastLoginAt: string | null
+  createdAt: string
+  isSelf: boolean
+}
+
+export interface UserInput {
+  username?: string
+  password?: string
+  display_name: string
+  role_id: number | ''
+  is_active: boolean
+}
+
+export interface RoleItem {
+  id: number
+  name: string
+  slug: string
+  description: string
+  permissions: string[]
+  isSystem: boolean
+  isAdmin: boolean
+  userCount: number
+}
+
+export interface PermissionDef {
+  key: string
+  label: string
+}
+
+export interface RoleInput {
+  name: string
+  description: string
+  permissions: string[]
 }
 
 export type PostStatus = 'publish' | 'draft' | 'trash'
@@ -261,6 +308,39 @@ export function uploadFileWithProgress(
     xhr.onerror = () => reject(new ApiError('নেটওয়ার্ক সংযোগ ব্যর্থ — আবার চেষ্টা করুন।', 0))
     xhr.send(form)
   })
+}
+
+/* -------------------------------- users -------------------------------- */
+
+export const listUsers = () => request<{ items: UserItem[] }>('/api/admin/users')
+
+export function createUser(input: UserInput) {
+  return request<UserItem>('/api/admin/users', { method: 'POST', body: input })
+}
+
+export function updateUser(id: number, input: UserInput) {
+  return request<UserItem>(`/api/admin/users/${id}`, { method: 'POST', body: input })
+}
+
+export function deleteUser(id: number) {
+  return request<{ ok: boolean }>(`/api/admin/users/${id}/delete`, { method: 'POST' })
+}
+
+/* -------------------------------- roles -------------------------------- */
+
+export const listRoles = () =>
+  request<{ items: RoleItem[]; catalog: PermissionDef[] }>('/api/admin/roles')
+
+export function createRole(input: RoleInput) {
+  return request<RoleItem>('/api/admin/roles', { method: 'POST', body: input })
+}
+
+export function updateRole(id: number, input: RoleInput) {
+  return request<RoleItem>(`/api/admin/roles/${id}`, { method: 'POST', body: input })
+}
+
+export function deleteRole(id: number) {
+  return request<{ ok: boolean }>(`/api/admin/roles/${id}/delete`, { method: 'POST' })
 }
 
 /* ------------------------------ helpers ------------------------------ */

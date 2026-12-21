@@ -6,8 +6,10 @@ use App\Admin\AuthController;
 use App\Admin\CategoryController;
 use App\Admin\DashboardController;
 use App\Admin\PostController;
+use App\Admin\RoleController;
 use App\Admin\SettingsController;
 use App\Admin\UploadController;
+use App\Admin\UserController;
 use App\Api;
 use App\Auth;
 use App\Config;
@@ -130,6 +132,17 @@ $app->post('/api/admin/categories/{id:\d+}/delete', array(CategoryController::cl
 $app->get('/api/admin/settings', array(SettingsController::class, 'index'));
 $app->post('/api/admin/settings', array(SettingsController::class, 'update'));
 $app->post('/api/admin/upload', array(UploadController::class, 'store'));
+
+// User manager + RBAC roles/permissions (see App\Rbac for the permission keys).
+$app->get('/api/admin/users', array(UserController::class, 'index'));
+$app->post('/api/admin/users', array(UserController::class, 'store'));
+$app->post('/api/admin/users/{id:\d+}', array(UserController::class, 'update'));
+$app->post('/api/admin/users/{id:\d+}/delete', array(UserController::class, 'delete'));
+
+$app->get('/api/admin/roles', array(RoleController::class, 'index'));
+$app->post('/api/admin/roles', array(RoleController::class, 'store'));
+$app->post('/api/admin/roles/{id:\d+}', array(RoleController::class, 'update'));
+$app->post('/api/admin/roles/{id:\d+}/delete', array(RoleController::class, 'delete'));
 
 // The admin panel lives on its own subdomain (ADMIN_URL). Old same-origin
 // paths ("/" and "/admin/...") redirect there instead of serving the SPA.

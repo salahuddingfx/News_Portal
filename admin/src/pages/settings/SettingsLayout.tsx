@@ -1,0 +1,30 @@
+import { useEffect, useState } from 'react'
+import { Outlet, useOutletContext } from 'react-router-dom'
+import { getSettings, type SettingsBag } from '../../api'
+
+export interface SettingsContextValue {
+  settings: SettingsBag
+}
+
+/**
+ * Loads every settings key once, then renders the current section page
+ * (`/settings/brand`, `/settings/nav`, …) inside the admin layout.
+ */
+export default function SettingsLayout() {
+  const [settings, setSettings] = useState<SettingsBag | null>(null)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    getSettings()
+      .then(setSettings)
+      .catch((err) => setError(err instanceof Error ? err.message : 'সেটিংস পাওয়া যায়নি।'))
+  }, [])
+
+  if (error) return <div className="flash flash-error">{error}</div>
+  if (!settings) return <div className="loading">লোড হচ্ছে…</div>
+  return <Outlet context={{ settings } satisfies SettingsContextValue} />
+}
+
+export function useSettings(): SettingsContextValue {
+  return useOutletContext<SettingsContextValue>()
+}
