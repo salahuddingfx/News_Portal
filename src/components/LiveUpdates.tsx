@@ -59,7 +59,7 @@ export default function LiveUpdates() {
         source.addEventListener(type, scheduleRefresh)
       }
       // EventSource reconnects on its own (the server closes the stream every
-      // ~25s and sends `retry: 3000`); no manual loop needed.
+      // ~20s and sends `retry: 3000`); no manual loop needed.
       source.onerror = () => {
         if (stopped) return
         // If the browser gave up (e.g. CORS/404), recreate after a pause.

@@ -18,7 +18,7 @@ import { API_BASE, getToken } from './api'
  * the Authorization header). Pages subscribe to the event types they care
  * about and simply reload their data — no polling, no manual refresh.
  *
- * The backend intentionally ends each stream after ~25s so PHP workers are
+ * The backend intentionally ends each stream after ~20s so PHP workers are
  * never held forever; this client reconnects automatically and catches up
  * from the last seen event id (`?since=<id>`).
  */

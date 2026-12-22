@@ -15,7 +15,7 @@ use Psr\Http\Message\ServerRequestInterface as Request;
  *   GET /api/admin/events  — authenticated admin stream (filtered by the
  *                            signed-in user's permissions), Bearer token
  *
- * SSE requests are bounded (SSE_MAX_SECONDS, default 25s) and end with a
+ * SSE requests are bounded (SSE_MAX_SECONDS, default 20s) and end with a
  * `close` event so workers are never held indefinitely; EventSource and the
  * admin client reconnect using the last event id (`since` query or the
  * standard `Last-Event-ID` header).
@@ -176,7 +176,7 @@ class Events
         }
 
         // Default cursor is "now"; clients pass `since` on reconnect to catch up.
-        $maxSeconds = (int) Config::get('SSE_MAX_SECONDS', 25);
+        $maxSeconds = (int) Config::get('SSE_MAX_SECONDS', 20);
         if ($maxSeconds < 3) {
             $maxSeconds = 3;
         }
@@ -240,13 +240,16 @@ class Events
             }
 
             $elapsed = microtime(true);
-            if ($elapsed - $lastPing >= 10) {
+            if ($elapsed - $lastPing >= 2) {
                 $lastPing = $elapsed;
                 echo ": ping " . gmdate('H:i:s') . "\n\n";
                 @flush();
+                if (connection_aborted()) {
+                    break;
+                }
             }
 
-            usleep(800000);
+            usleep(500000);
         }
 
         echo "event: close\ndata: {\"reason\":\"stream-end\"}\n\n";
