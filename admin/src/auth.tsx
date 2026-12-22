@@ -18,6 +18,7 @@ const AuthContext = createContext<AuthState | null>(null)
 export function AuthProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate()
   const aliveRef = useRef(true)
+  const userRef = useRef<AdminUser | null>(null)
   const [user, setUser] = useState<AdminUser | null>(null)
   const [loading, setLoading] = useState(true)
   const [authError, setAuthError] = useState('')
@@ -31,12 +32,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function refresh() {
     if (!getToken()) {
+      userRef.current = null
       setUser(null)
       setAuthError('')
       setLoading(false)
       return
     }
-    setLoading(true)
+    // Only show the full-page loader when we do not already have a user;
+    // background refreshes (e.g. after saving the profile) keep the shell mounted.
+    if (!userRef.current) setLoading(true)
     setAuthError('')
     let lastError: unknown = null
     // Reloads can race a brief network/API hiccup: retry transient failures
@@ -45,6 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const data = await me()
         if (!aliveRef.current) return
+        userRef.current = data.user
         setUser(data.user)
         setAuthError('')
         setLoading(false)
@@ -53,6 +58,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         lastError = err
         if (err instanceof ApiError && err.status === 401) {
           if (!aliveRef.current) return
+          userRef.current = null
           setUser(null)
           setAuthError('')
           setLoading(false)
@@ -65,6 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
     if (!aliveRef.current) return
+    userRef.current = null
     setUser(null)
     setLoading(false)
     setAuthError(
@@ -81,6 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   function logout() {
     clearToken()
+    userRef.current = null
     setUser(null)
     setAuthError('')
     navigate('/login', { replace: true })

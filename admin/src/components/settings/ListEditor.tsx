@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUp, Plus } from 'lucide-react'
 import Checkbox from '../Checkbox'
+import FloatingField from '../FloatingField'
 import { FileUploader } from '../FileUploader'
 
 export interface Col {
@@ -94,23 +95,27 @@ export default function ListEditor({ rows, cols, onChange, addLabel = 'যোগ
                       ariaLabel={col.label}
                     />
                   ) : col.type === 'textarea' ? (
-                    <textarea
-                      rows={2}
-                      value={String(row[col.key] ?? '')}
-                      placeholder={col.placeholder}
-                      onChange={(e) => setRow(index, col.key, e.target.value)}
-                    />
+                    <FloatingField label={col.label}>
+                      <textarea
+                        rows={2}
+                        value={String(row[col.key] ?? '')}
+                        placeholder=" "
+                        onChange={(e) => setRow(index, col.key, e.target.value)}
+                      />
+                    </FloatingField>
                   ) : col.type === 'select' ? (
-                    <select
-                      value={String(row[col.key] ?? '')}
-                      onChange={(e) => setRow(index, col.key, e.target.value)}
-                    >
-                      {(col.options ?? []).map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
+                    <FloatingField label={col.label}>
+                      <select
+                        value={String(row[col.key] ?? '')}
+                        onChange={(e) => setRow(index, col.key, e.target.value)}
+                      >
+                        {(col.options ?? []).map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </FloatingField>
                   ) : col.type === 'image' ? (
                     <div style={{ minWidth: 160 }}>
                       <FileUploader
@@ -121,12 +126,14 @@ export default function ListEditor({ rows, cols, onChange, addLabel = 'যোগ
                       />
                     </div>
                   ) : (
-                    <input
-                      type="text"
-                      value={String(row[col.key] ?? '')}
-                      placeholder={col.placeholder}
-                      onChange={(e) => setRow(index, col.key, e.target.value)}
-                    />
+                    <FloatingField label={col.label}>
+                      <input
+                        type="text"
+                        value={String(row[col.key] ?? '')}
+                        placeholder=" "
+                        onChange={(e) => setRow(index, col.key, e.target.value)}
+                      />
+                    </FloatingField>
                   )}
                 </td>
               ))}

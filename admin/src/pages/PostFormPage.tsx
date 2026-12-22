@@ -208,7 +208,7 @@ export default function PostFormPage() {
                 type="url"
                 value={form.image_url}
                 onChange={(e) => set('image_url', e.target.value)}
-                placeholder="https://…"
+                placeholder=" "
               />
             </FloatingField>
           )}
@@ -228,7 +228,7 @@ export default function PostFormPage() {
             type="text"
             value={form.author}
             onChange={(e) => set('author', e.target.value)}
-            placeholder="ফোকাস প্রতিবেদক"
+            placeholder=" "
           />
         </FloatingField>
 
@@ -242,7 +242,7 @@ export default function PostFormPage() {
             type="text"
             value={form.tags}
             onChange={(e) => set('tags', e.target.value)}
-            placeholder="কক্সবাজার, পর্যটন — কমা দিয়ে আলাদা করুন"
+            placeholder=" "
           />
         </FloatingField>
 

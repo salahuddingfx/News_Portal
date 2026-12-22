@@ -37,6 +37,7 @@ import {
 } from 'lucide-react'
 import { API_BASE, publicImageUrl, SITE_URL, uploadFileWithProgress } from '../api'
 import { MAX_UPLOAD_MB } from '../uploadLimits'
+import FloatingField from './FloatingField'
 import '../editor.css'
 
 interface Props {
@@ -785,25 +786,23 @@ export default function RichTextEditor({ value, onChange, placeholder }: Props) 
                 <X size={17} />
               </button>
             </div>
-            <label className="rte-dialog-field">
-              লিংক URL
+            <FloatingField label="লিংক URL">
               <input
                 type="text"
                 value={linkDialog.href}
                 autoFocus
                 onChange={(event) => setLinkDialog((prev) => ({ ...prev, href: event.target.value }))}
-                placeholder="https://example.com"
+                placeholder=" "
               />
-            </label>
-            <label className="rte-dialog-field">
-              লেখা <span className="rte-dialog-muted">(ঐচ্ছিক — খালি থাকলে URL দেখাবে)</span>
+            </FloatingField>
+            <FloatingField label="লেখা (ঐচ্ছিক — খালি থাকলে URL দেখাবে)">
               <input
                 type="text"
                 value={linkDialog.text}
                 onChange={(event) => setLinkDialog((prev) => ({ ...prev, text: event.target.value }))}
-                placeholder="যে লেখায় লিংক বসবে"
+                placeholder=" "
               />
-            </label>
+            </FloatingField>
             <div className="rte-dialog-actions">
               <button
                 type="button"

@@ -57,7 +57,7 @@ export default function ForgotPasswordPage() {
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
                   autoComplete="username"
-                  placeholder="যেমন: admin"
+                  placeholder=" "
                   required
                   autoFocus
                 />

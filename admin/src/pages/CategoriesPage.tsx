@@ -6,6 +6,7 @@ import {
   updateCategory,
   type CategoryItem,
 } from '../api'
+import FloatingField from '../components/FloatingField'
 import { useLiveEvents } from '../live'
 
 interface Draft {
@@ -140,26 +141,33 @@ export default function CategoriesPage() {
                     {cat.name}
                     {editingId === cat.id && (
                       <form className="cat-edit" onSubmit={saveEdit}>
-                        <input
-                          type="text"
-                          value={editDraft.name}
-                          onChange={(e) => setEditDraft({ ...editDraft, name: e.target.value })}
-                          required
-                        />
-                        <input
-                          type="text"
-                          placeholder="মেটা টাইটেল"
-                          value={editDraft.meta_title}
-                          onChange={(e) => setEditDraft({ ...editDraft, meta_title: e.target.value })}
-                        />
-                        <textarea
-                          rows={2}
-                          placeholder="মেটা বর্ণনা"
-                          value={editDraft.meta_description}
-                          onChange={(e) =>
-                            setEditDraft({ ...editDraft, meta_description: e.target.value })
-                          }
-                        />
+                        <FloatingField label="নাম">
+                          <input
+                            type="text"
+                            value={editDraft.name}
+                            placeholder=" "
+                            onChange={(e) => setEditDraft({ ...editDraft, name: e.target.value })}
+                            required
+                          />
+                        </FloatingField>
+                        <FloatingField label="মেটা টাইটেল">
+                          <input
+                            type="text"
+                            placeholder=" "
+                            value={editDraft.meta_title}
+                            onChange={(e) => setEditDraft({ ...editDraft, meta_title: e.target.value })}
+                          />
+                        </FloatingField>
+                        <FloatingField label="মেটা বর্ণনা">
+                          <textarea
+                            rows={2}
+                            placeholder=" "
+                            value={editDraft.meta_description}
+                            onChange={(e) =>
+                              setEditDraft({ ...editDraft, meta_description: e.target.value })
+                            }
+                          />
+                        </FloatingField>
                         <div className="form-actions">
                           <button className="btn btn-primary" type="submit">
                             সংরক্ষণ
@@ -199,32 +207,31 @@ export default function CategoriesPage() {
         <section className="panel">
           <h2>নতুন ক্যাটাগরি</h2>
           <form className="stack" onSubmit={handleCreate}>
-            <label>
-              নাম *
+            <FloatingField label="নাম *">
               <input
                 type="text"
                 value={draft.name}
                 onChange={(e) => setDraft({ ...draft, name: e.target.value })}
                 required
-                placeholder="যেমন: কক্সবাজার"
+                placeholder=" "
               />
-            </label>
-            <label>
-              মেটা টাইটেল
+            </FloatingField>
+            <FloatingField label="মেটা টাইটেল">
               <input
                 type="text"
                 value={draft.meta_title}
+                placeholder=" "
                 onChange={(e) => setDraft({ ...draft, meta_title: e.target.value })}
               />
-            </label>
-            <label>
-              মেটা বর্ণনা
+            </FloatingField>
+            <FloatingField label="মেটা বর্ণনা">
               <textarea
                 rows={3}
                 value={draft.meta_description}
+                placeholder=" "
                 onChange={(e) => setDraft({ ...draft, meta_description: e.target.value })}
               />
-            </label>
+            </FloatingField>
             <button className="btn btn-primary" type="submit">
               যোগ করুন
             </button>

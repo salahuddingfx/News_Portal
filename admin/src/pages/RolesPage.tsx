@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import Checkbox from '../components/Checkbox'
+import FloatingField from '../components/FloatingField'
 import {
   createRole,
   deleteRole,
@@ -219,25 +220,23 @@ export default function RolesPage() {
         <section className="panel">
           <h2>{editingRole ? `সম্পাদনা: ${editingRole.name}` : 'নতুন রোল'}</h2>
           <form className="stack" onSubmit={handleSubmit}>
-            <label>
-              রোলের নাম *
+            <FloatingField label="রোলের নাম *">
               <input
                 type="text"
                 value={draft.name}
                 onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-                placeholder="যেমন: বার্তা সম্পাদক"
+                placeholder=" "
                 required
               />
-            </label>
-            <label>
-              বর্ণনা (ঐচ্ছিক)
+            </FloatingField>
+            <FloatingField label="বর্ণনা (ঐচ্ছিক)">
               <input
                 type="text"
                 value={draft.description}
                 onChange={(e) => setDraft({ ...draft, description: e.target.value })}
-                placeholder="এই রোলের কাজের সংক্ষিপ্ত বর্ণনা"
+                placeholder=" "
               />
-            </label>
+            </FloatingField>
             <div className="field-label">অনুমতি</div>
             <div className="perm-grid">
               {catalog.map((perm) => (

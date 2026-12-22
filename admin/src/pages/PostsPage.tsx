@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { deletePost, listPosts, publicImageUrl, type PostItem } from '../api'
+import FloatingField from '../components/FloatingField'
 import { useLiveEvents } from '../live'
 
 const STATUS_LABEL: Record<string, string> = {
@@ -62,18 +63,22 @@ export default function PostsPage() {
       </header>
 
       <form className="filters" onSubmit={handleFilter}>
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="শিরোনাম, ট্যাগ বা লেখক খুঁজুন…"
-        />
-        <select value={status} onChange={(e) => setStatus(e.target.value)}>
-          <option value="">সব অবস্থা</option>
-          <option value="publish">প্রকাশিত</option>
-          <option value="draft">খসড়া</option>
-          <option value="trash">ট্র্যাশ</option>
-        </select>
+        <FloatingField label="শিরোনাম, ট্যাগ বা লেখক খুঁজুন…">
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder=" "
+          />
+        </FloatingField>
+        <FloatingField label="অবস্থা">
+          <select value={status} onChange={(e) => setStatus(e.target.value)}>
+            <option value="">সব অবস্থা</option>
+            <option value="publish">প্রকাশিত</option>
+            <option value="draft">খসড়া</option>
+            <option value="trash">ট্র্যাশ</option>
+          </select>
+        </FloatingField>
         <button className="btn" type="submit">
           ছাঁকুনি
         </button>

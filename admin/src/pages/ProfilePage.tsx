@@ -4,6 +4,7 @@ import { ArrowLeft, CalendarDays, ShieldCheck } from 'lucide-react'
 import { updateProfile } from '../api'
 import { useAuth } from '../auth'
 import AvatarUploader from '../components/AvatarUploader'
+import FloatingField from '../components/FloatingField'
 import PasswordInput from '../components/PasswordInput'
 import UserAvatar from '../components/UserAvatar'
 
@@ -204,35 +205,33 @@ export default function ProfilePage() {
               onChange={setAvatar}
               label="প্রোফাইল ছবি"
             />
-            <label>
-              প্রদর্শিত নাম
+            <FloatingField label="প্রদর্শিত নাম">
               <input
                 type="text"
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="যেমন: রফিকুল ইসলাম"
+                placeholder=" "
               />
-            </label>
-            <label>
-              ইউজারনেম *
+            </FloatingField>
+            <FloatingField label="ইউজারনেম *">
               <input
                 type="text"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 autoComplete="username"
+                placeholder=" "
                 required
               />
-            </label>
-            <label>
-              ইমেইল (পাসওয়ার্ড রিসেটের জন্য)
+            </FloatingField>
+            <FloatingField label="ইমেইল (পাসওয়ার্ড রিসেটের জন্য)">
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 autoComplete="email"
-                placeholder="যেমন: editor@focuscoxsbazar.com"
+                placeholder=" "
               />
-            </label>
+            </FloatingField>
             <p className="muted small" style={{ margin: 0 }}>
               পাসওয়ার্ড ভুলে গেলে এই ইমেইলে রিসেট লিংক পাঠানো হবে। ফাঁকা রাখলে ফিচারটি কাজ করবে না।
             </p>
@@ -241,33 +240,30 @@ export default function ProfilePage() {
               <span>পাসওয়ার্ড পরিবর্তন (ঐচ্ছিক)</span>
             </div>
 
-            <label>
-              বর্তমান পাসওয়ার্ড
+            <FloatingField label="বর্তমান পাসওয়ার্ড">
               <PasswordInput
                 value={currentPassword}
                 onChange={setCurrentPassword}
-                placeholder="বর্তমান পাসওয়ার্ড লিখুন"
+                placeholder=" "
                 autoComplete="current-password"
               />
-            </label>
-            <label>
-              নতুন পাসওয়ার্ড
+            </FloatingField>
+            <FloatingField label="নতুন পাসওয়ার্ড">
               <PasswordInput
                 value={newPassword}
                 onChange={setNewPassword}
-                placeholder="অন্তত ৬ অক্ষর"
+                placeholder=" "
                 autoComplete="new-password"
               />
-            </label>
-            <label>
-              নতুন পাসওয়ার্ড আবার লিখুন
+            </FloatingField>
+            <FloatingField label="নতুন পাসওয়ার্ড আবার লিখুন">
               <PasswordInput
                 value={confirmPassword}
                 onChange={setConfirmPassword}
-                placeholder="আবার লিখুন"
+                placeholder=" "
                 autoComplete="new-password"
               />
-            </label>
+            </FloatingField>
             <p className="muted small" style={{ margin: 0 }}>
               পাসওয়ার্ড বদলালে অন্য সব ডিভাইসের সেশন বন্ধ হয়ে যাবে; এই সেশন চালু থাকবে।
             </p>

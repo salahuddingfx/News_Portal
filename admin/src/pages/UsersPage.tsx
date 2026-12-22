@@ -10,6 +10,7 @@ import {
 } from '../api'
 import AvatarUploader from '../components/AvatarUploader'
 import Checkbox from '../components/Checkbox'
+import FloatingField from '../components/FloatingField'
 import PasswordInput from '../components/PasswordInput'
 import UserAvatar from '../components/UserAvatar'
 import { useLiveEvents } from '../live'
@@ -266,48 +267,45 @@ export default function UsersPage() {
               onChange={(avatar) => setDraft((prev) => ({ ...prev, avatar }))}
               label="প্রোফাইল ছবি"
             />
-            <label>
-              ইউজারনেম *
+            <FloatingField label="ইউজারনেম *">
               <input
                 type="text"
                 value={draft.username}
                 onChange={(e) => setDraft({ ...draft, username: e.target.value })}
-                placeholder="যেমন: reporter1"
+                placeholder=" "
                 autoComplete="off"
                 required
               />
-            </label>
-            <label>
-              প্রদর্শিত নাম
+            </FloatingField>
+            <FloatingField label="প্রদর্শিত নাম">
               <input
                 type="text"
                 value={draft.displayName}
                 onChange={(e) => setDraft({ ...draft, displayName: e.target.value })}
-                placeholder="যেমন: রফিকুল ইসলাম"
+                placeholder=" "
               />
-            </label>
-            <label>
-              ইমেইল (পাসওয়ার্ড রিসেটের জন্য)
+            </FloatingField>
+            <FloatingField label="ইমেইল (পাসওয়ার্ড রিসেটের জন্য)">
               <input
                 type="email"
                 value={draft.email}
                 onChange={(e) => setDraft({ ...draft, email: e.target.value })}
-                placeholder="যেমন: reporter@focuscoxsbazar.com"
+                placeholder=" "
                 autoComplete="off"
               />
-            </label>
-            <label>
-              {editingId === null ? 'পাসওয়ার্ড *' : 'নতুন পাসওয়ার্ড (ফাঁকা রাখলে অপরিবর্তিত)'}
+            </FloatingField>
+            <FloatingField
+              label={editingId === null ? 'পাসওয়ার্ড *' : 'নতুন পাসওয়ার্ড (ফাঁকা রাখলে অপরিবর্তিত)'}
+            >
               <PasswordInput
                 value={draft.password}
                 onChange={(password) => setDraft((prev) => ({ ...prev, password }))}
-                placeholder={editingId === null ? 'অন্তত ৬ অক্ষর' : 'পরিবর্তন করতে লিখুন'}
+                placeholder=" "
                 autoComplete="new-password"
                 required={editingId === null}
               />
-            </label>
-            <label>
-              রোল *
+            </FloatingField>
+            <FloatingField label="রোল *">
               <select
                 value={draft.roleId}
                 onChange={(e) =>
@@ -326,7 +324,7 @@ export default function UsersPage() {
                   </option>
                 ))}
               </select>
-            </label>
+            </FloatingField>
             <Checkbox
               className="check-row"
               checked={draft.isActive}

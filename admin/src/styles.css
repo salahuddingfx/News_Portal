@@ -3850,3 +3850,172 @@ label,
     margin-left: 0;
   }
 }
+
+/* ------------------------- Floating-label fields ------------------------- */
+.fl-field {
+  position: relative;
+  display: block;
+  min-width: 0;
+  --fl-bg: #fff;
+}
+.fl-field > input,
+.fl-field > textarea,
+.fl-field > select,
+.fl-field > .pw-wrap > input,
+.fl-field > .rte-input {
+  width: 100%;
+  padding: 17px 12px 6px;
+  border-radius: 10px;
+  font-size: 14.5px;
+  line-height: 1.4;
+}
+.fl-field > textarea {
+  min-height: 70px;
+  padding: 18px 12px 8px;
+  resize: vertical;
+}
+.fl-field > textarea.mono {
+  font-size: 13.5px;
+}
+.fl-field > select {
+  padding: 16px 12px 7px;
+}
+.fl-field > .pw-wrap {
+  display: block;
+  width: 100%;
+}
+.fl-field > .pw-wrap > input {
+  padding-right: 42px;
+}
+.fl-field > .rte-input {
+  padding-right: 42px;
+}
+.fl-field > .fl-label {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  max-width: calc(100% - 24px);
+  padding: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: #6b7385;
+  background: transparent;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  transition:
+    top 0.16s ease,
+    left 0.16s ease,
+    font-size 0.16s ease,
+    color 0.16s ease,
+    background 0.16s ease,
+    padding 0.16s ease;
+}
+.fl-field > textarea + .fl-label {
+  top: 22px;
+}
+/* Empty select shows its first option inside; keep its label floated. */
+.fl-field:has(> select) > .fl-label,
+.fl-field:focus-within > .fl-label,
+.fl-field.has-value > .fl-label,
+.fl-field:has(input:not(:placeholder-shown)) > .fl-label,
+.fl-field:has(textarea:not(:placeholder-shown)) > .fl-label {
+  top: 0;
+  left: 9px;
+  transform: translateY(-50%);
+  padding: 0 5px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #566072;
+  background: var(--fl-bg);
+}
+.fl-field:focus-within > .fl-label {
+  color: var(--red);
+}
+.fl-field > input:focus,
+.fl-field > textarea:focus,
+.fl-field > select:focus,
+.fl-field .pw-wrap > input:focus {
+  outline: none;
+  border-color: var(--red);
+  box-shadow: 0 0 0 3px rgba(209, 32, 38, 0.12);
+}
+.fl-field > input::placeholder,
+.fl-field > textarea::placeholder,
+.fl-field .pw-wrap > input::placeholder {
+  color: transparent;
+}
+/* Context-aware label mask backgrounds */
+.cat-edit .fl-field {
+  --fl-bg: #f8f9fb;
+}
+.list-editor .fl-field {
+  --fl-bg: #fff;
+}
+.list-editor .fl-field > input,
+.list-editor .fl-field > select {
+  padding: 15px 9px 4px;
+  font-size: 13.5px;
+  border-radius: 8px;
+}
+.list-editor .fl-field > textarea {
+  padding: 15px 9px 5px;
+  font-size: 13.5px;
+  border-radius: 8px;
+}
+.list-editor .fl-field > .fl-label {
+  left: 9px;
+  max-width: calc(100% - 18px);
+  font-size: 13px;
+}
+.list-editor .fl-field:has(> select) > .fl-label,
+.list-editor .fl-field:focus-within > .fl-label,
+.list-editor .fl-field.has-value > .fl-label,
+.list-editor .fl-field:has(input:not(:placeholder-shown)) > .fl-label,
+.list-editor .fl-field:has(textarea:not(:placeholder-shown)) > .fl-label {
+  left: 7px;
+  font-size: 10.5px;
+}
+.list-editor .fl-field > textarea + .fl-label {
+  top: 19px;
+}
+/* Filter bar floating fields */
+.filters .fl-field {
+  flex: 0 0 auto;
+}
+.filters .fl-field > input[type='search'] {
+  width: 300px;
+}
+.filters .fl-field > select {
+  width: auto;
+  min-width: 150px;
+}
+/* Login card auth-error fallback */
+.auth-error-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+@media (max-width: 860px) {
+  .list-editor .fl-field {
+    --fl-bg: #fafbfc;
+  }
+}
+@media (max-width: 560px) {
+  .filters .fl-field {
+    flex: 1 1 100%;
+  }
+  .filters .fl-field > input[type='search'],
+  .filters .fl-field > select {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fl-field > .fl-label {
+    transition: none;
+  }
+}

@@ -81,7 +81,7 @@ export default function ResetPasswordPage() {
                 <PasswordInput
                   value={password}
                   onChange={setPassword}
-                  placeholder="অন্তত ৬ অক্ষর"
+                  placeholder=" "
                   autoComplete="new-password"
                   required
                   autoFocus
@@ -91,7 +91,7 @@ export default function ResetPasswordPage() {
                 <PasswordInput
                   value={confirm}
                   onChange={setConfirm}
-                  placeholder="আবার লিখুন"
+                  placeholder=" "
                   autoComplete="new-password"
                   required
                 />

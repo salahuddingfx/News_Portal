@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import Checkbox from '../../components/Checkbox'
+import FloatingField from '../../components/FloatingField'
 import ListEditor, { type Col } from '../../components/settings/ListEditor'
 import { FileUploader } from '../../components/FileUploader'
 
@@ -60,19 +61,13 @@ const navMoreCols: Col[] = [
 /* ------------------------------ shared fields ------------------------------ */
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <label>
-      {label}
-      {children}
-    </label>
-  )
+  return <FloatingField label={label}>{children}</FloatingField>
 }
 
 function Text({
   label,
   value,
   onChange,
-  placeholder,
   type = 'text',
 }: {
   label: string
@@ -83,7 +78,7 @@ function Text({
 }) {
   return (
     <Field label={label}>
-      <input type={type} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+      <input type={type} value={value} placeholder=" " onChange={(e) => onChange(e.target.value)} />
     </Field>
   )
 }
@@ -287,16 +282,16 @@ function AdSlotEditor({ slot, value, onChange }: { slot: { key: string; label: s
       >
         {slot.label}
       </Checkbox>
-      <label>
-        বিজ্ঞাপনের HTML কোড (AdSense ইত্যাদি) — ছবির চেয়ে এটি থাকলে সেটিই দেখানো হবে
+      <FloatingField label="বিজ্ঞাপনের HTML কোড (AdSense ইত্যাদি)">
         <textarea
           className="mono"
           rows={3}
           value={ad.html ?? ''}
-          placeholder={'<ins class="adsbygoogle" …></ins>'}
+          placeholder=" "
           onChange={(e) => set('html', e.target.value)}
         />
-      </label>
+      </FloatingField>
+      <span className="muted small">ছবির চেয়ে HTML কোড থাকলে সেটিই দেখানো হবে।</span>
       <FileUploader
         label="বিজ্ঞাপনের ছবি (HTML না থাকলে এটি দেখানো হবে)"
         value={ad.image ?? ''}
@@ -305,14 +300,22 @@ function AdSlotEditor({ slot, value, onChange }: { slot: { key: string; label: s
         hint="আপলোড করলে URL নিচের ঘরেও বসবে; নিচে সরাসরি লিংকও দেওয়া যায়।"
       />
       <div className="form-grid">
-        <label>
-          অথবা ছবির URL
-          <input type="text" value={ad.image ?? ''} placeholder="https://…" onChange={(e) => set('image', e.target.value)} />
-        </label>
-        <label>
-          ছবিতে ক্লিক করলে যে লিংকে যাবে
-          <input type="text" value={ad.href ?? ''} placeholder="https://…" onChange={(e) => set('href', e.target.value)} />
-        </label>
+        <FloatingField label="অথবা ছবির URL">
+          <input
+            type="text"
+            value={ad.image ?? ''}
+            placeholder=" "
+            onChange={(e) => set('image', e.target.value)}
+          />
+        </FloatingField>
+        <FloatingField label="ছবিতে ক্লিক করলে যে লিংকে যাবে">
+          <input
+            type="text"
+            value={ad.href ?? ''}
+            placeholder=" "
+            onChange={(e) => set('href', e.target.value)}
+          />
+        </FloatingField>
       </div>
     </section>
   )
