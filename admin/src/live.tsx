@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react'
 import { API_BASE, getToken } from './api'
+import { useAuth } from './auth'
 
 /**
  * Live updates over Server-Sent Events.
@@ -59,6 +60,8 @@ function matchesType(type: string, wanted: string[]) {
 }
 
 export function LiveProvider({ children }: { children: ReactNode }) {
+  const { user } = useAuth()
+  const authed = !!user
   const [status, setStatus] = useState<LiveStatus>('connecting')
   const listenersRef = useRef<Map<number, Listener>>(new Map())
   const nextKeyRef = useRef(1)
@@ -72,8 +75,17 @@ export function LiveProvider({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => {
+    // Wait until the session check (/api/admin/me) has succeeded before the
+    // long-lived SSE stream opens. On page reload this keeps the auth check
+    // from competing with a held PHP worker, and the short delay lets the
+    // first page data load cleanly before the stream starts.
+    if (!authed) {
+      setStatus('offline')
+      return
+    }
     let stopped = false
     let controller: AbortController | null = null
+    let startTimer: ReturnType<typeof setTimeout> | null = null
     let retryTimer: ReturnType<typeof setTimeout> | null = null
     let lastId = 0
 
@@ -163,13 +175,16 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     }
 
     setStatus('connecting')
-    void connect()
+    startTimer = setTimeout(() => {
+      void connect()
+    }, 600)
     return () => {
       stopped = true
+      if (startTimer) clearTimeout(startTimer)
       controller?.abort()
       if (retryTimer) clearTimeout(retryTimer)
     }
-  }, [])
+  }, [authed])
 
   const value = useMemo<LiveContextValue>(() => ({ status, subscribe }), [status, subscribe])
 

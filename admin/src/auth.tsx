@@ -74,11 +74,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     userRef.current = null
     setUser(null)
     setLoading(false)
-    setAuthError(
-      lastError instanceof Error && lastError.message
+    const message =
+      lastError instanceof ApiError && lastError.message
         ? lastError.message
-        : 'সার্ভারের সাথে সংযোগ করা যায়নি।'
-    )
+        : 'সার্ভারের সাথে সংযোগ করা যায়নি — ইন্টারনেট বা API সার্ভার চেক করে আবার চেষ্টা করুন।'
+    setAuthError(message)
   }
 
   useEffect(() => {
