@@ -3787,3 +3787,66 @@ label,
     line-height: 1.3;
   }
 }
+
+
+/* --------------------------- Icon alignment polish --------------------------- */
+.fu-main {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.fu-main svg {
+  flex-shrink: 0;
+  color: var(--red);
+}
+.fu-zone:hover .fu-main svg,
+.fu-zone.is-drag .fu-main svg,
+.fu-zone:hover .fu-main,
+.fu-zone.is-drag .fu-main {
+  color: var(--red);
+}
+.image-url-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.list-editor .cell-actions .link-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid #e6e9ef;
+  border-radius: 8px;
+  background: #f4f5f7;
+  color: #5a6272;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.list-editor .cell-actions .link-btn:hover {
+  background: #fff6f6;
+  border-color: #f3d3d5;
+  color: var(--red);
+  text-decoration: none;
+}
+.list-editor .cell-actions .link-btn.danger {
+  width: auto;
+  padding: 0 10px;
+  background: #fff6f6;
+  border-color: #f3d3d5;
+  color: #b02a30;
+}
+.is-danger.link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+@media (max-width: 860px) {
+  .list-editor .table td.cell-actions {
+    gap: 8px;
+  }
+  .list-editor .cell-actions .link-btn {
+    margin-left: 0;
+  }
+}

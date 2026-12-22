@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { ArrowLeft, Minus, Plus } from 'lucide-react'
 import {
   createPost,
   getPost,
@@ -115,7 +116,8 @@ export default function PostFormPage() {
       <header className="page-head">
         <h1>{postId ? 'খবর সম্পাদনা' : 'নতুন খবর'}</h1>
         <Link className="btn btn-ghost" to="/posts">
-          ← তালিকা
+          <ArrowLeft size={15} aria-hidden="true" />
+          তালিকা
         </Link>
       </header>
 
@@ -189,7 +191,17 @@ export default function PostFormPage() {
             className="image-url-toggle"
             onClick={() => setShowImageUrl((prev) => !prev)}
           >
-            {showImageUrl ? '− URL বাক্স লুকান' : '+ URL দিয়ে ছবি দিন'}
+            {showImageUrl ? (
+              <>
+                <Minus size={14} aria-hidden="true" />
+                URL বাক্স লুকান
+              </>
+            ) : (
+              <>
+                <Plus size={14} aria-hidden="true" />
+                URL দিয়ে ছবি দিন
+              </>
+            )}
           </button>
           {showImageUrl && (
             <label className="image-url-box">

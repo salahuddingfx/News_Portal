@@ -12,6 +12,9 @@ namespace App;
  */
 class Media
 {
+    /** Maximum image upload size (MB) accepted by the API and admin UI. */
+    public const MAX_UPLOAD_MB = 20;
+
     /** Normalize a value (string / array / JSON settings) to relative upload paths. */
     public static function normalize($value)
     {

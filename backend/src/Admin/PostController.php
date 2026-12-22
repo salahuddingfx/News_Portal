@@ -293,6 +293,9 @@ class PostController
         $files = $request->getUploadedFiles();
         if (!empty($files['image']) && $files['image']->getError() === UPLOAD_ERR_OK) {
             $file = $files['image'];
+            if ($file->getSize() > Media::MAX_UPLOAD_MB * 1024 * 1024) {
+                return '';
+            }
             $extMap = array(
                 'image/jpeg' => 'jpg',
                 'image/png' => 'png',

@@ -1,5 +1,6 @@
 import { useRef, useState, type DragEvent } from 'react'
 import { uploadFileWithProgress } from '../api'
+import { MAX_UPLOAD_MB } from '../uploadLimits'
 import UserAvatar from './UserAvatar'
 
 interface AvatarUploaderProps {
@@ -18,7 +19,7 @@ export default function AvatarUploader({
   value,
   onChange,
   label = 'প্রোফাইল ছবি',
-  maxMB = 3,
+  maxMB = MAX_UPLOAD_MB,
 }: AvatarUploaderProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [dragOver, setDragOver] = useState(false)
@@ -89,7 +90,7 @@ export default function AvatarUploader({
             ? `আপলোড হচ্ছে… ${percent}%`
             : value
               ? 'নতুন ছবি দিলে এটি বদলে যাবে'
-              : 'ছবি টেনে আনুন বা বাছুন — সর্বোচ্চ ৩ MB'}
+              : `ছবি টেনে আনুন বা বাছুন — সর্বোচ্চ ${maxMB} MB`}
         </span>
         {busy ? (
           <div className="fu-bar avatar-upload-bar">

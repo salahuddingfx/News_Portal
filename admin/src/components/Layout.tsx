@@ -289,7 +289,7 @@ export default function Layout() {
 
           <a href={SITE_URL} target="_blank" rel="noopener noreferrer">
             <ExternalLink size={16} className="nav-ic" />
-            সাইট দেখুন ↗
+            সাইট দেখুন
           </a>
         </nav>
         <div className="sidebar-foot">
@@ -396,7 +396,7 @@ export default function Layout() {
                     onClick={() => setProfileOpen(false)}
                   >
                     <ExternalLink size={16} />
-                    সাইট দেখুন ↗
+                    সাইট দেখুন
                   </a>
                   <div className="profile-menu-sep" />
                   <button

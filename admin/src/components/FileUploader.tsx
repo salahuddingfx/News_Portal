@@ -1,5 +1,7 @@
 import { useRef, useState, type DragEvent } from 'react'
+import { ImagePlus } from 'lucide-react'
 import { uploadFileWithProgress, publicImageUrl } from '../api'
+import { MAX_UPLOAD_MB } from '../uploadLimits'
 
 interface FileUploaderProps {
   /** Current image URL ('' = কিছু নেই)। */
@@ -45,7 +47,7 @@ export function FileUploader({
   hint,
   compact = false,
   onRemove,
-  maxMB = 5,
+  maxMB = MAX_UPLOAD_MB,
   previewBg,
 }: FileUploaderProps) {
   const inputRef = useRef<HTMLInputElement>(null)
@@ -171,7 +173,10 @@ export function FileUploader({
           tabIndex={0}
           {...dragProps}
         >
-          <span className="fu-main">📷 ছবি টেনে আনুন বা ক্লিক করে বেছে নিন</span>
+          <span className="fu-main">
+            <ImagePlus size={compact ? 15 : 18} aria-hidden="true" />
+            ছবি টেনে আনুন বা ক্লিক করে বেছে নিন
+          </span>
           <span className="fu-sub">JPG, PNG, WEBP, GIF — সর্বোচ্চ {maxMB} MB</span>
         </div>
       )}

@@ -36,6 +36,7 @@ import {
   X,
 } from 'lucide-react'
 import { API_BASE, publicImageUrl, SITE_URL, uploadFileWithProgress } from '../api'
+import { MAX_UPLOAD_MB } from '../uploadLimits'
 import '../editor.css'
 
 interface Props {
@@ -453,8 +454,8 @@ export default function RichTextEditor({ value, onChange, placeholder }: Props) 
       setError('শুধু ছবির ফাইল (JPG, PNG, WEBP, GIF) আপলোড করা যাবে।')
       return
     }
-    if (file.size > 5 * 1024 * 1024) {
-      setError('ছবির আকার সর্বোচ্চ 5 MB হতে পারবে।')
+    if (file.size > MAX_UPLOAD_MB * 1024 * 1024) {
+      setError(`ছবির আকার সর্বোচ্চ ${MAX_UPLOAD_MB} MB হতে পারবে।`)
       return
     }
     setError('')

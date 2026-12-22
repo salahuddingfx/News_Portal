@@ -1,3 +1,4 @@
+import { ArrowDown, ArrowUp, Plus } from 'lucide-react'
 import Checkbox from '../Checkbox'
 import { FileUploader } from '../FileUploader'
 
@@ -23,7 +24,7 @@ interface Props {
  * Generic reorderable row editor used by every settings list
  * (navbar items, footer links, videos, team members …).
  */
-export default function ListEditor({ rows, cols, onChange, addLabel = '+ যোগ করুন', onAdd, empty = 'কিছু নেই।' }: Props) {
+export default function ListEditor({ rows, cols, onChange, addLabel = 'যোগ করুন', onAdd, empty = 'কিছু নেই।' }: Props) {
   function setRow(index: number, key: string, value: unknown) {
     const next = rows.map((row, i) => (i === index ? { ...row, [key]: value } : row))
     onChange(next)
@@ -49,6 +50,7 @@ export default function ListEditor({ rows, cols, onChange, addLabel = '+ যো�
         </div>
         {onAdd && (
           <button type="button" className="btn" onClick={onAdd}>
+            <Plus size={15} aria-hidden="true" />
             {addLabel}
           </button>
         )}
@@ -129,11 +131,23 @@ export default function ListEditor({ rows, cols, onChange, addLabel = '+ যো�
                 </td>
               ))}
               <td className="cell-actions">
-                <button type="button" className="link-btn" onClick={() => move(index, -1)} title="উপরে">
-                  ↑
+                <button
+                  type="button"
+                  className="link-btn"
+                  onClick={() => move(index, -1)}
+                  title="উপরে"
+                  aria-label="উপরে"
+                >
+                  <ArrowUp size={15} aria-hidden="true" />
                 </button>
-                <button type="button" className="link-btn" onClick={() => move(index, 1)} title="নিচে">
-                  ↓
+                <button
+                  type="button"
+                  className="link-btn"
+                  onClick={() => move(index, 1)}
+                  title="নিচে"
+                  aria-label="নিচে"
+                >
+                  <ArrowDown size={15} aria-hidden="true" />
                 </button>
                 <button type="button" className="link-btn danger" onClick={() => remove(index)}>
                   মুছুন
@@ -145,6 +159,7 @@ export default function ListEditor({ rows, cols, onChange, addLabel = '+ যো�
       </table>
       {onAdd && (
         <button type="button" className="btn" style={{ marginTop: 8 }} onClick={onAdd}>
+          <Plus size={15} aria-hidden="true" />
           {addLabel}
         </button>
       )}

@@ -24,11 +24,24 @@ class UploadController
             return $deny;
         }
         $files = $request->getUploadedFiles();
-        if (empty($files['file']) || $files['file']->getError() !== UPLOAD_ERR_OK) {
+        if (empty($files['file'])) {
             return json_response($response, array('error' => 'ছবি আপলোড করা যায়নি।'), 422);
         }
-
         $file = $files['file'];
+        $uploadError = $file->getError();
+        if ($uploadError === UPLOAD_ERR_INI_SIZE || $uploadError === UPLOAD_ERR_FORM_SIZE) {
+            return json_response($response, array('error' => 'ফাইলটি সার্ভারের সর্বোচ্চ সীমার চেয়ে বড়।'), 422);
+        }
+        if ($uploadError !== UPLOAD_ERR_OK) {
+            return json_response($response, array('error' => 'ছবি আপলোড করা যায়নি।'), 422);
+        }
+        if ($file->getSize() > \App\Media::MAX_UPLOAD_MB * 1024 * 1024) {
+            return json_response(
+                $response,
+                array('error' => 'ছবির আকার সর্বোচ্চ ' . \App\Media::MAX_UPLOAD_MB . ' MB হতে পারবে।'),
+                422
+            );
+        }
         $extMap = array(
             'image/jpeg' => 'jpg',
             'image/png' => 'png',

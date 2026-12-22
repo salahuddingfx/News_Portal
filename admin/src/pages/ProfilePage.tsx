@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { CalendarDays, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, CalendarDays, ShieldCheck } from 'lucide-react'
 import { updateProfile } from '../api'
 import { useAuth } from '../auth'
 import AvatarUploader from '../components/AvatarUploader'
@@ -132,7 +132,8 @@ export default function ProfilePage() {
           </p>
         </div>
         <Link className="btn btn-ghost" to="/dashboard">
-          ← ড্যাশবোর্ড
+          <ArrowLeft size={15} aria-hidden="true" />
+          ড্যাশবোর্ড
         </Link>
       </header>
 

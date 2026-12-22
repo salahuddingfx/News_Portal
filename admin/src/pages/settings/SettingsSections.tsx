@@ -141,7 +141,7 @@ export function NavSection({ value, onChange }: { value: Bag; onChange: (v: Bag)
         <ListEditor
           rows={navCatsToEditor(cats)}
           cols={navCatCols}
-          addLabel="+ নতুন মেনু আইটেম"
+          addLabel="নতুন মেনু আইটেম"
           empty="কোনো মেনু নেই।"
           onChange={(rows) => onChange({ ...value, categories: navCatsFromEditor(rows, cats) })}
           onAdd={() =>
@@ -161,7 +161,7 @@ export function NavSection({ value, onChange }: { value: Bag; onChange: (v: Bag)
         <ListEditor
           rows={more.map((m) => ({ name: m.name ?? '', href: m.href ?? '', enabled: m.enabled !== false }))}
           cols={navMoreCols}
-          addLabel="+ আইটেম যোগ"
+          addLabel="আইটেম যোগ"
           onChange={(rows) => onChange({ ...value, more: rows })}
           onAdd={() => onChange({ ...value, more: [...more, { name: 'নতুন', href: '/about', enabled: true }] })}
         />
@@ -265,7 +265,7 @@ export function VideoSection({ value, onChange }: { value: Bag; onChange: (v: Ba
             { key: 'id', label: 'ভিডিও ID', placeholder: 'dQw4w9WgXcQ' },
             { key: 'title', label: 'শিরোনাম' },
           ]}
-          addLabel="+ ভিডিও যোগ করুন"
+          addLabel="ভিডিও যোগ করুন"
           empty="কোনো ভিডিও নেই — সেকশনে “শীঘ্রই যুক্ত হবে” দেখাবে।"
           onChange={(rows) => onChange({ ...value, items: rows })}
           onAdd={() => onChange({ ...value, items: [...items, { id: '', title: '' }] })}
@@ -358,7 +358,7 @@ export function TeamSection({ value, onChange }: { value: Bag; onChange: (v: Bag
           <ListEditor
             rows={Array.isArray(group.members) ? group.members : []}
             cols={memberCols}
-            addLabel="+ সদস্য যোগ"
+            addLabel="সদস্য যোগ"
             onChange={(rows) => setGroup(gi, { ...group, members: rows })}
             onAdd={() =>
               setGroup(gi, {
