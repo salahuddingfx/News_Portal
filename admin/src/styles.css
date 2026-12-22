@@ -2427,3 +2427,75 @@ textarea.mono {
     transition: none;
   }
 }
+
+/* Live updates (SSE) status pill in the topbar */
+.live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fafbfc;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #9ca3af;
+  flex-shrink: 0;
+}
+.live-pill.is-live {
+  color: #0f7b3f;
+  border-color: #bfe6cf;
+  background: #f2fbf5;
+}
+.live-pill.is-live .live-dot {
+  background: #16a34a;
+  animation: live-pulse 1.8s ease-out infinite;
+}
+.live-pill.is-connecting {
+  color: #8a5a00;
+  border-color: #f0dfb5;
+  background: #fffaf0;
+}
+.live-pill.is-connecting .live-dot {
+  background: #d97706;
+}
+.live-pill.is-offline {
+  color: #9b1c1c;
+  border-color: #f2c9c9;
+  background: #fff5f5;
+}
+.live-pill.is-offline .live-dot {
+  background: #dc2626;
+}
+@keyframes live-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.45);
+  }
+  70% {
+    box-shadow: 0 0 0 6px rgba(22, 163, 74, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(22, 163, 74, 0);
+  }
+}
+@media (max-width: 900px) {
+  .live-pill {
+    padding: 5px 7px;
+  }
+  .live-pill .live-text {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-pill.is-live .live-dot {
+    animation: none;
+  }
+}
