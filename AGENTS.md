@@ -198,6 +198,17 @@ Top-level: প্রচ্ছদ, কক্সবাজার, চট্টগ�
 
 ## Last verified
 
+- 2026-12-22 (3): **dashboard charts customized** — `admin/src/pages/DashboardPage.tsx`
+  + `admin/src/styles.css`: visitor trend area chart with layered red/slate
+  gradients, dashed cursor, white-ringed active dots, Bengali numeric axis
+  ticks and a brand legend pill; horizontal bar charts (hot posts + locations)
+  use per-color horizontal gradients, rounded 18px bars, Bengali value ticks,
+  softer grid/cursor; custom tooltip restyled with divider/shadow/tabular
+  numbers; hot-topic CSS bars get gradient fill, inset track and gold/silver/
+  bronze top-3 rank badges. Verified with seeded temp traffic in headless Chrome
+  at 1440/390/320: 3 Recharts charts + 3 topic bars render, tooltip appears,
+  zero overflow/console/network errors, screenshots reviewed; temp visits/events/
+  tokens cleaned (1 user, 18 posts, 17 categories, 0 visits/tokens); `admin npm run build` passes; `admin/dist` rebuilt.
 - 2026-12-22 (2): **custom horizontal + vertical scrollbars everywhere** — public
   site (`src/app/globals.css`) and admin (`admin/src/styles.css`) now share a
   polished 10px pill scrollbar with light/dark-aware track/thumb/hover/active

@@ -214,7 +214,7 @@ function ChartTooltip({
   )
 }
 
-const AXIS_TICK = { fontSize: 12, fill: '#6b7280' }
+const AXIS_TICK = { fontSize: 12, fill: '#7b8491' }
 
 interface ChartRow {
   label: string
@@ -234,20 +234,33 @@ function HorizontalBars({
   color?: string
   title?: string
 }) {
+  const isSlate = color.toUpperCase() === '#2F343F'
+  const gradientEnd = isSlate ? '#6C7485' : '#F26A6F'
+  const cursorFill = isSlate ? 'rgba(47,52,63,0.07)' : 'rgba(209,32,38,0.07)'
+  const gradientId = `barGrad-${color.replace(/[^a-zA-Z0-9]/g, '')}`
+
   return (
     <div className="chart-box" style={{ height }}>
-      <ResponsiveContainer width="100%" height="100%">
+      <ResponsiveContainer width="100%" height="100%" debounce={80}>
         <BarChart
           data={rows}
           layout="vertical"
-          margin={{ top: 4, right: 18, left: 4, bottom: 0 }}
-          barCategoryGap={12}
+          margin={{ top: 6, right: 22, left: 4, bottom: 2 }}
+          barCategoryGap={14}
         >
-          <CartesianGrid strokeDasharray="3 3" stroke="#e8eaee" horizontal={false} />
+          <defs>
+            <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor={color} stopOpacity={1} />
+              <stop offset="100%" stopColor={gradientEnd} stopOpacity={0.95} />
+            </linearGradient>
+          </defs>
+          <CartesianGrid strokeDasharray="4 6" stroke="#eceef2" horizontal={false} />
           <XAxis
             type="number"
             allowDecimals={false}
             tick={AXIS_TICK}
+            tickFormatter={(value) => num(Number(value))}
+            tickMargin={8}
             tickLine={false}
             axisLine={false}
           />
@@ -255,12 +268,25 @@ function HorizontalBars({
             type="category"
             dataKey="label"
             width={140}
-            tick={{ fontSize: 12, fill: '#2f343f' }}
+            tick={{ fontSize: 12, fill: '#3f4654', fontWeight: 600 }}
+            tickMargin={8}
             tickLine={false}
             axisLine={false}
           />
-          <Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgba(47,52,63,0.06)' }} />
-          <Bar dataKey="views" name={title} fill={color} radius={[0, 4, 4, 0]} barSize={16} />
+          <Tooltip
+            content={<ChartTooltip />}
+            cursor={{ fill: cursorFill }}
+            wrapperStyle={{ outline: 'none' }}
+          />
+          <Bar
+            dataKey="views"
+            name={title}
+            fill={`url(#${gradientId})`}
+            radius={[0, 8, 8, 0]}
+            barSize={18}
+            animationDuration={700}
+            animationEasing="ease-out"
+          />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -443,56 +469,84 @@ export default function DashboardPage() {
             এখনো কোনো ভিজিটর ডেটা নেই — সাইটে ভিজিট এলে এখানে ট্রেন্ড দেখা যাবে।
           </div>
         ) : (
-          <div className="chart-box" style={{ height: 270 }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={trendRows} margin={{ top: 8, right: 12, left: -10, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="viewsFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#D12026" stopOpacity={0.28} />
-                    <stop offset="100%" stopColor="#D12026" stopOpacity={0.02} />
-                  </linearGradient>
-                  <linearGradient id="visitorsFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#2F343F" stopOpacity={0.2} />
-                    <stop offset="100%" stopColor="#2F343F" stopOpacity={0.02} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e8eaee" vertical={false} />
-                <XAxis
-                  dataKey="label"
-                  tick={AXIS_TICK}
-                  tickLine={false}
-                  axisLine={false}
-                  minTickGap={14}
-                />
-                <YAxis
-                  allowDecimals={false}
-                  tick={AXIS_TICK}
-                  tickLine={false}
-                  axisLine={false}
-                  width={40}
-                />
-                <Tooltip content={<ChartTooltip />} />
-                <Area
-                  type="monotone"
-                  dataKey="views"
-                  name="পেজভিউ"
-                  stroke="#D12026"
-                  strokeWidth={2}
-                  fill="url(#viewsFill)"
-                  activeDot={{ r: 4 }}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="visitors"
-                  name="ইউনিক ভিজিটর"
-                  stroke="#2F343F"
-                  strokeWidth={1.8}
-                  fill="url(#visitorsFill)"
-                  activeDot={{ r: 4 }}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
+          <>
+            <div className="chart-legend" aria-hidden="true">
+              <span className="chart-legend-item">
+                <span className="chart-legend-swatch is-views" /> পেজভিউ
+              </span>
+              <span className="chart-legend-item">
+                <span className="chart-legend-swatch is-visitors" /> ইউনিক ভিজিটর
+              </span>
+            </div>
+            <div className="chart-box" style={{ height: 270 }}>
+              <ResponsiveContainer width="100%" height="100%" debounce={80}>
+                <AreaChart data={trendRows} margin={{ top: 8, right: 14, left: -10, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="viewsFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#D12026" stopOpacity={0.34} />
+                      <stop offset="55%" stopColor="#D12026" stopOpacity={0.12} />
+                      <stop offset="100%" stopColor="#D12026" stopOpacity={0.02} />
+                    </linearGradient>
+                    <linearGradient id="visitorsFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#2F343F" stopOpacity={0.24} />
+                      <stop offset="55%" stopColor="#2F343F" stopOpacity={0.08} />
+                      <stop offset="100%" stopColor="#2F343F" stopOpacity={0.015} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="4 6" stroke="#eceef2" vertical={false} />
+                  <XAxis
+                    dataKey="label"
+                    tick={AXIS_TICK}
+                    tickMargin={10}
+                    tickLine={false}
+                    axisLine={false}
+                    minTickGap={14}
+                  />
+                  <YAxis
+                    allowDecimals={false}
+                    tick={AXIS_TICK}
+                    tickFormatter={(value) => num(Number(value))}
+                    tickMargin={8}
+                    tickLine={false}
+                    axisLine={false}
+                    width={44}
+                  />
+                  <Tooltip
+                    content={<ChartTooltip />}
+                    cursor={{
+                      stroke: '#D12026',
+                      strokeOpacity: 0.35,
+                      strokeWidth: 1.5,
+                      strokeDasharray: '4 4',
+                    }}
+                    wrapperStyle={{ outline: 'none' }}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="views"
+                    name="পেজভিউ"
+                    stroke="#D12026"
+                    strokeWidth={2.5}
+                    fill="url(#viewsFill)"
+                    dot={false}
+                    activeDot={{ r: 5, strokeWidth: 2, stroke: '#fff', fill: '#D12026' }}
+                    animationDuration={800}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="visitors"
+                    name="ইউনিক ভিজিটর"
+                    stroke="#2F343F"
+                    strokeWidth={2}
+                    fill="url(#visitorsFill)"
+                    dot={false}
+                    activeDot={{ r: 5, strokeWidth: 2, stroke: '#fff', fill: '#2F343F' }}
+                    animationDuration={800}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </>
         )}
       </section>
 
