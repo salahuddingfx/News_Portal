@@ -427,16 +427,20 @@ export default function DashboardPage() {
 
       {error && <div className="flash flash-error">{error}</div>}
 
-      <div className="stat-grid">
-        <StatCard icon={Newspaper} value={stats.stats.published} label="প্রকাশিত খবর" />
-        <StatCard icon={FileText} value={stats.stats.draft} label="খসড়া" />
-        <StatCard icon={Trash2} value={stats.stats.trash} label="ট্র্যাশ" />
-        <StatCard icon={FolderTree} value={stats.stats.categories} label="ক্যাটাগরি" />
-        <StatCard icon={UserRound} value={stats.stats.users} label="ব্যবহারকারী" />
-        <StatCard icon={Users} value={summary.totalVisitors} label="মোট ভিজিটর" accent />
-        <StatCard icon={TrendingUp} value={summary.totalViews} label="মোট পেজভিউ" accent />
-        <StatCard icon={Activity} value={summary.todayVisitors} label="আজকের ভিজিটর" accent />
-        <StatCard icon={Eye} value={summary.todayViews} label="আজকের পেজভিউ" accent />
+      <div className="dash-stats">
+        <div className="stat-grid stat-grid-content">
+          <StatCard icon={Newspaper} value={stats.stats.published} label="প্রকাশিত খবর" />
+          <StatCard icon={FileText} value={stats.stats.draft} label="খসড়া" />
+          <StatCard icon={Trash2} value={stats.stats.trash} label="ট্র্যাশ" />
+          <StatCard icon={FolderTree} value={stats.stats.categories} label="ক্যাটাগরি" />
+        </div>
+        <div className="stat-grid stat-grid-traffic">
+          <StatCard icon={UserRound} value={stats.stats.users} label="ব্যবহারকারী" />
+          <StatCard icon={Users} value={summary.totalVisitors} label="মোট ভিজিটর" accent />
+          <StatCard icon={TrendingUp} value={summary.totalViews} label="মোট পেজভিউ" accent />
+          <StatCard icon={Activity} value={summary.todayVisitors} label="আজকের ভিজিটর" accent />
+          <StatCard icon={Eye} value={summary.todayViews} label="আজকের পেজভিউ" accent />
+        </div>
       </div>
 
       {/* Visitor trend */}
@@ -551,7 +555,7 @@ export default function DashboardPage() {
       </section>
 
       {/* Hot posts + hot topics */}
-      <div className="two-col">
+      <div className="two-col dash-split">
         <section className="panel">
           <div className="panel-head">
             <h2>গরম খবর</h2>

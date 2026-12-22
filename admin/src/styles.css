@@ -2687,3 +2687,120 @@ textarea.mono {
     animation: none;
   }
 }
+
+
+/* ---------------------- Dashboard layout refinements ---------------------- */
+.dash-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.dash-stats .stat-grid {
+  margin-bottom: 0;
+  gap: 14px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.dash-stats .stat-grid-traffic {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.dash-stats .stat {
+  min-height: 92px;
+  justify-content: flex-end;
+}
+.dash-stats .stat-label {
+  line-height: 1.35;
+}
+.dash-split {
+  align-items: stretch;
+  margin-bottom: 20px;
+}
+.dash-split > .panel {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 0;
+}
+.dash-split .topic-list {
+  flex: 1;
+  justify-content: center;
+}
+.dash-split .chart-box {
+  flex: 1;
+}
+
+@media (max-width: 1100px) {
+  .dash-stats .stat {
+    padding: 13px 13px;
+    min-height: 86px;
+  }
+  .dash-stats .stat-num {
+    font-size: 26px;
+  }
+  .dash-stats .stat-label {
+    font-size: 12.5px;
+  }
+  .dash-stats .stat-ic {
+    top: 10px;
+    right: 10px;
+  }
+}
+
+@media (max-width: 760px) {
+  .dash-stats {
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .dash-stats .stat-grid {
+    gap: 12px;
+  }
+  .dash-stats .stat-grid-traffic {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .dash-stats .stat-grid-traffic .stat {
+    grid-column: span 2;
+  }
+  .dash-stats .stat-grid-traffic .stat:nth-child(4),
+  .dash-stats .stat-grid-traffic .stat:nth-child(5) {
+    grid-column: span 3;
+  }
+  .dash-split {
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+}
+
+@media (max-width: 560px) {
+  .dash-stats .stat-grid-content,
+  .dash-stats .stat-grid-traffic {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .dash-stats .stat-grid-traffic .stat,
+  .dash-stats .stat-grid-traffic .stat:nth-child(4),
+  .dash-stats .stat-grid-traffic .stat:nth-child(5) {
+    grid-column: auto;
+  }
+  .dash-stats .stat-grid-traffic .stat:last-child {
+    grid-column: 1 / -1;
+  }
+  .dash-stats .stat {
+    padding: 12px 13px;
+    min-height: 82px;
+  }
+  .dash-stats .stat-num {
+    font-size: 24px;
+  }
+  .dash-stats .stat-label {
+    font-size: 12.5px;
+  }
+  .dash-stats .stat-ic {
+    top: 10px;
+    right: 10px;
+  }
+  .dash-split {
+    gap: 14px;
+  }
+  .dash-split .topic-list {
+    justify-content: flex-start;
+  }
+}
