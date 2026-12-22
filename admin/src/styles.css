@@ -3723,3 +3723,67 @@ label,
     animation: none;
   }
 }
+
+/* ------------------------- Modern polish refinements ------------------------- */
+.profile-hero-id h2 {
+  padding-left: 0;
+  margin: 0 0 2px;
+  font-size: 21px;
+}
+.profile-hero-id h2::before {
+  display: none;
+}
+.table-wrap .table .cell-actions a,
+.table-wrap .table .cell-actions .link-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 6px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  vertical-align: middle;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.table-wrap .table .cell-actions a {
+  color: #b0171c;
+  background: #fff6f6;
+  border: 1px solid #f3d3d5;
+}
+.table-wrap .table .cell-actions a:hover {
+  color: #8f1216;
+  background: #fdeaea;
+  border-color: #eab9bc;
+}
+.table-wrap .table .cell-actions .link-btn {
+  color: #5a6272;
+  background: #f4f5f7;
+  border: 1px solid #e6e9ef;
+}
+.table-wrap .table .cell-actions .link-btn:hover {
+  color: var(--red);
+  background: #fff6f6;
+  border-color: #f3d3d5;
+}
+.table-wrap .table .cell-actions .link-btn.danger {
+  color: #b02a30;
+  background: #fff6f6;
+  border-color: #f3d3d5;
+}
+.table-wrap .table .cell-actions .link-btn.danger:hover {
+  color: #8a1a1f;
+  background: #fdeaea;
+  border-color: #eab9bc;
+}
+@media (max-width: 900px) {
+  .sidebar-foot .who-role {
+    display: block;
+    margin-left: 0;
+    margin-top: 1px;
+  }
+  .sidebar-foot .who {
+    line-height: 1.3;
+  }
+}
