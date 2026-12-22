@@ -33,7 +33,7 @@ photo uploads for every user (topbar/menu/list avatars).
 
 - Bengali RTL-friendly typography (SolaimanLipi) and Focus red (`#D12026`) theme.
 - News sections: প্রচ্ছদ, কক্সবাজার (9 upazilas), চট্টগ্রাম, জাতীয়, আন্তর্জাতিক,
-  রাজনীতি (হাইকোর্ট), জলবায়ু ও পরিবেশ, শিক্ষা, খেলাধুলা, বিনোদন and আরও.
+  রাজনীতি, জলবায়ু ও পরিবেশ, শিক্ষা, খেলাধুলা, বিনোদন and আরও.
 - Article pages with reading progress/time, share buttons, related stories and
   previous/next navigation.
 - Location finder (বিভাগ → জেলা → উপজেলা) with `/location`, search, category

@@ -42,7 +42,7 @@ $defaults = array(
             array('name' => 'চট্টগ্রাম', 'slug' => 'চট্টগ্রাম', 'href' => '/topic/চট্টগ্রাম', 'subcategories' => array(), 'enabled' => true),
             array('name' => 'জাতীয়', 'slug' => 'জাতীয়', 'href' => '/topic/জাতীয়', 'subcategories' => array(), 'enabled' => true),
             array('name' => 'আন্তর্জাতিক', 'slug' => 'আন্তর্জাতিক', 'href' => '/topic/আন্তর্জাতিক', 'subcategories' => array(), 'enabled' => true),
-            array('name' => 'রাজনীতি', 'slug' => 'রাজনীতি', 'href' => '/topic/রাজনীতি', 'subcategories' => array('হাইকোর্ট'), 'enabled' => true),
+            array('name' => 'রাজনীতি', 'slug' => 'রাজনীতি', 'href' => '/topic/রাজনীতি', 'subcategories' => array(), 'enabled' => true),
             array('name' => 'জলবায়ু ও পরিবেশ', 'slug' => 'জলবায়ু', 'href' => '/topic/জলবায়ু', 'subcategories' => array(), 'enabled' => true),
             array('name' => 'শিক্ষা', 'slug' => 'শিক্ষা', 'href' => '/topic/শিক্ষা', 'subcategories' => array(), 'enabled' => true),
             array('name' => 'খেলাধুলা', 'slug' => 'খেলাধুলা', 'href' => '/topic/খেলাধুলা', 'subcategories' => array(), 'enabled' => true),

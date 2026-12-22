@@ -44,9 +44,7 @@ export const NAV_CATEGORIES = [
     "name": "রাজনীতি",
     "slug": "রাজনীতি",
     "href": "/topic/রাজনীতি",
-    "subcategories": [
-      "হাইকোর্ট"
-    ]
+    "subcategories": []
   },
   {
     "name": "জলবায়ু ও পরিবেশ",

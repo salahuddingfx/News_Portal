@@ -146,7 +146,7 @@ This is a rebrand of a Dhaka Mail clone. Preserve the cloned layout and responsi
 Top-level: প্রচ্ছদ, কক্সবাজার, চট্টগ্রাম, জাতীয়, আন্তর্জাতিক, রাজনীতি, জলবায়ু ও পরিবেশ, শিক্ষা, খেলাধুলা, বিনোদন, আরও.
 
 - কক্সবাজার dropdown: 9 upazilas — কক্সবাজার সদর, উখিয়া, টেকনাফ, চকরিয়া, রামু, মহেশখালী, কুতুবদিয়া, পেকুয়া, ঈদগাঁও.
-- রাজনীতি dropdown: হাইকোর্ট only.
+- রাজনীতি has no dropdown (plain link to `/topic/রাজনীতি`); `/topic/হাইকোর্ট` still resolves directly if opened.
 - More: মেধাবৃত্তি, সব খবর, ফোকাস কক্সবাজার, আমাদের টিম, ক্যারিয়ার, যোগাযোগ.
 - `/converter` is hidden from the header and navbar (removed from `NAV_MORE`); the route itself still works via direct URL.
 - "চট্টগ্রাম" nav label maps to `/topic/চট্টগ্রাম` → `BN_TO_SLUG` → `CATEGORY_DATA["পার্বত্য-চট্টগ্রাম"]` (category title/meta now say চট্টগ্রাম; old slugs still resolve).
