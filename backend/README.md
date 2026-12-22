@@ -61,7 +61,7 @@ php bin/migrate-user-avatar.php                  # users.avatar (profile photos)
 php bin/migrate-events.php                       # events outbox for SSE live updates
 php bin/create-admin.php admin YOUR_PASSWORD "ফোকাস এডমিন" admin@example.com
 php bin/migrate-wp.php                           # optional: pull existing WP content
-PHP_CLI_SERVER_WORKERS=6 php -S 127.0.0.1:8080 -t public public/router.php
+PHP_CLI_SERVER_WORKERS=6 php -d upload_max_filesize=20M -d post_max_size=24M -S 127.0.0.1:8080 -t public public/router.php
 ```
 
 `PHP_CLI_SERVER_WORKERS` (PHP 7.4+) is only needed for local development with
@@ -119,7 +119,10 @@ defaults (`src/lib/cmsSettings.ts`), so a missing key = old hardcoded data.
 - `POST /api/admin/upload` (multipart field `file`) — logos, team photos, ad
   creatives and post images; stores the file in `public/uploads/YYYY/MM/` and
   returns a **root-relative** `{url}` (`/uploads/YYYY/MM/file.ext`), never a
-  hardcoded host. `App\Media` normalises legacy absolute upload URLs in post
+  hardcoded host. Image uploads are limited to **20 MB** (`App\Media::MAX_UPLOAD_MB`);
+  `public/.user.ini` sets PHP `upload_max_filesize=20M` / `post_max_size=24M` for
+  PHP-FPM/CGI/LiteSpeed hosting (local `php -S` ignores `.user.ini`, so use the
+  `-d` flags shown above). `App\Media` normalises legacy absolute upload URLs in post
   content/settings; run `php bin/migrate-media-urls.php` once on existing DBs.
   Clients resolve `/uploads/…` against their configured backend base URL
   (`CMS_API_URL` origin on the Next site, `VITE_API_URL` on the admin panel).
@@ -290,6 +293,9 @@ Everything updates event-wise instead of waiting for the ISR timer:
    `NEXT_PUBLIC_CMS_EVENTS_URL=https://api.yourdomain.com/api/events`, then redeploy.
 
 Uploads land in `backend/public/uploads/` — keep that directory writable (755/775).
+If the host ignores `.user.ini` (e.g. Apache `mod_php`), raise `upload_max_filesize`
+to `20M` and `post_max_size` to `24M` in the cPanel MultiPHP INI Editor (or an
+Apache `php_value` block) so the 20 MB admin limit works end to end.
 
 ## Security notes
 

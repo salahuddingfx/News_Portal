@@ -23,11 +23,7 @@ source is unavailable. The CMS manages posts, categories, site settings
 (brand, nav, footer, contact, videos, ads, team), users/roles (RBAC) and
 visitor analytics. Live updates use Server-Sent Events (`GET /api/events`, `GET /api/admin/events`) so the site and admin refresh event-wise as soon as content/settings change.
 
-Admin UI highlights: custom Bengali WYSIWYG editor, custom date/time picker,
-custom checkboxes, drag-free uploaders with progress, collapsible sidebar and
-responsive off-canvas drawer, topbar with date + account menu (profile and
-logout), remember-me login, email-based forgot-password reset flow and profile
-photo uploads for every user (topbar/menu/list avatars), and a branded animated login background (drifting red/slate gradient blobs + dot grid, reduced-motion aware).
+Admin UI highlights: modern floating rounded sidebar (sticky on desktop, off-canvas drawer on mobile), glassy topbar with date + account menu (profile and logout), Lucide icon controls throughout (no text emoji), custom Bengali WYSIWYG editor, custom date/time picker, custom checkboxes, drag-free uploaders with progress and 20 MB image limit, remember-me login, email-based forgot-password reset flow, profile photo uploads for every user (topbar/menu/list avatars), and a branded animated login background (drifting red/slate gradient blobs + dot grid, reduced-motion aware).
 
 ## Features
 
@@ -71,7 +67,7 @@ mysql -uroot -p -e "CREATE DATABASE focus_cms CHARACTER SET utf8mb4 COLLATE utf8
 mysql -uroot -p focus_cms < sql/schema.sql
 php bin/create-admin.php admin YOUR_PASSWORD
 php bin/seed-settings.php          # optional: seed default site settings
-php -S 127.0.0.1:8080 -t public public/router.php
+php -d upload_max_filesize=20M -d post_max_size=24M -S 127.0.0.1:8080 -t public public/router.php
 ```
 
 Full backend, migration and shared-hosting instructions:

@@ -51,7 +51,7 @@ This is a rebrand of a Dhaka Mail clone. Preserve the cloned layout and responsi
   public site uses `src/components/LiveUpdates.tsx` (EventSource → debounced
   `router.refresh()`), and backend POSTs `SITE_REVALIDATE_URL` → Next
   `POST /api/revalidate` (`REVALIDATE_SECRET`) for on-demand ISR.
-  Local dev: `cd backend && PHP_CLI_SERVER_WORKERS=6 php -S 127.0.0.1:8080 -t public public/router.php`
+  Local dev: `cd backend && PHP_CLI_SERVER_WORKERS=6 php -d upload_max_filesize=20M -d post_max_size=24M -S 127.0.0.1:8080 -t public public/router.php`
   (multi-worker so long SSE streams don't block other requests),
   DB `focus_cms`
   (root/`Salah5537` in `backend/.env`), admin login `admin`/`Salah5537` (change it).
@@ -85,10 +85,13 @@ This is a rebrand of a Dhaka Mail clone. Preserve the cloned layout and responsi
   resolves `/uploads/…` against the `CMS_API_URL` origin (`src/lib/media.ts`,
   used by `wp.ts`/`cmsSettings.ts` and `next.config.js` remote patterns); the
   admin resolves them via `publicImageUrl()` against its configured API base
-  (Vite dev/preview proxies `/api` and `/uploads` to :8080). `VITE_SITE_URL` /
+  (Vite dev/preview proxies `/api` and `/uploads` to :8080). Image uploads are
+  capped at **20 MB** across the admin UI (`admin/src/uploadLimits.ts`, `App\Media::MAX_UPLOAD_MB`,
+  `backend/public/.user.ini` sets PHP `upload_max_filesize=20M` / `post_max_size=24M`;
+  local `php -S` ignores `.user.ini`, so pass the `-d` flags above). `VITE_SITE_URL` /
   `SITE_URL` configure the public site URL; `VITE_API_URL` / `CMS_API_URL` the
   backend.
-- **Admin shell responsive + custom controls:** sticky topbar shows current Bengali
+- **Admin shell responsive + custom controls:** floating rounded dark sidebar (sticky on desktop, off-canvas drawer on mobile) and glassy topbar; Lucide icons replace text emoji/symbols (uploader, add/reorder/back/external buttons) with no layout changes; sticky topbar shows current Bengali
   date and signed-in account button; dropdown opens profile (`#/profile`), site
   link and logout. Login page has custom **মনে রাখুন** (remember-me: 30-day
   cookie/token vs session cookie/12h token) and **পাসওয়ার্ড ভুলে গেছেন?** →
@@ -198,6 +201,32 @@ Top-level: প্রচ্ছদ, কক্সবাজার, চট্টগ�
 
 ## Last verified
 
+- 2026-12-22 (7): **admin icon replacement + 20 MB uploads** — replaced every
+  admin UI emoji/symbol-as-icon with `lucide-react` icons: uploader 📷 →
+  `ImagePlus` (+ red alignment CSS), external-link `↗` removed (existing icon),
+  ListEditor `↑`/`↓` → `ArrowUp`/`ArrowDown` (pill buttons + aria-labels), add
+  `+` labels in ListEditor/SettingsSections → `Plus` icon, post-form/profile
+  `←` → `ArrowLeft`, image-URL toggle `+`/`−` → `Plus`/`Minus`. Shared
+  `admin/src/uploadLimits.ts` (`MAX_UPLOAD_MB = 20`) now drives FileUploader,
+  AvatarUploader (was 3 MB) and RichTextEditor (was 5 MB); backend
+  `Media::MAX_UPLOAD_MB = 20` enforces it in `UploadController`/`PostController`
+  with clear 422 errors; `backend/public/.user.ini` sets PHP 20M/24M limits and
+  local dev command uses `-d upload_max_filesize=20M -d post_max_size=24M`.
+  Verified: 6 MB upload → 201 via temp PHP server, 21 MB → 422, temp file
+  removed; CDP at 1440/390/320 checked all icons render, emoji/arrows absent,
+  image-URL toggle/box work, zero overflow/errors; `admin npm run build`
+  passes and `admin/dist` rebuilt; DB cleaned.
+- 2026-12-22 (6): **modern admin UI + floating sidebar** — `admin/src/styles.css`
+  + `Layout.tsx`: floating rounded dark sidebar (sticky `14px` inset on desktop,
+  brand logo tile, red-gradient active item, custom scrollbar, off-canvas
+  drawer preserved on ≤900px), glassy rounded sticky topbar, refined panels/
+  stat cards/buttons/inputs/filters/tables/badges/flash/login cards, icon
+  alignment and responsive polish; profile hero title no longer gets the panel
+  accent bar. Verified via CDP at 1440/1024/768/390/320 across dashboard, posts,
+  post form, categories, users, roles, profile, settings sections, login/forgot:
+  sticky sidebar/topbar at 14px while scrolling, drawers open correctly, zero
+  horizontal overflow/console/network errors, temp visits/events/tokens
+  cleaned; `admin npm run build` passes, `admin/dist` rebuilt.
 - 2026-12-22 (5): **dashboard layout polish** — `DashboardPage.tsx` + end of
   `admin/src/styles.css`: 9 stat cards split into two full-width rows
   (`.dash-stats` → 4 content cards + 5 traffic/account cards) so no orphan card
