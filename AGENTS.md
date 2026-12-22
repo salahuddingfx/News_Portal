@@ -198,6 +198,17 @@ Top-level: প্রচ্ছদ, কক্সবাজার, চট্টগ�
 
 ## Last verified
 
+- 2026-12-22 (4): **animated admin login background** — `.login-wrap` in
+  `admin/src/styles.css` (shared by login/forgot/reset pages) now has a branded
+  animated background: subtle dot-grid layer + light gradient, drifting red
+  (brand `#D12026`) and slate (`#2F343F`) radial blobs via transform-animated
+  `::before`/`::after`, slow background drift, soft shadow on `.login-card`
+  (form/markup untouched, card z-index above layers), `overflow:hidden` and
+  `prefers-reduced-motion` disables all animations. Verified in headless Chrome
+  at 1440/390/320: animations running (pseudo transforms change over time),
+  reduced-motion → none, forgot page shares wrapper, zero overflow/console/
+  network errors, screenshots reviewed; `admin npm run build` passes;
+  `admin/dist` rebuilt.
 - 2026-12-22 (3): **dashboard charts customized** — `admin/src/pages/DashboardPage.tsx`
   + `admin/src/styles.css`: visitor trend area chart with layered red/slate
   gradients, dashed cursor, white-ringed active dots, Bengali numeric axis

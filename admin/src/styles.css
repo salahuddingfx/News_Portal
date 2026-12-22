@@ -851,19 +851,96 @@ textarea.mono {
 
 /* Login */
 .login-wrap {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 20px;
+  background-color: #f1f3f6;
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(47, 52, 63, 0.075) 1px, transparent 0),
+    radial-gradient(circle at 12% 18%, rgba(209, 32, 38, 0.12), transparent 36%),
+    radial-gradient(circle at 88% 80%, rgba(47, 52, 63, 0.13), transparent 38%),
+    linear-gradient(135deg, #f8f9fb 0%, #eef1f5 50%, #f8f6f7 100%);
+  background-size: 24px 24px, 150% 150%, 150% 150%, 100% 100%;
+  background-position: 0 0, 0% 0%, 100% 100%, 0 0;
+  animation: loginBgDrift 22s ease-in-out infinite alternate;
+}
+.login-wrap::before,
+.login-wrap::after {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  will-change: transform;
+}
+.login-wrap::before {
+  width: min(500px, 82vw);
+  aspect-ratio: 1;
+  top: -170px;
+  left: -130px;
+  background: radial-gradient(circle at 38% 38%, rgba(209, 32, 38, 0.24), rgba(209, 32, 38, 0.06) 56%, transparent 72%);
+  animation: loginBlobA 16s ease-in-out infinite alternate;
+}
+.login-wrap::after {
+  width: min(600px, 94vw);
+  aspect-ratio: 1;
+  right: -180px;
+  bottom: -230px;
+  background: radial-gradient(circle at 58% 42%, rgba(47, 52, 63, 0.24), rgba(47, 52, 63, 0.06) 55%, transparent 72%);
+  animation: loginBlobB 19s ease-in-out infinite alternate;
+}
+@keyframes loginBgDrift {
+  from {
+    background-position: 0 0, 0% 0%, 100% 100%, 0 0;
+  }
+  to {
+    background-position: 24px 24px, 10% 8%, 90% 92%, 0 0;
+  }
+}
+@keyframes loginBlobA {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(72px, 44px, 0) scale(1.08);
+  }
+  100% {
+    transform: translate3d(32px, 96px, 0) scale(0.96);
+  }
+}
+@keyframes loginBlobB {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1.04);
+  }
+  50% {
+    transform: translate3d(-84px, -52px, 0) scale(0.94);
+  }
+  100% {
+    transform: translate3d(-42px, -116px, 0) scale(1.1);
+  }
 }
 .login-card {
+  position: relative;
+  z-index: 1;
   width: 100%;
   max-width: 380px;
   background: #fff;
   border: 1px solid var(--line);
   border-radius: 14px;
   padding: 28px;
+  box-shadow: 0 22px 60px rgba(24, 30, 46, 0.13), 0 2px 8px rgba(24, 30, 46, 0.05);
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-wrap,
+  .login-wrap::before,
+  .login-wrap::after {
+    animation: none;
+  }
 }
 .login-brand {
   margin-bottom: 18px;
