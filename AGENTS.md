@@ -35,6 +35,7 @@ This is a rebrand of a Dhaka Mail clone. Preserve the cloned layout and responsi
   - `public/media/logoDark.png` — dark mode
 - Favicon/OG assets are in `src/app` and `public/media/focus-og.png`.
 - Keep the existing header/nav/footer structure, spacing, and responsive behavior. Avoid redesigning unless requested.
+- Scrollbars: global custom 10px pill thumb/track in `src/app/globals.css` (light + `html.dark` via CSS vars, thumb hover darkens, active brand red; Firefox fallback inside `@supports not selector(::-webkit-scrollbar)`) and `admin/src/styles.css` (same tokens with admin palette). Intentional hidden bars keep using `.scrollbar-hide` / `.disable-scrollbars`.
 
 ## Content & data
 
@@ -197,6 +198,15 @@ Top-level: প্রচ্ছদ, কক্সবাজার, চট্টগ�
 
 ## Last verified
 
+- 2026-12-22 (2): **custom horizontal + vertical scrollbars everywhere** — public
+  site (`src/app/globals.css`) and admin (`admin/src/styles.css`) now share a
+  polished 10px pill scrollbar with light/dark-aware track/thumb/hover/active
+  (active = brand `#D12026`) and Firefox `scrollbar-color` fallback; intentional
+  hidden scrollers (`.scrollbar-hide`, `.disable-scrollbars`, category bar)
+  remain hidden. Verified: CSS variables/rules in built Next CSS and admin dist;
+  headless Chrome at 1440/390/320 on site home and admin login shows zero
+  overflow and zero console/network errors; `admin npm run build` and
+  `npm run build` pass.
 - 2026-12-22 (1): **SSE live updates (event-wise everything)** — new `events`
   outbox table (`backend/src/Events.php`, `bin/migrate-events.php`, added to
   `schema.sql`), emitted from Post/Category/Settings/User/Role/Auth profile/Visit

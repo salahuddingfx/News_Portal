@@ -31,6 +31,48 @@ a:hover {
   text-decoration: underline;
 }
 
+/* Custom scrollbars — every vertical + horizontal scroll area in the admin */
+* {
+  --scroll-size: 10px;
+  --scroll-track: #eef0f3;
+  --scroll-thumb: #c4c9d2;
+  --scroll-thumb-hover: #9aa2af;
+  --scroll-thumb-active: #d12026;
+}
+*::-webkit-scrollbar {
+  width: var(--scroll-size);
+  height: var(--scroll-size);
+}
+*::-webkit-scrollbar-track {
+  background: var(--scroll-track);
+}
+*::-webkit-scrollbar-thumb {
+  background-color: var(--scroll-thumb);
+  background-clip: content-box;
+  border: 2px solid transparent;
+  border-radius: 999px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scroll-thumb-hover);
+}
+*::-webkit-scrollbar-thumb:active {
+  background-color: var(--scroll-thumb-active);
+}
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+*::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+  }
+}
+
 .admin-shell {
   display: flex;
   min-height: 100vh;
@@ -1246,7 +1288,6 @@ textarea.mono {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  scrollbar-width: thin;
 }
 .dt-opt {
   appearance: none;

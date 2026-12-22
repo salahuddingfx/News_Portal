@@ -39,6 +39,7 @@ photo uploads for every user (topbar/menu/list avatars).
 - Location finder (বিভাগ → জেলা → উপজেলা) with `/location`, search, category
   pages, team profiles, about/contact/career and static pages.
 - Light/dark theme toggle, headless notifications panel, scroll-progress button.
+- Custom branded scrollbars (horizontal + vertical, light/dark) across the public site and admin panel.
 - Admin dashboard with Recharts analytics: visitors, page views, 7/14/30-day
   trend, hot posts/topics and location breakdown.
 
