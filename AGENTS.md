@@ -91,7 +91,7 @@ This is a rebrand of a Dhaka Mail clone. Preserve the cloned layout and responsi
   local `php -S` ignores `.user.ini`, so pass the `-d` flags above). `VITE_SITE_URL` /
   `SITE_URL` configure the public site URL; `VITE_API_URL` / `CMS_API_URL` the
   backend.
-- **Admin shell responsive + custom controls:** floating rounded dark sidebar (sticky on desktop, off-canvas drawer on mobile) and glassy topbar; Lucide icons replace text emoji/symbols (uploader, add/reorder/back/external buttons) with no layout changes; sticky topbar shows current Bengali
+- **Admin shell responsive + custom controls:** floating rounded dark sidebar (sticky on desktop, off-canvas drawer on mobile) and glassy topbar; Lucide icons replace text emoji/symbols (uploader, add/reorder/back/external buttons) with no layout changes; every admin input/textarea/select uses the shared `FloatingField` (`admin/src/components/FloatingField.tsx` + `.fl-field` CSS) — label sits inside as placeholder and animates onto the border on focus/fill (selects always floated; `PasswordInput` works inside it); no colliding native placeholders; sticky topbar shows current Bengali
   date and signed-in account button; dropdown opens profile (`#/profile`), site
   link and logout. Login page has custom **মনে রাখুন** (remember-me: 30-day
   cookie/token vs session cookie/12h token) and **পাসওয়ার্ড ভুলে গেছেন?** →
@@ -103,7 +103,12 @@ This is a rebrand of a Dhaka Mail clone. Preserve the cloned layout and responsi
   `bin/migrate-auth-recovery.php`, `bin/migrate-user-avatar.php`; CLI fallback:
   `bin/reset-password.php <username> <new-password>`. Admin token is stored in a
   host-only client-side cookie (plus localStorage if remembered / sessionStorage
-  otherwise), sent as Bearer; never shared with the public Next origin. At
+  otherwise), sent as Bearer; never shared with the public Next origin. Reloads
+  keep the session: `AuthProvider` (`admin/src/auth.tsx`) retries transient
+  `/api/admin/me` failures (never logs out on network errors — shows a retry
+  card and keeps the token), `request()` has a 12s abort timeout, and
+  `LiveProvider` waits for the signed-in user (+ 600ms) before opening the SSE
+  stream so page reloads don't race the auth check for a PHP worker. At
   ≤900px the sidebar becomes an off-canvas drawer (hamburger topbar, backdrop,
   scroll lock, Escape close); `.table-wrap` tables and `ListEditor` collapse into
   labeled cards on phones, form grids stack. All date/time inputs use custom
@@ -201,6 +206,22 @@ Top-level: প্রচ্ছদ, কক্সবাজার, চট্টগ�
 
 ## Last verified
 
+- 2026-12-22 (8): **admin reload session fix + floating-label inputs** — added
+  `admin/src/components/FloatingField.tsx` and wired every admin input/textarea/
+  select (login/forgot/reset, posts filters, post form, categories + inline
+  edit, users, roles, profile, settings fields, ListEditor, RTE link dialog) to
+  floating labels (label inside the empty field, floats onto the border on
+  focus/fill; selects always floated; no duplicate card labels on phones;
+  reduced-motion respected). Fixed reload logout: `auth.tsx` retries transient
+  `/api/admin/me` errors (3 attempts, 401 only redirects, 12s request timeout,
+  friendly retry card instead of logout), background profile refresh no longer
+  unmounts the shell, and `live.tsx` starts SSE only after auth + 600ms so
+  reloads don't starve `/me` on PHP workers. Verified via `admin npm run build`
+  + CDP at 1440/390/320: labels centered initially and on blur, float on focus;
+  remembered + session-only login both survive reload; 8 rapid reloads load in
+  ~0.4–0.8s; blocked-API reload keeps token and shows retry card, recovers on
+  retry; every admin route has 0 bad fields/overflow/console errors; screenshots
+  reviewed; DB temp tokens/visits/events cleaned; `admin/dist` rebuilt.
 - 2026-12-22 (7): **admin icon replacement + 20 MB uploads** — replaced every
   admin UI emoji/symbol-as-icon with `lucide-react` icons: uploader 📷 →
   `ImagePlus` (+ red alignment CSS), external-link `↗` removed (existing icon),

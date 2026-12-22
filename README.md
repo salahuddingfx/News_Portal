@@ -23,7 +23,7 @@ source is unavailable. The CMS manages posts, categories, site settings
 (brand, nav, footer, contact, videos, ads, team), users/roles (RBAC) and
 visitor analytics. Live updates use Server-Sent Events (`GET /api/events`, `GET /api/admin/events`) so the site and admin refresh event-wise as soon as content/settings change.
 
-Admin UI highlights: modern floating rounded sidebar (sticky on desktop, off-canvas drawer on mobile), glassy topbar with date + account menu (profile and logout), Lucide icon controls throughout (no text emoji), custom Bengali WYSIWYG editor, custom date/time picker, custom checkboxes, drag-free uploaders with progress and 20 MB image limit, remember-me login, email-based forgot-password reset flow, profile photo uploads for every user (topbar/menu/list avatars), and a branded animated login background (drifting red/slate gradient blobs + dot grid, reduced-motion aware).
+Admin UI highlights: modern floating rounded sidebar (sticky on desktop, off-canvas drawer on mobile), glassy topbar with date + account menu (profile and logout), Lucide icon controls throughout (no text emoji), floating-label outlined inputs across every form (label sits inside, floats to the border on focus/fill), custom Bengali WYSIWYG editor, custom date/time picker, custom checkboxes, drag-free uploaders with progress and 20 MB image limit, remember-me login with reload-resilient sessions (transient errors show a retry card instead of logging out), email-based forgot-password reset flow, profile photo uploads for every user (topbar/menu/list avatars), and a branded animated login background (drifting red/slate gradient blobs + dot grid, reduced-motion aware).
 
 ## Features
 
