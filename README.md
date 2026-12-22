@@ -21,7 +21,7 @@ The public site reads content through `src/lib/wp.ts`: **custom CMS → legacy
 WordPress REST API → bundled static data**, so it never hard-fails if one
 source is unavailable. The CMS manages posts, categories, site settings
 (brand, nav, footer, contact, videos, ads, team), users/roles (RBAC) and
-visitor analytics.
+visitor analytics. Live updates use Server-Sent Events (`GET /api/events`, `GET /api/admin/events`) so the site and admin refresh event-wise as soon as content/settings change.
 
 Admin UI highlights: custom Bengali WYSIWYG editor, custom date/time picker,
 custom checkboxes, drag-free uploaders with progress, collapsible sidebar and
@@ -94,12 +94,16 @@ served from a separate admin subdomain in production.
 | Variable | Where | Purpose |
 | --- | --- | --- |
 | `CMS_API_URL` | Next.js (server) | Base URL of the PHP API, e.g. `https://api.focuscoxsbazar.com/api` |
+| `NEXT_PUBLIC_CMS_EVENTS_URL` | Next.js (client) | Public SSE stream URL, default local `http://127.0.0.1:8080/api/events` / production `https://api.focuscoxsbazar.com/api/events` |
+| `REVALIDATE_SECRET` | Next.js (server) | Shared secret for the backend's `POST /api/revalidate` on-demand ISR hook |
 | `WP_API_URL` | Next.js (server) | Optional legacy WordPress REST fallback |
 | `VITE_API_URL` | Admin build | API origin, default `https://api.focuscoxsbazar.com` (localhost builds use the Vite proxy) |
 | `VITE_SITE_URL` | Admin build | Public site origin used to resolve `/media/…` images |
 | `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS` | `backend/.env` | Database connection |
 | `APP_BASE_URL`, `ADMIN_URL`, `CORS_ORIGIN` | `backend/.env` | Public API origin, admin redirect target and allowed browser origin |
 | `MAIL_DRIVER`, `MAIL_FROM`, `MAIL_FROM_NAME` | `backend/.env` | Password-reset mail: `mail` (default) or `log` for local dev (`backend/storage/mail.log`) |
+| `SITE_REVALIDATE_URL`, `SITE_REVALIDATE_SECRET` | `backend/.env` | Optional on-demand ISR webhook called after post/category/settings events (matches Next `REVALIDATE_SECRET`) |
+| `SSE_MAX_SECONDS` | `backend/.env` | Max lifetime of one SSE stream in seconds (default 20; clients reconnect automatically) |
 
 See [`AGENTS.md`](AGENTS.md) for detailed project conventions and design
 tokens, and [`backend/README.md`](backend/README.md) for API/deployment docs.

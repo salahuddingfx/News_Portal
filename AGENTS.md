@@ -40,8 +40,18 @@ This is a rebrand of a Dhaka Mail clone. Preserve the cloned layout and responsi
 
 - **Custom PHP Slim + MySQL backend is the CMS** (`backend/`, see `backend/README.md`).
   JSON API only — public `/api/posts`, `/api/posts/{id}`, `/api/categories`,
-  `/api/headlines`, `/api/settings`, plus protected `/api/admin/*` (Bearer token)
-  for the admin. Local dev: `cd backend && php -S 127.0.0.1:8080 -t public public/router.php`,
+  `/api/headlines`, `/api/settings` + SSE `/api/events`, plus protected
+  `/api/admin/*` (Bearer token) for the admin + SSE `/api/admin/events`.
+  Live updates: DB outbox `events` (`App\Events`, `bin/migrate-events.php` is
+  idempotent), emitted on post/category/settings/user/role/profile/visit
+  mutations; bounded streams (`SSE_MAX_SECONDS=20`, heartbeat, `event: close`,
+  reconnect with `since`/`Last-Event-ID`); admin SSE is permission-filtered and
+  consumed via `fetch()` streaming in `admin/src/live.tsx` (topbar live pill);
+  public site uses `src/components/LiveUpdates.tsx` (EventSource → debounced
+  `router.refresh()`), and backend POSTs `SITE_REVALIDATE_URL` → Next
+  `POST /api/revalidate` (`REVALIDATE_SECRET`) for on-demand ISR.
+  Local dev: `cd backend && PHP_CLI_SERVER_WORKERS=6 php -S 127.0.0.1:8080 -t public public/router.php`
+  (multi-worker so long SSE streams don't block other requests),
   DB `focus_cms`
   (root/`Salah5537` in `backend/.env`), admin login `admin`/`Salah5537` (change it).
   `src/lib/wp.ts` reads `CMS_API_URL` first (e.g. `http://127.0.0.1:8080/api` in
@@ -181,12 +191,37 @@ Top-level: প্রচ্ছদ, কক্সবাজার, চট্টগ�
 1. Push to `https://github.com/salahuddingfx/News_Portal` (`main`).
 2. Import the repo in Vercel; framework preset Next.js; build `npm run build`; install `npm install`.
 3. Frontend env: `CMS_API_URL` = public URL of the PHP backend API (e.g. `https://api.focuscoxsbazar.com/api`). `WP_API_URL` optional (legacy fallback; defaults to `https://focuscoxsbazar.com/wp-json/wp/v2`). Without `CMS_API_URL` the site serves WP/static data as before.
-4. Backend deploy: upload `backend/` to shared hosting (cPanel), point a subdomain (`api.focuscoxsbazar.com`) docroot at `backend/public`, import `sql/schema.sql` (existing DBs: run `php bin/migrate-auth-recovery.php` and `php bin/migrate-user-avatar.php` too), fill `backend/.env` (`APP_BASE_URL=https://api.focuscoxsbazar.com`, `ADMIN_URL=https://admin.focuscoxsbazar.com/`, `CORS_ORIGIN=https://admin.focuscoxsbazar.com`, `MAIL_DRIVER=mail`, `MAIL_FROM=no-reply@focuscoxsbazar.com`), run `php bin/create-admin.php admin <password> "Display Name" admin@focuscoxsbazar.com` — full steps in `backend/README.md`.
+4. Backend deploy: upload `backend/` to shared hosting (cPanel), point a subdomain (`api.focuscoxsbazar.com`) docroot at `backend/public`, import `sql/schema.sql` (existing DBs: run `php bin/migrate-auth-recovery.php` and `php bin/migrate-user-avatar.php` too), fill `backend/.env` (`APP_BASE_URL=https://api.focuscoxsbazar.com`, `ADMIN_URL=https://admin.focuscoxsbazar.com/`, `CORS_ORIGIN=https://admin.focuscoxsbazar.com`, `MAIL_DRIVER=mail`, `MAIL_FROM=no-reply@focuscoxsbazar.com`), run `php bin/create-admin.php admin <password> "Display Name" admin@focuscoxsbazar.com`; existing DBs also run `php bin/migrate-events.php`; optional `SITE_REVALIDATE_URL` / `SITE_REVALIDATE_SECRET` (match Next `REVALIDATE_SECRET`) — full steps in `backend/README.md`.
 5. Admin panel deploy: create an `admin` subdomain (e.g. `admin.focuscoxsbazar.com`) with its own docroot and upload the contents of `admin/dist/` there (it's committed; rebuild with `cd admin && npm run build` after UI changes — on localhost builds it auto-uses the proxy, no env needed).
 6. Add `focuscoxsbazar.com` as the custom domain in Vercel when ready.
 
 ## Last verified
 
+- 2026-12-22 (1): **SSE live updates (event-wise everything)** — new `events`
+  outbox table (`backend/src/Events.php`, `bin/migrate-events.php`, added to
+  `schema.sql`), emitted from Post/Category/Settings/User/Role/Auth profile/Visit
+  controllers (`visit.created` throttled 4s). Routes `GET /api/events` (public
+  content prefixes) and `GET /api/admin/events` (Bearer, permission-filtered
+  prefixes). Bounded ~20s streams with retry/heartbeat/`close`; fresh connects
+  start at current max id, reconnects catch up via `since`/`Last-Event-ID`.
+  Admin `LiveProvider` (`admin/src/live.tsx`) + topbar pill (লাইভ/সংযোগ হচ্ছে…/
+  অফলাইন) silently reloads Dashboard/Posts/Categories/Users/Roles/Settings and
+  own profile on matching events; public `LiveUpdates` EventSource debounces
+  `router.refresh()`; on-demand ISR via backend `SITE_REVALIDATE_URL`/
+  `SITE_REVALIDATE_SECRET` → Next `POST /api/revalidate` (`REVALIDATE_SECRET`
+  → `revalidatePath('/', 'layout')`). Verified: migration idempotent; PHP API
+  streams received post/category/settings/user/role events (public excluded
+  visits and admin-only events, unauthenticated admin stream 401, OPTIONS 204);
+  revalidate route 401 without/wrong secret, 200 with secret; create/delete post
+  via API reflected in Next home within ~2s (then removed); CDP admin desktop
+  Posts/Dashboard live create/update/delete + self reload, live pill, zero
+  errors, 390/320px no horizontal overflow; public CDP home updated/removed live
+  via EventSource; `admin npm run build` and `npm run build` pass; DB cleaned to
+  1 user / 18 posts / 17 categories / 0 events / 0 visits / 0 tokens. Pagination
+  audit (as-is): public API supports page/per_page but Next fetches single pages
+  (topic/location 60, search 40, all-articles 300) with no archive pager UI;
+  admin `/api/admin/posts` is hard-capped at 300 with no page/per_page/total and
+  no pagination UI anywhere.
 - 2026-12-21 (8): **admin user profile photos** — new `users.avatar` column
   (`bin/migrate-user-avatar.php`, idempotent; `schema.sql` updated) storing
   host-agnostic `/uploads/…` paths; `Auth::userFromToken`, `AuthController::profile`

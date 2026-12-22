@@ -25,6 +25,8 @@ backend/                  PHP Slim API (JSON only — no server-rendered pages)
 │   ├── migrate-rbac.php  ← add roles/users columns + seed roles (existing DBs)
 │   ├── migrate-auth-recovery.php ← add users.email + password_resets table
 │   ├── migrate-user-avatar.php ← add users.avatar (profile photo path)
+│   ├── migrate-events.php ← add events outbox table (SSE live updates)
+│   └── Events.php       ← event outbox + SSE streams + ISR revalidate hook
 │   ├── reset-password.php ← CLI password reset fallback (revokes sessions)
 │   └── migrate-wp.php    ← one-time WP content + image migration
 ├── sql/schema.sql        ← all tables (roles, users, auth_tokens, password_resets,
@@ -56,10 +58,15 @@ php bin/migrate-rbac.php
 php bin/migrate-analytics.php
 php bin/migrate-auth-recovery.php                # users.email + password_resets
 php bin/migrate-user-avatar.php                  # users.avatar (profile photos)
+php bin/migrate-events.php                       # events outbox for SSE live updates
 php bin/create-admin.php admin YOUR_PASSWORD "ফোকাস এডমিন" admin@example.com
 php bin/migrate-wp.php                           # optional: pull existing WP content
-php -S 127.0.0.1:8080 -t public public/router.php
+PHP_CLI_SERVER_WORKERS=6 php -S 127.0.0.1:8080 -t public public/router.php
 ```
+
+`PHP_CLI_SERVER_WORKERS` (PHP 7.4+) is only needed for local development with
+SSE: a single-process `php -S` blocks all requests while a stream is open.
+
 
 Admin panel (hot reload, proxies `/api` → :8080):
 
@@ -92,6 +99,7 @@ the chain is CMS → WP → static (`src/lib/wp.ts`).
 | `GET /api/categories` | — | `{items:[{id,name,slug,postCount,…}]}` |
 | `GET /api/headlines` | `limit` (≤20) | `{items:[{id,title,image,time}]}` |
 | `GET /api/settings` | — | all site settings (brand, nav, footer, contact, videos, ads, team) |
+| `GET /api/events` | `since` (or `Last-Event-ID` header) | **SSE stream** (`text/event-stream`) of public content events: `post.created/updated/trashed/deleted`, `category.created/updated/deleted`, `settings.updated`. Streams for ~20s (`SSE_MAX_SECONDS`), sends `retry: 3000` + heartbeats and ends with `event: close`; reconnect with the last id to catch up |
 | `POST /api/visits` | `{path, referrer?, ip?, country?, region?, city?}` | records a page view (`{ok, counted}`); bots and repeat views of the same page within 30 min are ignored; no raw IP is stored (daily salted hash) |
 | `GET /api/health` | — | `{status, db}` |
 
@@ -137,6 +145,7 @@ URL box is collapsed behind a toggle so only one uploader is visible.
 | `POST /api/admin/logout` | revokes the token |
 | `GET /api/admin/me` | current user incl. `email`, `roleId/roleName/roleSlug/permissions[]`, `lastLoginAt`, `createdAt` |
 | `POST /api/admin/profile` | update own `display_name`/`username`/`email`; optional password change requires `current_password` + `new_password` (revokes other sessions) |
+| `GET /api/admin/events` | **SSE stream** of admin events filtered by the signed-in user's role permissions (`post.*`, `category.*`, `settings.updated`, `user.*`, `role.*`, `visit.created` throttled). Same bounded-stream / `since` / `Last-Event-ID` protocol as `/api/events`. Admin SPA consumes it via `fetch()` streaming so the Bearer token is sent |
 | `GET /api/admin/stats` | dashboard counts + recently updated posts (`dashboard.view`) |
 | `GET /api/admin/analytics` | `?days=1..90` (default 14) → visitor summary, daily trend (`views`/`visitors`), hot topics, hot posts, location breakdown (`dashboard.view`) |
 | `GET /api/admin/posts` | `?status=publish|draft|trash&q=…` (all statuses) (`posts.view`) |
@@ -204,6 +213,41 @@ token → `401`; valid token without the required permission → `403`.
   page views, 7/14/30-day visitor trend (area chart), hot posts (bar chart),
   hot topics (ranked bars) and location-wise visitors (bar chart).
 
+## Live updates (SSE)
+
+Everything updates event-wise instead of waiting for the ISR timer:
+
+- **Outbox:** every mutation appends to `events` (`Events::emit` in
+  `src/Events.php`): `PostController` (`post.created/updated/trashed/deleted`),
+  `CategoryController` (`category.*`), `SettingsController` (`settings.updated`),
+  `UserController` (`user.*`), `RoleController` (`role.*`), `AuthController`
+  profile (`user.updated` self) and `VisitController` (`visit.created`,
+  throttled to one per 4s). Rows older than 7 days are pruned occasionally (max
+  1000 rows kept). Emits never break the save if the table is missing.
+- **Streams:** public `GET /api/events` (content prefixes only) and
+  authenticated `GET /api/admin/events` (permission-filtered via `App\Rbac`).
+  Streams are bounded (`SSE_MAX_SECONDS`, default 20s), send heartbeats and
+  close with `event: close` so PHP workers are not held forever. On a fresh
+  connection without `since` only new events are streamed; reconnects pass
+  `since=<lastId>` or `Last-Event-ID`.
+- **Admin SPA:** `admin/src/live.tsx` (`LiveProvider`, `useLiveEvents`,
+  `useLiveStatus`) consumes `/api/admin/events` with `fetch()` + Bearer token
+  and reloads Posts/Categories/Users/Roles/Dashboard/Settings and the signed-in
+  user profile silently. Topbar shows a Bengali live status pill
+  (লাইভ / সংযোগ হচ্ছে… / অফলাইন).
+- **Public site:** `src/components/LiveUpdates.tsx` opens `EventSource` on
+  `NEXT_PUBLIC_CMS_EVENTS_URL` (fallback: local `http://127.0.0.1:8080/api/events`,
+  production `https://api.focuscoxsbazar.com/api/events`) and debounces
+  `router.refresh()` for content events.
+- **On-demand ISR:** after post/category/settings events the backend POSTs
+  `{type}` to `SITE_REVALIDATE_URL` with `X-Revalidate-Secret:
+  SITE_REVALIDATE_SECRET` (in a shutdown callback, 2s timeout, best-effort).
+  The Next.js route `POST /api/revalidate` checks `REVALIDATE_SECRET` and calls
+  `revalidatePath('/', 'layout')`.
+- **Env:** backend `SITE_REVALIDATE_URL` / `SITE_REVALIDATE_SECRET`; Next
+  `REVALIDATE_SECRET` (same value) and optional `NEXT_PUBLIC_CMS_EVENTS_URL`.
+  Leave them unset and nothing breaks (the site falls back to ISR + static).
+
 ## Deploying to shared hosting (cPanel)
 
 1. Build the admin once: `cd admin && npm install && npm run build` (output: `admin/dist/`,
@@ -225,16 +269,25 @@ token → `401`; valid token without the required permission → `403`.
    - `MAIL_DRIVER=mail`, `MAIL_FROM=no-reply@yourdomain.com` (password-reset
      emails via the host sendmail)
    - Existing databases: run `php bin/migrate-auth-recovery.php` (adds
-     `users.email` + `password_resets`) and `php bin/migrate-user-avatar.php`
-     (adds `users.avatar`); add email addresses from Profile/Users or pass the
-     email to `bin/create-admin.php`.
+     `users.email` + `password_resets`), `php bin/migrate-user-avatar.php`
+     (adds `users.avatar`) and `php bin/migrate-events.php` (adds `events`);
+     add email addresses from Profile/Users or pass the email to
+     `bin/create-admin.php`.
+   - Optional live updates: set `SITE_REVALIDATE_URL=https://your-site.vercel.app/api/revalidate`
+     and a long random `SITE_REVALIDATE_SECRET`; set the same value as
+     `REVALIDATE_SECRET` in Vercel. SSE needs a web server that can hold a
+     worker for ~20s (Apache/FPM is fine; on shared hosts with few PHP-FPM
+     workers, lower `SSE_MAX_SECONDS` or use LiteSpeed/Apache with enough
+     workers).
 5. Point the api subdomain document root at `backend/public` (`.htaccess` included).
 6. Create a **second subdomain for the admin** (e.g. `admin.yourdomain.com`) with its
    own docroot and upload the **contents of `admin/dist/`** there. The built SPA
    calls `https://api.yourdomain.com` cross-origin (override at build time with
    `VITE_API_URL=… npm run build` if the API is elsewhere).
 7. Run `php bin/create-admin.php admin STRONG_PASSWORD "Display Name" admin@yourdomain.com` over SSH (or via a one-off PHP script).
-8. In Vercel set env `CMS_API_URL=https://api.yourdomain.com/api` and redeploy.
+8. In Vercel set env `CMS_API_URL=https://api.yourdomain.com/api`; optional
+   `REVALIDATE_SECRET` (matching backend `SITE_REVALIDATE_SECRET`) and
+   `NEXT_PUBLIC_CMS_EVENTS_URL=https://api.yourdomain.com/api/events`, then redeploy.
 
 Uploads land in `backend/public/uploads/` — keep that directory writable (755/775).
 
