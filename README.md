@@ -40,7 +40,7 @@ photo uploads for every user (topbar/menu/list avatars), and a branded animated 
   pages, team profiles, about/contact/career and static pages.
 - Light/dark theme toggle, headless notifications panel, scroll-progress button.
 - Custom branded scrollbars (horizontal + vertical, light/dark) across the public site and admin panel.
-- Admin dashboard with branded Recharts analytics: gradient area/bar charts, custom tooltips, Bengali axis ticks, ranked topic bars and location breakdown (7/14/30 days).
+- Admin dashboard with branded Recharts analytics: balanced 4+5 grouped stat rows (responsive 2-col cards on phones), equal-height hot posts/topics panels, gradient area/bar charts, custom tooltips, Bengali axis ticks, ranked topic bars and location breakdown (7/14/30 days).
 
 ## Local development
 

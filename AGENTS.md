@@ -198,6 +198,19 @@ Top-level: প্রচ্ছদ, কক্সবাজার, চট্টগ�
 
 ## Last verified
 
+- 2026-12-22 (5): **dashboard layout polish** — `DashboardPage.tsx` + end of
+  `admin/src/styles.css`: 9 stat cards split into two full-width rows
+  (`.dash-stats` → 4 content cards + 5 traffic/account cards) so no orphan card
+  gap on desktop; 5-card row maps to 3+2 on ≤760px (`span 2`/`span 3` in a
+  6-col grid) and 2-col on ≤560px with the last traffic card spanning full
+  width; cards min-height 92/86/82 by breakpoint. Hot posts + hot topics panels
+  use `.dash-split` with equal stretched heights on desktop and centered topic
+  list; mobile falls back to normal stack. Verified with seeded temp traffic at
+  1440/1024/768/390/320: rows measured (desktop 4×270px + 5×213px; mobile 2-col
+  + full-width last card), panels equal 240px high on desktop, zero overflow/
+  console/network errors, screenshots reviewed; temp visits/events/tokens
+  cleaned (1 user, 18 posts, 17 categories, 0 visits/tokens); `admin npm run
+  build` passes, `admin/dist` rebuilt.
 - 2026-12-22 (4): **animated admin login background** — `.login-wrap` in
   `admin/src/styles.css` (shared by login/forgot/reset pages) now has a branded
   animated background: subtle dot-grid layer + light gradient, drifting red
