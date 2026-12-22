@@ -84,7 +84,6 @@ export default function ResetPasswordPage() {
                   placeholder=" "
                   autoComplete="new-password"
                   required
-                  autoFocus
                 />
               </FloatingField>
               <FloatingField label="নতুন পাসওয়ার্ড আবার লিখুন">

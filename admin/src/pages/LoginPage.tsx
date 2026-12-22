@@ -49,7 +49,6 @@ export default function LoginPage() {
               autoComplete="username"
               placeholder=" "
               required
-              autoFocus
             />
           </FloatingField>
           <FloatingField label="পাসওয়ার্ড">

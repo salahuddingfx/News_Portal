@@ -59,7 +59,6 @@ export default function ForgotPasswordPage() {
                   autoComplete="username"
                   placeholder=" "
                   required
-                  autoFocus
                 />
               </FloatingField>
               <button type="submit" className="btn btn-primary btn-block" disabled={busy}>

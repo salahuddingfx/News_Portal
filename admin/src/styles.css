@@ -4004,6 +4004,10 @@ label,
   .list-editor .fl-field {
     --fl-bg: #fafbfc;
   }
+  /* Floating labels replace the repeated card data-label on phones. */
+  .list-editor .table td:has(.fl-field)::before {
+    display: none;
+  }
 }
 @media (max-width: 560px) {
   .filters .fl-field {
