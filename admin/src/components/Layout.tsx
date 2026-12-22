@@ -228,6 +228,7 @@ export default function Layout() {
 
       <aside id="admin-sidebar" className={`sidebar${navOpen ? ' is-open' : ''}`}>
         <div className="brand">
+          <span className="brand-logo" aria-hidden="true">ফ</span>
           <div className="brand-text">
             <span className="brand-mark">ফোকাস</span>
             <span className="brand-sub">কক্সবাজার অ্যাডমিন</span>
