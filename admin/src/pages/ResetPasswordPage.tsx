@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, KeyRound } from 'lucide-react'
 import { resetPassword } from '../api'
+import FloatingField from '../components/FloatingField'
 import PasswordInput from '../components/PasswordInput'
 
 export default function ResetPasswordPage() {
@@ -76,8 +77,7 @@ export default function ResetPasswordPage() {
             </p>
             {error && <div className="flash flash-error">{error}</div>}
             <form onSubmit={handleSubmit} className="stack">
-              <label>
-                নতুন পাসওয়ার্ড
+              <FloatingField label="নতুন পাসওয়ার্ড">
                 <PasswordInput
                   value={password}
                   onChange={setPassword}
@@ -86,9 +86,8 @@ export default function ResetPasswordPage() {
                   required
                   autoFocus
                 />
-              </label>
-              <label>
-                নতুন পাসওয়ার্ড আবার লিখুন
+              </FloatingField>
+              <FloatingField label="নতুন পাসওয়ার্ড আবার লিখুন">
                 <PasswordInput
                   value={confirm}
                   onChange={setConfirm}
@@ -96,7 +95,7 @@ export default function ResetPasswordPage() {
                   autoComplete="new-password"
                   required
                 />
-              </label>
+              </FloatingField>
               <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
                 {busy ? 'সংরক্ষণ হচ্ছে…' : 'পাসওয়ার্ড রিসেট করুন'}
               </button>

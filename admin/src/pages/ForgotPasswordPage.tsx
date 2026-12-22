@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, MailCheck } from 'lucide-react'
 import { forgotPassword } from '../api'
+import FloatingField from '../components/FloatingField'
 
 export default function ForgotPasswordPage() {
   const [identifier, setIdentifier] = useState('')
@@ -50,8 +51,7 @@ export default function ForgotPasswordPage() {
               বৈধ একটি রিসেট লিংক পাঠানো হবে।
             </p>
             <form onSubmit={handleSubmit} className="stack">
-              <label>
-                ইউজারনেম বা ইমেইল
+              <FloatingField label="ইউজারনেম বা ইমেইল">
                 <input
                   type="text"
                   value={identifier}
@@ -61,7 +61,7 @@ export default function ForgotPasswordPage() {
                   required
                   autoFocus
                 />
-              </label>
+              </FloatingField>
               <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
                 {busy ? 'পাঠানো হচ্ছে…' : 'রিসেট লিংক পাঠান'}
               </button>

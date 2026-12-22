@@ -129,7 +129,7 @@ function isActivePath(pathname: string, to: string) {
 
 export default function Layout() {
   const location = useLocation()
-  const { user, loading, can, logout: doLogout, refresh: refreshUser } = useAuth()
+  const { user, loading, authError, can, logout: doLogout, refresh: refreshUser } = useAuth()
   const liveStatus = useLiveStatus()
   const [open, setOpen] = useState<Record<string, boolean>>({ content: true })
   const [navOpen, setNavOpen] = useState(false)
@@ -208,6 +208,22 @@ export default function Layout() {
   }
 
   if (loading) return <div className="loading">লোড হচ্ছে…</div>
+  if (authError) {
+    return (
+      <div className="login-wrap">
+        <div className="login-card auth-error-card">
+          <div className="flash flash-error">{authError}</div>
+          <button
+            type="button"
+            className="btn btn-primary btn-block"
+            onClick={() => void refreshUser()}
+          >
+            আবার চেষ্টা করুন
+          </button>
+        </div>
+      </div>
+    )
+  }
   if (!user) return null
 
   const displayName = user.displayName || user.username

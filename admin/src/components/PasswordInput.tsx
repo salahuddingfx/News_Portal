@@ -22,12 +22,12 @@ export default function PasswordInput({
   const [visible, setVisible] = useState(false)
 
   return (
-    <div className="pw-wrap">
+    <div className={`pw-wrap${value ? ' has-value' : ''}`}>
       <input
         type={visible ? 'text' : 'password'}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
+        placeholder={placeholder ?? ' '}
         autoComplete={autoComplete}
         required={required}
         autoFocus={autoFocus}

@@ -12,6 +12,7 @@ import {
   type PostStatus,
 } from '../api'
 import { FileUploader } from '../components/FileUploader'
+import FloatingField from '../components/FloatingField'
 import { DateTimePicker } from '../components/DateTimePicker'
 import RichTextEditor from '../components/RichTextEditor'
 
@@ -124,18 +125,17 @@ export default function PostFormPage() {
       {error && <div className="flash flash-error">{error}</div>}
 
       <form className="panel form-grid" onSubmit={handleSubmit}>
-        <label className="span-2">
-          শিরোনাম *
+        <FloatingField label="শিরোনাম *" className="span-2">
           <input
             type="text"
             value={form.title}
             onChange={(e) => set('title', e.target.value)}
+            placeholder=" "
             required
           />
-        </label>
+        </FloatingField>
 
-        <label>
-          ক্যাটাগরি
+        <FloatingField label="ক্যাটাগরি">
           <select
             value={form.category_id}
             onChange={(e) => set('category_id', e.target.value ? Number(e.target.value) : '')}
@@ -147,25 +147,24 @@ export default function PostFormPage() {
               </option>
             ))}
           </select>
-        </label>
+        </FloatingField>
 
-        <label>
-          অবস্থা
+        <FloatingField label="অবস্থা">
           <select value={form.status} onChange={(e) => set('status', e.target.value as PostStatus)}>
             <option value="publish">প্রকাশিত</option>
             <option value="draft">খসড়া</option>
             <option value="trash">ট্র্যাশ</option>
           </select>
-        </label>
+        </FloatingField>
 
-        <label className="span-2">
-          সংক্ষিপ্ত বিবরণ (এক্সার্পট)
+        <FloatingField label="সংক্ষিপ্ত বিবরণ (এক্সার্পট)" className="span-2">
           <textarea
             rows={2}
             value={form.excerpt}
+            placeholder=" "
             onChange={(e) => set('excerpt', e.target.value)}
           />
-        </label>
+        </FloatingField>
 
         <div className="span-2 rich-field">
           <span className="rich-field-label">
@@ -204,47 +203,48 @@ export default function PostFormPage() {
             )}
           </button>
           {showImageUrl && (
-            <label className="image-url-box">
-              ছবির সরাসরি URL
+            <FloatingField label="ছবির সরাসরি URL" className="image-url-box">
               <input
                 type="url"
                 value={form.image_url}
                 onChange={(e) => set('image_url', e.target.value)}
                 placeholder="https://…"
               />
-            </label>
+            </FloatingField>
           )}
         </div>
 
-        <label className="span-2">
-          ছবির alt টেক্সট
-          <input type="text" value={form.image_alt} onChange={(e) => set('image_alt', e.target.value)} />
-        </label>
+        <FloatingField label="ছবির alt টেক্সট" className="span-2">
+          <input
+            type="text"
+            value={form.image_alt}
+            onChange={(e) => set('image_alt', e.target.value)}
+            placeholder=" "
+          />
+        </FloatingField>
 
-        <label>
-          লেখক
+        <FloatingField label="লেখক">
           <input
             type="text"
             value={form.author}
             onChange={(e) => set('author', e.target.value)}
             placeholder="ফোকাস প্রতিবেদক"
           />
-        </label>
+        </FloatingField>
 
         <div className="field">
           <span className="field-label">প্রকাশের সময়</span>
           <DateTimePicker value={form.published_at} onChange={(v) => set('published_at', v)} />
         </div>
 
-        <label className="span-2">
-          ট্যাগ <span className="muted small">— কমা দিয়ে আলাদা করুন</span>
+        <FloatingField label="ট্যাগ" className="span-2">
           <input
             type="text"
             value={form.tags}
             onChange={(e) => set('tags', e.target.value)}
-            placeholder="কক্সবাজার, পর্যটন"
+            placeholder="কক্সবাজার, পর্যটন — কমা দিয়ে আলাদা করুন"
           />
-        </label>
+        </FloatingField>
 
         <div className="form-actions span-2">
           <button type="submit" className="btn btn-primary" disabled={busy}>

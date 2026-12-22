@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { login } from '../api'
 import Checkbox from '../components/Checkbox'
+import FloatingField from '../components/FloatingField'
 import PasswordInput from '../components/PasswordInput'
 
 export default function LoginPage() {
@@ -40,26 +41,25 @@ export default function LoginPage() {
         {notice && <div className="flash flash-success">{notice}</div>}
         {error && <div className="flash flash-error">{error}</div>}
         <form onSubmit={handleSubmit} className="stack">
-          <label>
-            ইউজারনেম বা ইমেইল
+          <FloatingField label="ইউজারনেম বা ইমেইল">
             <input
               type="text"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               autoComplete="username"
+              placeholder=" "
               required
               autoFocus
             />
-          </label>
-          <label>
-            পাসওয়ার্ড
+          </FloatingField>
+          <FloatingField label="পাসওয়ার্ড">
             <PasswordInput
               value={password}
               onChange={setPassword}
               autoComplete="current-password"
               required
             />
-          </label>
+          </FloatingField>
           <div className="login-row">
             <Checkbox
               className="remember-row"
