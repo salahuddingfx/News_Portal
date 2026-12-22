@@ -289,7 +289,21 @@ async function request<T>(path: string, options: { method?: string; body?: unkno
     body = JSON.stringify(options.body)
   }
 
-  const res = await fetch(`${API_BASE}${path}`, { method, headers, body })
+  // Never let a stalled API request hang the UI (SSE + PHP workers can be busy
+  // for a moment); a timeout is treated like a transient network failure.
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 12000)
+  let res: Response
+  try {
+    res = await fetch(`${API_BASE}${path}`, { method, headers, body, signal: controller.signal })
+  } catch (err) {
+    if (controller.signal.aborted) {
+      throw new ApiError('সার্ভারের সাড়া পেতে দেরি হচ্ছে — আবার চেষ্টা করুন।', 0)
+    }
+    throw err
+  } finally {
+    clearTimeout(timer)
+  }
   if (res.status === 401) {
     clearToken()
     if (!window.location.hash.startsWith('#/login')) window.location.hash = '#/login'
