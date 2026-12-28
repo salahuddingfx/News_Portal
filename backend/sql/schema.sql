@@ -129,3 +129,47 @@ CREATE TABLE IF NOT EXISTS visits (
   KEY idx_visit_visitor (visitor_hash, created_at),
   KEY idx_visit_location (country, region, city)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Contact-form messages from the public site (managed in the admin inbox).
+CREATE TABLE IF NOT EXISTS contact_messages (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(128) NOT NULL,
+  email VARCHAR(190) NOT NULL,
+  subject VARCHAR(200) NOT NULL DEFAULT '',
+  message TEXT NOT NULL,
+  status ENUM('new','read','replied') NOT NULL DEFAULT 'new',
+  ip_hash CHAR(64) NOT NULL DEFAULT '',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  KEY idx_contact_status (status, created_at),
+  KEY idx_contact_time (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Career page job applications (CV PDFs live outside the web root in
+-- backend/storage/cvs/ and are downloaded via the admin API only).
+CREATE TABLE IF NOT EXISTS job_applications (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  job_title VARCHAR(160) NOT NULL,
+  name VARCHAR(128) NOT NULL,
+  email VARCHAR(190) NOT NULL,
+  phone VARCHAR(40) NOT NULL DEFAULT '',
+  cover_letter TEXT NULL,
+  cv_path VARCHAR(255) NOT NULL DEFAULT '',
+  cv_name VARCHAR(190) NOT NULL DEFAULT '',
+  cv_size INT UNSIGNED NOT NULL DEFAULT 0,
+  status ENUM('new','reviewed','shortlisted','rejected') NOT NULL DEFAULT 'new',
+  ip_hash CHAR(64) NOT NULL DEFAULT '',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  KEY idx_app_status (status, created_at),
+  KEY idx_app_time (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Rate-limit counters (login, forgot-password, contact form, public API).
+CREATE TABLE IF NOT EXISTS rate_limits (
+  rate_key CHAR(64) NOT NULL PRIMARY KEY,
+  hits INT UNSIGNED NOT NULL DEFAULT 0,
+  window_start DATETIME NOT NULL,
+  expires_at DATETIME NOT NULL,
+  KEY idx_rate_expiry (expires_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

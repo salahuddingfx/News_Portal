@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use App\Admin\AnalyticsController;
+use App\Admin\ApplicationController;
 use App\Admin\AuthController;
 use App\Admin\CategoryController;
+use App\Admin\ContactController;
 use App\Admin\DashboardController;
 use App\Admin\PostController;
 use App\Admin\RoleController;
@@ -15,7 +17,10 @@ use App\Admin\VisitController;
 use App\Api;
 use App\Auth;
 use App\Config;
+use App\Career;
+use App\Contact;
 use App\Events;
+use App\RateLimit;
 use App\Settings;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -26,13 +31,12 @@ require __DIR__ . '/../vendor/autoload.php';
 Config::load(__DIR__ . '/../.env');
 
 // CORS for the admin SPA when it is served from another origin.
-$corsOrigin = Config::get('CORS_ORIGIN', '*');
+$corsOrigin = Config::corsOrigin();
 
 $app = AppFactory::create();
 
 $app->addBodyParsingMiddleware();
 $app->addRoutingMiddleware();
-$app->addErrorMiddleware(true, true, true);
 
 // ---------------------------------------------------------------------------
 // Admin auth guard: every /api/admin/* route except the public auth endpoints
@@ -73,7 +77,24 @@ $app->add(function (Request $request, $handler) use ($corsOrigin) {
         return (new \Slim\Psr7\Response(204))
             ->withHeader('Access-Control-Allow-Origin', $corsOrigin)
             ->withHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
-            ->withHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+            ->withHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization')
+            ->withHeader('Vary', 'Origin');
+    }
+
+    // Admin API rate limit per IP (generous; stops floods of cheap requests).
+    // Public content endpoints are cached by Next.js on the server side, and
+    // contact/visits have their own per-visitor limits below. SSE streams are
+    // excluded — they are long-lived and already bounded.
+    if (strpos($path, '/api/admin') === 0 && strpos($path, '/api/admin/events') !== 0) {
+        if (!RateLimit::hit('api:' . RateLimit::ip($request), 600, 60)) {
+            $limited = new \Slim\Psr7\Response(429);
+            $limited->getBody()->write((string) json_encode(array('error' => 'অনেক বেশি অনুরোধ — একটু পরে চেষ্টা করুন।'), JSON_UNESCAPED_UNICODE));
+            return $limited
+                ->withHeader('Content-Type', 'application/json; charset=utf-8')
+                ->withHeader('Retry-After', '60')
+                ->withHeader('Access-Control-Allow-Origin', $corsOrigin)
+                ->withHeader('Vary', 'Origin');
+        }
     }
 
     $response = $handler->handle($request);
@@ -82,6 +103,7 @@ $app->add(function (Request $request, $handler) use ($corsOrigin) {
         ->withHeader('Access-Control-Allow-Origin', $corsOrigin)
         ->withHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
         ->withHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization')
+        ->withHeader('Vary', 'Origin')
         ->withHeader('Cache-Control', $cache);
 });
 
@@ -107,6 +129,31 @@ $app->get('/api/categories', function (Request $request, Response $response) {
 $app->get('/api/headlines', function (Request $request, Response $response) {
     $params = $request->getQueryParams();
     return json_response($response, Api::headlines(isset($params['limit']) ? $params['limit'] : 5));
+});
+
+// Public contact form (called by the Next.js /api/contact proxy).
+$app->post('/api/contact', function (Request $request, Response $response) {
+    $body = $request->getParsedBody();
+    $result = Contact::submit($request, is_array($body) ? $body : array());
+    if (isset($result['error'])) {
+        return json_response($response, array('error' => $result['error']), isset($result['status']) ? (int) $result['status'] : 422);
+    }
+    return json_response($response, array('ok' => true), 201);
+});
+
+// Career job application (called by the Next.js /api/career/apply proxy) —
+// accepts multipart/form-data with a PDF CV.
+$app->post('/api/career/apply', function (Request $request, Response $response) {
+    $body = $request->getParsedBody();
+    $result = Career::submit(
+        $request,
+        is_array($body) ? $body : array(),
+        $request->getUploadedFiles()
+    );
+    if (isset($result['error'])) {
+        return json_response($response, array('error' => $result['error']), isset($result['status']) ? (int) $result['status'] : 422);
+    }
+    return json_response($response, array('ok' => true), 201);
 });
 
 // Visitor tracking — called server-to-server by the Next.js /api/track route.
@@ -174,6 +221,17 @@ $app->post('/api/admin/users', array(UserController::class, 'store'));
 $app->post('/api/admin/users/{id:\d+}', array(UserController::class, 'update'));
 $app->post('/api/admin/users/{id:\d+}/delete', array(UserController::class, 'delete'));
 
+// Contact-form inbox.
+$app->get('/api/admin/contact-messages', array(ContactController::class, 'index'));
+$app->post('/api/admin/contact-messages/{id:\d+}', array(ContactController::class, 'update'));
+$app->post('/api/admin/contact-messages/{id:\d+}/delete', array(ContactController::class, 'delete'));
+
+// Career job applications inbox (PDF CVs stay outside the web root).
+$app->get('/api/admin/applications', array(ApplicationController::class, 'index'));
+$app->post('/api/admin/applications/{id:\d+}', array(ApplicationController::class, 'update'));
+$app->get('/api/admin/applications/{id:\d+}/cv', array(ApplicationController::class, 'downloadCv'));
+$app->post('/api/admin/applications/{id:\d+}/delete', array(ApplicationController::class, 'delete'));
+
 $app->get('/api/admin/roles', array(RoleController::class, 'index'));
 $app->post('/api/admin/roles', array(RoleController::class, 'store'));
 $app->post('/api/admin/roles/{id:\d+}', array(RoleController::class, 'update'));
@@ -189,6 +247,31 @@ $app->get('/', function (Request $request, Response $response) use ($adminUrl) {
 
 $app->get('/admin[/{path:.*}]', function (Request $request, Response $response) use ($adminUrl) {
     \App\Helpers::redirect($adminUrl);
+});
+
+// Error handler must be added last so it is outermost and also catches errors
+// thrown by the auth/CORS middleware. Stack traces are only shown when
+// APP_DEBUG=1 (production keeps the default: generic JSON error, logged only).
+$debug = (bool) Config::get('APP_DEBUG', false);
+$errorMiddleware = $app->addErrorMiddleware($debug, true, $debug);
+$errorMiddleware->setDefaultErrorHandler(function (
+    \Psr\Http\Message\ServerRequestInterface $request,
+    \Throwable $exception
+) use ($debug) {
+    $path = $request->getUri()->getPath();
+    $isApi = strpos($path, '/api/') === 0;
+    $status = $exception instanceof \Slim\Exception\HttpNotFoundException ? 404 : 500;
+    $payload = array('error' => $status === 404 ? 'Not found' : 'সার্ভারে সমস্যা হয়েছে — একটু পরে চেষ্টা করুন।');
+    if ($debug) {
+        $payload['detail'] = $exception->getMessage();
+    }
+    $response = new \Slim\Psr7\Response($status);
+    if ($isApi) {
+        $response->getBody()->write((string) json_encode($payload, JSON_UNESCAPED_UNICODE));
+        return $response->withHeader('Content-Type', 'application/json; charset=utf-8');
+    }
+    $response->getBody()->write((string) ($status === 404 ? 'Not found' : 'Server error'));
+    return $response->withHeader('Content-Type', 'text/plain; charset=utf-8');
 });
 
 $app->run();
