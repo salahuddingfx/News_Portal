@@ -98,7 +98,7 @@ $app->add(function (Request $request, $handler) use ($corsOrigin) {
     }
 
     $response = $handler->handle($request);
-    $cache = strpos($path, '/api/admin') === 0 ? 'no-store' : 'public, max-age=60';
+    $cache = (strpos($path, '/api/admin') === 0 || $path === '/api/health') ? 'no-store' : 'public, max-age=60';
     return $response
         ->withHeader('Access-Control-Allow-Origin', $corsOrigin)
         ->withHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
@@ -166,13 +166,28 @@ $app->get('/api/events', function (Request $request) {
 });
 
 $app->get('/api/health', function (Request $request, Response $response) {
+    $db = 'error';
+    $tables = 0;
     try {
         \App\Database::value('SELECT 1');
         $db = 'ok';
+        $tables = (int) \App\Database::value('SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE()');
     } catch (\Throwable $e) {
         $db = 'error';
     }
-    return json_response($response, array('status' => 'ok', 'db' => $db));
+    $uploadsDir = __DIR__ . '/uploads';
+    $uploads = (is_dir($uploadsDir) && is_writable($uploadsDir)) ? 'ok' : 'error';
+    $storageDir = __DIR__ . '/../storage';
+    $storage = (is_dir($storageDir) && is_writable($storageDir)) ? 'ok' : 'error';
+    $ok = ($db === 'ok' && $uploads === 'ok' && $storage === 'ok');
+    return json_response($response, array(
+        'status' => $ok ? 'ok' : 'error',
+        'db' => $db,
+        'uploads' => $uploads,
+        'storage' => $storage,
+        'tables' => $tables,
+        'time' => gmdate('c'),
+    ), $ok ? 200 : 503);
 });
 
 // Site settings consumed by the Next.js site (brand, nav, team, contact,

@@ -127,6 +127,33 @@ Checklist:
 - Delete `backend/.env` from git history if it was ever committed, and chmod it `600`.
 - Test: `https://api.focuscoxsbazar.com/api/settings` should return JSON.
 
+### Is the backend running?
+
+PHP on shared hosting has no background process: it runs when a request
+arrives. "Running" means the subdomain answers correctly. Open this URL in a
+browser after upload:
+
+`https://api.focuscoxsbazar.com/api/health`
+
+Healthy answer (HTTP 200):
+
+```json
+{"status":"ok","db":"ok","uploads":"ok","storage":"ok","tables":12,"time":"..."}
+```
+
+- `status: error` (HTTP 503) means one of the checks failed — look at `db`,
+  `uploads`, `storage` in the same JSON. `db: error` = wrong DB details in
+  `backend/.env` or MySQL user not added to the database. `uploads: error` or
+  `storage: error` = folder missing or not writable (set 755/775).
+- Quick extra checks: `/api/settings` returns JSON, `/api/posts` returns posts,
+  and the `setup.php` status table shows green ticks while it still exists.
+- Do not use `/api/health` for uptime monitors only: it is public but exposes
+  no secrets.
+
+If the public site (Next.js) shows old/blank data, the API is up but the site
+cannot reach it: check `CMS_API_URL=https://api.focuscoxsbazar.com/api` in the
+Node app and its logs.
+
 ## 4. Admin panel
 
 `admin/dist/` is already built and committed. Upload its contents to the
@@ -239,6 +266,7 @@ Do at the host / firewall level (not in this code):
 
 Visit each URL and check it loads:
 
+- `https://api.focuscoxsbazar.com/api/health` — `{"status":"ok","db":"ok","uploads":"ok","storage":"ok"}`
 - `https://focuscoxsbazar.com/` — home with news and images
 - `/article/<id>`, `/topic/কক্সবাজার`, `/tag/<tag>`, `/search`, `/location`
 - `/about` (content comes from Admin → সেটিংস → আমাদের সম্পর্কে)
