@@ -144,6 +144,9 @@ class Events
         if (Rbac::can($user, 'dashboard.view')) {
             $out[] = 'visit.';
         }
+        if (Rbac::can($user, 'contact.manage')) {
+            $out[] = 'contact.';
+        }
         return $out;
     }
 
@@ -193,7 +196,7 @@ class Events
         @set_time_limit(0);
         ignore_user_abort(true);
 
-        $origin = (string) Config::get('CORS_ORIGIN', '*');
+        $origin = Config::corsOrigin();
         if (!headers_sent()) {
             header('Content-Type: text/event-stream; charset=utf-8');
             header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');

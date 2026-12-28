@@ -68,6 +68,22 @@ class UploadController
             return json_response($response, array('error' => 'ফাইলটি একটি বৈধ ছবি নয়।'), 422);
         }
 
+        // SVG is XML and can carry scripts: reject risky markup instead of
+        // trusting admin uploads. (Raster images were validated above.)
+        if ($mime === 'image/svg+xml') {
+            $svg = (string) @file_get_contents($target);
+            if (strlen($svg) > 1024 * 1024) {
+                @unlink($target);
+                return json_response($response, array('error' => 'SVG ফাইলটি সর্বোচ্চ ১ MB হতে পারবে।'), 422);
+            }
+            if (!preg_match('/<svg[\s>]/i', $svg)
+                || preg_match('/<script|<foreignObject|<iframe|<embed|<object|<!ENTITY|javascript:|data:text\/html/i', $svg)
+                || preg_match('/\son[a-z]+\s*=/i', $svg)) {
+                @unlink($target);
+                return json_response($response, array('error' => 'SVG ফাইলে অননুমোদিত স্ক্রিপ্ট বা কোড আছে।'), 422);
+            }
+        }
+
         // Raster uploads are stored as WebP (SVG and animated GIF stay as is).
         $finalPath = \App\Media::convertToWebp($target, $mime);
         $finalName = basename($finalPath);
