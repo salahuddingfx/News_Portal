@@ -1,5 +1,7 @@
 vendor/
 .env
-public/uploads/
+# Keep the uploads folder out of git, except the .htaccess that blocks script execution.
+public/uploads/*
+!public/uploads/.htaccess
 
 storage/
