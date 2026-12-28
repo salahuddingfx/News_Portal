@@ -306,7 +306,7 @@ async function request<T>(path: string, options: { method?: string; body?: unkno
   }
   if (res.status === 401) {
     clearToken()
-    if (!window.location.hash.startsWith('#/login')) window.location.hash = '#/login'
+    if (!window.location.pathname.startsWith('/login')) window.location.assign('/login')
   }
 
   const data = (await res.json().catch(() => ({}))) as Record<string, unknown>
@@ -458,7 +458,7 @@ export function uploadFileWithProgress(
         resolve(data.url)
       } else if (xhr.status === 401) {
         clearToken()
-        if (!window.location.hash.startsWith('#/login')) window.location.hash = '#/login'
+        if (!window.location.pathname.startsWith('/login')) window.location.assign('/login')
         reject(new ApiError('সেশন শেষ হয়েছে — আবার লগইন করুন।', 401))
       } else {
         reject(
@@ -505,6 +505,116 @@ export function updateRole(id: number, input: RoleInput) {
 
 export function deleteRole(id: number) {
   return request<{ ok: boolean }>(`/api/admin/roles/${id}/delete`, { method: 'POST' })
+}
+
+/* ---------------------------- contact inbox ---------------------------- */
+
+export type ContactStatus = 'new' | 'read' | 'replied'
+
+export interface ContactMessageItem {
+  id: number
+  name: string
+  email: string
+  subject: string
+  message: string
+  status: ContactStatus
+  createdAt: string
+  updatedAt: string
+}
+
+export interface ContactMessagesData {
+  items: ContactMessageItem[]
+  counts: { all: number; new: number; read: number; replied: number }
+}
+
+export function listContactMessages(status = '') {
+  const qs = status ? `?status=${encodeURIComponent(status)}` : ''
+  return request<ContactMessagesData>(`/api/admin/contact-messages${qs}`)
+}
+
+export function updateContactMessage(id: number, status: ContactStatus) {
+  return request<{ ok: boolean; id: number; status: ContactStatus }>(`/api/admin/contact-messages/${id}`, {
+    method: 'POST',
+    body: { status },
+  })
+}
+
+export function deleteContactMessage(id: number) {
+  return request<{ ok: boolean }>(`/api/admin/contact-messages/${id}/delete`, {
+    method: 'POST',
+  })
+}
+
+/* ------------------------- job applications ------------------------- */
+
+export type ApplicationStatus = 'new' | 'reviewed' | 'shortlisted' | 'rejected'
+
+export interface ApplicationItem {
+  id: number
+  jobTitle: string
+  name: string
+  email: string
+  phone: string
+  coverLetter: string
+  cvName: string
+  cvSize: number
+  hasCv: boolean
+  status: ApplicationStatus
+  createdAt: string
+  updatedAt: string
+}
+
+export interface ApplicationsData {
+  items: ApplicationItem[]
+  counts: { all: number; new: number; reviewed: number; shortlisted: number; rejected: number }
+}
+
+export function listApplications(status = '') {
+  const qs = status ? `?status=${encodeURIComponent(status)}` : ''
+  return request<ApplicationsData>(`/api/admin/applications${qs}`)
+}
+
+export function updateApplication(id: number, status: ApplicationStatus) {
+  return request<{ ok: boolean; id: number; status: ApplicationStatus }>(`/api/admin/applications/${id}`, {
+    method: 'POST',
+    body: { status },
+  })
+}
+
+export function deleteApplication(id: number) {
+  return request<{ ok: boolean }>(`/api/admin/applications/${id}/delete`, {
+    method: 'POST',
+  })
+}
+
+/** Download the stored CV as a PDF file (needs the Bearer token). */
+export async function downloadApplicationCv(id: number, fileName = 'cv.pdf') {
+  const headers: Record<string, string> = {}
+  const token = getToken()
+  if (token) headers.Authorization = `Bearer ${token}`
+  let res: Response
+  try {
+    res = await fetch(`${API_BASE}/api/admin/applications/${id}/cv`, { headers })
+  } catch {
+    throw new ApiError('সিভি ডাউনলোড করা যায়নি — আবার চেষ্টা করুন।', 0)
+  }
+  if (res.status === 401) {
+    clearToken()
+    if (!window.location.pathname.startsWith('/login')) window.location.assign('/login')
+  }
+  if (!res.ok) {
+    const data = (await res.json().catch(() => ({}))) as Record<string, unknown>
+    throw new ApiError(typeof data.error === 'string' ? data.error : 'সিভি ডাউনলোড করা যায়নি।', res.status)
+  }
+  const blob = await res.blob()
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = fileName || `cv-${id}.pdf`
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 5000)
 }
 
 /* ------------------------------ helpers ------------------------------ */

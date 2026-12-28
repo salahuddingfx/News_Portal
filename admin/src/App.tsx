@@ -4,6 +4,8 @@ import RequirePerm from './components/RequirePerm'
 import { AuthProvider, useAuth } from './auth'
 import { LiveProvider } from './live'
 import CategoriesPage from './pages/CategoriesPage'
+import ContactMessagesPage from './pages/ContactMessagesPage'
+import JobApplicationsPage from './pages/JobApplicationsPage'
 import DashboardPage from './pages/DashboardPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import LoginPage from './pages/LoginPage'
@@ -33,6 +35,7 @@ function HomeRedirect() {
   if (can('posts.create')) return <Navigate to="/posts/new" replace />
   if (can('categories.manage')) return <Navigate to="/categories" replace />
   if (can('settings.manage')) return <Navigate to="/settings/brand" replace />
+  if (can('contact.manage')) return <Navigate to="/messages" replace />
   if (can('users.manage')) return <Navigate to="/users" replace />
   if (can('roles.manage')) return <Navigate to="/roles" replace />
   return (
@@ -111,6 +114,22 @@ export default function App() {
           <Route index element={<Navigate to="/settings/brand" replace />} />
           <Route path=":section" element={<SettingsRoute />} />
         </Route>
+        <Route
+          path="/messages"
+          element={
+            <RequirePerm perm="contact.manage">
+              <ContactMessagesPage />
+            </RequirePerm>
+          }
+        />
+        <Route
+          path="/applications"
+          element={
+            <RequirePerm perm="contact.manage">
+              <JobApplicationsPage />
+            </RequirePerm>
+          }
+        />
         <Route path="/profile" element={<ProfilePage />} />
         <Route
           path="/users"

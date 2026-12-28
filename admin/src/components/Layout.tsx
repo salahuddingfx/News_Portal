@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
+  Briefcase,
   CalendarDays,
   ChevronDown,
   ExternalLink,
   FolderTree,
+  Info,
   LayoutDashboard,
   LogOut,
   Megaphone,
+  Mail,
   Menu as MenuIcon,
   Newspaper,
   Palette,
@@ -64,6 +67,8 @@ const GROUPS: NavGroup[] = [
       { to: '/settings/videos', label: 'ভিডিও', perm: 'settings.manage', icon: Video },
       { to: '/settings/ads', label: 'বিজ্ঞাপন', perm: 'settings.manage', icon: Megaphone },
       { to: '/settings/team', label: 'টিম', perm: 'settings.manage', icon: UserRound },
+      { to: '/settings/about', label: 'আমাদের সম্পর্কে', perm: 'settings.manage', icon: Info },
+      { to: '/settings/career', label: 'ক্যারিয়ার', perm: 'settings.manage', icon: Briefcase },
     ],
   },
   {
@@ -71,6 +76,8 @@ const GROUPS: NavGroup[] = [
     label: 'অ্যাডমিন',
     icon: ShieldCheck,
     items: [
+      { to: '/messages', label: 'যোগাযোগ বার্তা', perm: 'contact.manage', icon: Mail },
+      { to: '/applications', label: 'চাকরির আবেদন', perm: 'contact.manage', icon: Briefcase },
       { to: '/users', label: 'ব্যবহারকারী', perm: 'users.manage', icon: Users },
       { to: '/roles', label: 'রোল ও অনুমতি', perm: 'roles.manage', icon: ShieldCheck },
     ],
