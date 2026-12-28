@@ -2,8 +2,10 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { saveSetting } from '../../api'
 import { useSettings } from './SettingsLayout'
 import {
+  AboutSection,
   AdsSection,
   BrandSection,
+  CareerSection,
   ContactSection,
   FooterSection,
   NavSection,
@@ -12,7 +14,7 @@ import {
   type Bag,
 } from './SettingsSections'
 
-export type SectionKey = 'brand' | 'nav' | 'footer' | 'contact' | 'videos' | 'ads' | 'team'
+export type SectionKey = 'brand' | 'nav' | 'footer' | 'contact' | 'videos' | 'ads' | 'team' | 'about' | 'career'
 
 export const SECTIONS: Record<
   SectionKey,
@@ -52,6 +54,16 @@ export const SECTIONS: Record<
     title: 'টিম',
     description: 'টিম গ্রুপ ও সদস্যদের নাম, পদবি, ছবি ও জীবনী।',
     render: (value, onChange) => <TeamSection value={value} onChange={onChange} />,
+  },
+  about: {
+    title: 'আমাদের সম্পর্কে',
+    description: '“আমাদের সম্পর্কে” পেজের শিরোনাম, অনুচ্ছেদ ও ট্যাগলাইন।',
+    render: (value, onChange) => <AboutSection value={value} onChange={onChange} />,
+  },
+  career: {
+    title: 'ক্যারিয়ার',
+    description: 'ক্যারিয়ার পেজের লেখা, আবেদনের ইমেইল ও চলমান নিয়োগ বিজ্ঞপ্তি (পদ, যোগ্যতা, শর্ত)।',
+    render: (value, onChange) => <CareerSection value={value} onChange={onChange} />,
   },
 }
 

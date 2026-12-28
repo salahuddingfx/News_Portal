@@ -415,3 +415,95 @@ export function TeamSection({ value, onChange }: { value: Bag; onChange: (v: Bag
     </div>
   )
 }
+
+export function AboutSection({ value, onChange }: { value: Bag; onChange: (v: Bag) => void }) {
+  const set = (k: string) => (v: string) => onChange({ ...value, [k]: v })
+  return (
+    <div className="stack">
+      <div className="form-grid">
+        <Text label="পেজের শিরোনাম" value={value.heading ?? ''} onChange={set('heading')} />
+        <Text label="নিচের ট্যাগলাইন" value={value.tagline ?? ''} onChange={set('tagline')} />
+      </div>
+      <Field label="পেজের মূল লেখা (প্রতি লাইনে একটি অনুচ্ছেদ)">
+        <textarea
+          rows={14}
+          value={value.paragraphs ?? ''}
+          placeholder=" "
+          onChange={(e) => set('paragraphs')(e.target.value)}
+        />
+      </Field>
+      <p className="muted small">
+        প্রতিটি অনুচ্ছেদ আলাদা লাইনে লিখুন। নিচে একটি লাইন খালি রাখলে অতিরিক্ত ফাঁকা জায়গা তৈরি হবে না।
+      </p>
+    </div>
+  )
+}
+
+const openingCols: Col[] = [
+  { key: 'title', label: 'পদের নাম', placeholder: 'সংবাদ প্রতিবেদক' },
+  { key: 'type', label: 'ধরন', placeholder: 'পূর্ণকালীন / খণ্ডকালীন' },
+  { key: 'location', label: 'স্থান', placeholder: 'কক্সবাজার' },
+  { key: 'deadline', label: 'শেষ তারিখ', placeholder: '১৫ জানুয়ারি ২০২৭' },
+  { key: 'description', label: 'কাজের বিবরণ (প্রতি লাইনে একটি পয়েন্ট)', type: 'textarea' },
+  { key: 'requirements', label: 'যোগ্যতা ও শর্ত (প্রতি লাইনে একটি)', type: 'textarea' },
+]
+
+export function CareerSection({ value, onChange }: { value: Bag; onChange: (v: Bag) => void }) {
+  const set = (k: string) => (v: string) => onChange({ ...value, [k]: v })
+  const openings: Bag[] = Array.isArray(value.openings) ? value.openings : []
+
+  return (
+    <div className="stack">
+      <div className="form-grid">
+        <Text label="হিরো শিরোনাম (লোগোর নিচে)" value={value.heroTitle ?? ''} onChange={set('heroTitle')} />
+        <Text label="প্রধান শিরোনাম" value={value.heading ?? ''} onChange={set('heading')} />
+        <div className="span-2">
+          <Field label="ভূমিকার লেখা (প্রতি লাইনে একটি অনুচ্ছেদ)">
+            <textarea
+              rows={8}
+              value={value.intro ?? ''}
+              placeholder=" "
+              onChange={(e) => set('intro')(e.target.value)}
+            />
+          </Field>
+        </div>
+        <Text
+          label="আবেদনের ইমেইল (খালি রাখলে ব্র্যান্ডের ক্যারিয়ার ইমেইল ব্যবহৃত হবে)"
+          value={value.applyEmail ?? ''}
+          onChange={set('applyEmail')}
+          type="email"
+        />
+        <Text label="নিয়োগ তালিকার শিরোনাম" value={value.openingsTitle ?? ''} onChange={set('openingsTitle')} />
+        <div className="span-2">
+          <Text label="কোনো পদ খালি না থাকলে যা দেখাবে" value={value.emptyOpenings ?? ''} onChange={set('emptyOpenings')} />
+        </div>
+        <div className="span-2">
+          <Text label="নিচের অতিরিক্ত নোট (ঐচ্ছিক)" value={value.note ?? ''} onChange={set('note')} />
+        </div>
+      </div>
+
+      <section>
+        <h2>চলমান নিয়োগ বিজ্ঞপ্তি (পদসমূহ)</h2>
+        <p className="muted small">
+          প্রতিটি পদের জন্য নাম, ধরন, স্থান, শেষ তারিখ, কাজের বিবরণ ও যোগ্যতা লিখুন। পেজে এগুলো আলাদা কার্ড আকারে দেখাবে।
+        </p>
+        <ListEditor
+          rows={openings}
+          cols={openingCols}
+          addLabel="নতুন পদ যোগ করুন"
+          empty="কোনো পদ যোগ করা হয়নি — ক্যারিয়ার পেজে “খালি নেই” বার্তা দেখাবে।"
+          onChange={(rows) => onChange({ ...value, openings: rows })}
+          onAdd={() =>
+            onChange({
+              ...value,
+              openings: [
+                ...openings,
+                { title: '', type: '', location: '', deadline: '', description: '', requirements: '' },
+              ],
+            })
+          }
+        />
+      </section>
+    </div>
+  )
+}
