@@ -20,8 +20,10 @@
 The public site reads content through `src/lib/wp.ts`: **custom CMS → legacy
 WordPress REST API → bundled static data**, so it never hard-fails if one
 source is unavailable. The CMS manages posts, categories, site settings
-(brand, nav, footer, contact, videos, ads, team), users/roles (RBAC) and
-visitor analytics. Live updates use Server-Sent Events (`GET /api/events`, `GET /api/admin/events`) so the site and admin refresh event-wise as soon as content/settings change.
+(brand, nav, footer, contact, about, career, videos, ads, team), users/roles
+(RBAC), contact messages, career applications and visitor analytics. Live
+updates use Server-Sent Events (`GET /api/events`, `GET /api/admin/events`) so
+the site and admin refresh event-wise as soon as content/settings change.
 
 Admin UI highlights: modern floating rounded sidebar (sticky on desktop, off-canvas drawer on mobile), glassy topbar with date + account menu (profile and logout), Lucide icon controls throughout (no text emoji), floating-label outlined inputs across every form (label sits inside, floats to the border on focus/fill), custom Bengali WYSIWYG editor, custom date/time picker, custom checkboxes, drag-free uploaders with progress and 20 MB image limit, remember-me login with reload-resilient sessions (transient errors show a retry card instead of logging out), email-based forgot-password reset flow, profile photo uploads for every user (topbar/menu/list avatars), and a branded animated login background (drifting red/slate gradient blobs + dot grid, reduced-motion aware).
 
@@ -37,6 +39,10 @@ Admin UI highlights: modern floating rounded sidebar (sticky on desktop, off-can
 - Light/dark theme toggle, headless notifications panel, scroll-progress button.
 - Custom branded scrollbars (horizontal + vertical, light/dark) across the public site and admin panel.
 - Admin dashboard with branded Recharts analytics: balanced 4+5 grouped stat rows (responsive 2-col cards on phones), equal-height hot posts/topics panels, gradient area/bar charts, custom tooltips, Bengali axis ticks, ranked topic bars and location breakdown (7/14/30 days).
+- Contact form (`/contact`) with spam/rate limits, saved to a CMS inbox in admin (`/messages`).
+- Career page (`/career`) with job openings, an application form and required PDF CV upload (max 5 MB, stored privately outside the web root); applications are managed in admin (`/applications`) with CV download and status updates.
+- About and Career page content is editable from admin settings; admin panel uses clean URLs (`/dashboard`, `/settings/brand`, …) with an Apache `.htaccess` fallback.
+- Hardening: rate limits on login, password reset, contact/career forms, visits and admin API; security headers; SVG upload validation; CORS limited to the admin origin.
 
 ## Local development
 
@@ -100,20 +106,30 @@ served from a separate admin subdomain in production.
 | `MAIL_DRIVER`, `MAIL_FROM`, `MAIL_FROM_NAME` | `backend/.env` | Password-reset mail: `mail` (default) or `log` for local dev (`backend/storage/mail.log`) |
 | `SITE_REVALIDATE_URL`, `SITE_REVALIDATE_SECRET` | `backend/.env` | Optional on-demand ISR webhook called after post/category/settings events (matches Next `REVALIDATE_SECRET`) |
 | `SSE_MAX_SECONDS` | `backend/.env` | Max lifetime of one SSE stream in seconds (default 20; clients reconnect automatically) |
+| `SETUP_KEY` | `backend/.env` | Optional secret that enables the one-time browser installer at `/setup.php?key=…`; leave unset to keep it disabled (delete `setup.php` after setup) |
+| `SETUP_ADMIN_USERNAME`, `SETUP_ADMIN_PASSWORD`, `SETUP_ADMIN_DISPLAY`, `SETUP_ADMIN_EMAIL` | `backend/.env` | Admin account used by the installer's auto action |
+| `APP_DEBUG` | `backend/.env` | `1` shows API error details (local dev only; production keeps generic errors) |
 
+Copy `.env.example` for the public site and `backend/.env.example` for the API.
 See [`AGENTS.md`](AGENTS.md) for detailed project conventions and design
-tokens, and [`backend/README.md`](backend/README.md) for API/deployment docs.
+tokens, [`DEPLOYMENT.md`](DEPLOYMENT.md) for the cPanel drag-and-drop steps,
+and [`backend/README.md`](backend/README.md) for API/deployment docs.
 
 ## Deployment
 
-- **Public site:** Vercel (Next.js preset, build `npm run build`). Set
+- **Public site:** Vercel or any Node.js host (Next.js preset, build `npm run build`). Set
   `CMS_API_URL` to the public API URL.
 - **Backend:** shared hosting/cPanel with the `backend/public` document root;
-  configure `.env`, import the schema and run the migrations listed in
-  `backend/README.md`. Uploads live in `backend/public/uploads/`.
-- **Admin panel:** upload the contents of `admin/dist/` to the admin
-  subdomain's docroot. Rebuild with `cd admin && npm run build` after admin
-  changes.
+  configure `.env`, then either run the CLI schema/migrations listed in
+  `backend/README.md` or open `/setup.php?key=…` in a browser (no terminal).
+  Uploads live in `backend/public/uploads/`; PDF CVs live in the private
+  `backend/storage/cvs/`. Delete `backend/public/setup.php` after setup.
+- **Admin panel:** upload the contents of `admin/dist/` (including the hidden
+  `.htaccess`) to the admin subdomain's docroot. Rebuild with
+  `cd admin && npm run build` after admin changes.
+
+Step-by-step shared-hosting upload map and `.env` checklist:
+[`DEPLOYMENT.md`](DEPLOYMENT.md).
 
 ## Contributing & community
 

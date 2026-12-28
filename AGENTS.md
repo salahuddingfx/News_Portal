@@ -65,10 +65,12 @@ This is a rebrand of a Dhaka Mail clone. Preserve the cloned layout and responsi
   sanitizer) and featured image uploader (URL box collapsed behind a toggle),
   ক্যাটাগরি CRUD, ব্যবহারকারী (user manager: create/edit/deactivate/delete,
   password reset, role assignment), রোল ও অনুমতি (RBAC roles with permission
-  checkboxes), and **সেটিংস as separate pages** (`#/settings/brand|nav|footer|contact|videos|ads|team`)
+  checkboxes), যোগাযোগ বার্তা (`/messages`) and চাকরির আবেদন (`/applications`)
+  inboxes, and **সেটিংস as separate pages**
+  (`/settings/brand|nav|footer|contact|videos|ads|team|about|career`)
   inside collapsible sidebar groups (কন্টেন্ট / সেটিংস / অ্যাডমিন, `lucide-react`
   icons). Bengali UI, token in a host-only client-side cookie (remember-me also localStorage; other sessions sessionStorage). Backend enforces permissions per
-  endpoint via `App\Rbac` (`backend/src/Rbac.php`, catalog of 9 permissions);
+  endpoint via `App\Rbac` (`backend/src/Rbac.php`, catalog of 10 permissions);
   `GET /api/admin/me` returns `permissions[]`; the SPA hides links and gates routes
   with `RequirePerm`. Seeded roles: admin (system, locked), editor, author;
   existing DBs upgraded with `php bin/migrate-rbac.php`. `npm run dev` serves
@@ -78,6 +80,11 @@ This is a rebrand of a Dhaka Mail clone. Preserve the cloned layout and responsi
   and calls the API cross-origin (`VITE_API_URL`, default
   `https://api.focuscoxsbazar.com`; localhost builds hit the proxy instead).
   The API host redirects `/` and `/admin/*` there (`ADMIN_URL`). No PHP views remain.
+  Admin URLs are clean (`BrowserRouter`, no `#/`): `/dashboard`, `/login`,
+  `/forgot-password`, `/reset-password?token=…`, `/profile`, `/messages`,
+  `/applications`, `/settings/<section>`. `admin/public/.htaccess` is the Apache
+  SPA fallback (copied into `admin/dist/` by the build; hidden file, must be
+  uploaded).
 - **Media URLs are host-agnostic**: uploaded files live under
   `backend/public/uploads/` and are stored/returned as root-relative `/uploads/…`
   paths (`backend/src/Media.php`, `bin/migrate-media-urls.php` normalises old
@@ -92,11 +99,11 @@ This is a rebrand of a Dhaka Mail clone. Preserve the cloned layout and responsi
   `SITE_URL` configure the public site URL; `VITE_API_URL` / `CMS_API_URL` the
   backend.
 - **Admin shell responsive + custom controls:** floating rounded dark sidebar (sticky on desktop, off-canvas drawer on mobile) and glassy topbar; Lucide icons replace text emoji/symbols (uploader, add/reorder/back/external buttons) with no layout changes; every admin input/textarea/select uses the shared `FloatingField` (`admin/src/components/FloatingField.tsx` + `.fl-field` CSS) — label sits inside as placeholder and animates onto the border on focus/fill (selects always floated; `PasswordInput` works inside it); no colliding native placeholders; sticky topbar shows current Bengali
-  date and signed-in account button; dropdown opens profile (`#/profile`), site
+  date and signed-in account button; dropdown opens profile (`/profile`), site
   link and logout. Login page has custom **মনে রাখুন** (remember-me: 30-day
   cookie/token vs session cookie/12h token) and **পাসওয়ার্ড ভুলে গেছেন?** →
-  `#/forgot-password` (email reset link via `Mailer`, 30-min one-time token) →
-  `#/reset-password?token=…`. Users have an optional email (profile + user
+  `/forgot-password` (email reset link via `Mailer`, 30-min one-time token) →
+  `/reset-password?token=…`. Users have an optional email (profile + user
   manager) and an optional profile photo (`users.avatar`, uploaded via
   `POST /api/admin/upload`, shown in topbar/menu/user list with initial
   fallback; editable from Profile and Users); migrations:
@@ -123,7 +130,31 @@ This is a rebrand of a Dhaka Mail clone. Preserve the cloned layout and responsi
   (`getSiteSettings()` server-side, `mergeSettings()` over static defaults) and
   `src/components/SettingsProvider.tsx` (`useSiteSettings()` in client components);
   `src/components/AdSlot.tsx` renders ad HTML/image/placeholder. Changes appear
-  after ISR revalidation (~2 min).
+  after ISR revalidation (~2 min). `about` (heading/paragraphs/tagline) and
+  `career` (hero title, intro, openings list, apply email, note) are also
+  settings keys; `/about` and `/career` render them server-side.
+- **Public forms and hardening:** contact form (`src/components/ContactForm.tsx`
+  → Next `POST /api/contact` → PHP `POST /api/contact` → `contact_messages`
+  table; admin inbox `/messages` guarded by `contact.manage`; optional mail
+  notification via `Mailer`) and career applications (`/career` `#apply` form →
+  Next `POST /api/career/apply` → PHP multipart; PDF CV required, max 5 MB,
+  magic-byte checked, stored privately under `backend/storage/cvs/YYYY/MM/`;
+  admin inbox `/applications` with status, CV download and delete). Migrations:
+  `bin/migrate-contact-messages.php`, `bin/migrate-job-applications.php`.
+  Rate limiting (`App\RateLimit`, table `rate_limits`,
+  `bin/migrate-rate-limit.php`): login 15/IP + 8/account per 15 min (cleared on
+  success), forgot-password 5/IP per 15 min, visit beacons 60/IP per 10 min,
+  admin API 600/IP per min; answers 429 + `Retry-After`. Hardening: Next security
+  headers (`next.config.js`), CORS origin falls back to the `ADMIN_URL` origin
+  (`Config::corsOrigin()`), SVG uploads rejected if they carry scripts/events,
+  API error handler hides traces unless `APP_DEBUG=1`.
+- **Browser setup (no terminal):** `backend/public/setup.php` is disabled unless
+  `SETUP_KEY` is set in `backend/.env`. Open `/setup.php?key=…` to check DB and
+  folders, run `schema.sql` + idempotent migrations, seed settings and
+  create/reset the admin (auto action reads `SETUP_ADMIN_USERNAME`,
+  `SETUP_ADMIN_PASSWORD`, `SETUP_ADMIN_DISPLAY`, `SETUP_ADMIN_EMAIL`). Delete it
+  after setup. `DEPLOYMENT.md` has the cPanel drag-and-drop upload map; `.env`
+  values are plain `KEY=value` (quotes and inline comments are not stripped).
 - WP content was migrated with `backend/bin/migrate-wp.php` (18 posts, 17 categories,
   `wp_id` keeps `/article/<id>` URLs stable; WP images downloaded to
   `public/media/focus/wp/` so nothing hotlinks). Junk ids still excluded via
@@ -200,12 +231,13 @@ Top-level: প্রচ্ছদ, কক্সবাজার, চট্টগ�
 1. Push to `https://github.com/salahuddingfx/News_Portal` (`main`).
 2. Import the repo in Vercel; framework preset Next.js; build `npm run build`; install `npm install`.
 3. Frontend env: `CMS_API_URL` = public URL of the PHP backend API (e.g. `https://api.focuscoxsbazar.com/api`). `WP_API_URL` optional (legacy fallback; defaults to `https://focuscoxsbazar.com/wp-json/wp/v2`). Without `CMS_API_URL` the site serves WP/static data as before.
-4. Backend deploy: upload `backend/` to shared hosting (cPanel), point a subdomain (`api.focuscoxsbazar.com`) docroot at `backend/public`, import `sql/schema.sql` (existing DBs: run `php bin/migrate-auth-recovery.php` and `php bin/migrate-user-avatar.php` too), fill `backend/.env` (`APP_BASE_URL=https://api.focuscoxsbazar.com`, `ADMIN_URL=https://admin.focuscoxsbazar.com/`, `CORS_ORIGIN=https://admin.focuscoxsbazar.com`, `MAIL_DRIVER=mail`, `MAIL_FROM=no-reply@focuscoxsbazar.com`), run `php bin/create-admin.php admin <password> "Display Name" admin@focuscoxsbazar.com`; existing DBs also run `php bin/migrate-events.php`; optional `SITE_REVALIDATE_URL` / `SITE_REVALIDATE_SECRET` (match Next `REVALIDATE_SECRET`) — full steps in `backend/README.md`.
-5. Admin panel deploy: create an `admin` subdomain (e.g. `admin.focuscoxsbazar.com`) with its own docroot and upload the contents of `admin/dist/` there (it's committed; rebuild with `cd admin && npm run build` after UI changes — on localhost builds it auto-uses the proxy, no env needed).
+4. Backend deploy: upload `backend/` to shared hosting (cPanel), point a subdomain (`api.focuscoxsbazar.com`) docroot at `backend/public`, import `sql/schema.sql` (existing DBs: run `php bin/migrate-auth-recovery.php`, `php bin/migrate-user-avatar.php`, `php bin/migrate-events.php`, `php bin/migrate-contact-messages.php`, `php bin/migrate-job-applications.php`, `php bin/migrate-rate-limit.php` too), fill `backend/.env` (`APP_BASE_URL=https://api.focuscoxsbazar.com`, `ADMIN_URL=https://admin.focuscoxsbazar.com/`, `CORS_ORIGIN=https://admin.focuscoxsbazar.com`, `MAIL_DRIVER=mail`, `MAIL_FROM=no-reply@focuscoxsbazar.com`), run `php bin/create-admin.php admin <password> "Display Name" admin@focuscoxsbazar.com`; optional `SITE_REVALIDATE_URL` / `SITE_REVALIDATE_SECRET` (match Next `REVALIDATE_SECRET`). No terminal? Use `backend/public/setup.php` with `SETUP_KEY` (see `DEPLOYMENT.md`) and delete it after setup — full steps in `backend/README.md`.
+5. Admin panel deploy: create an `admin` subdomain (e.g. `admin.focuscoxsbazar.com`) with its own docroot and upload the contents of `admin/dist/` there, including the hidden `.htaccess` SPA fallback (it's committed; rebuild with `cd admin && npm run build` after UI changes — on localhost builds it auto-uses the proxy, no env needed).
 6. Add `focuscoxsbazar.com` as the custom domain in Vercel when ready.
 
 ## Last verified
 
+- 2026-12-29: **contact inbox, career applications, hardening, clean admin URLs and browser setup** — contact form (`Contact.php`, `ContactController.php`, Next `/api/contact` proxy, admin `/messages` inbox), career applications with private PDF CVs (`Career.php`, `ApplicationController.php`, `/api/career/apply`, `/applications` inbox, `job_applications`), About/Career settings + admin `about`/`career` settings sections, rate limiting (`RateLimit.php`, `rate_limits`, migration) on login/forgot/visits/admin API, hardening (Next security headers, `Config::corsOrigin()`, SVG upload checks, production API error handler), admin clean URLs (`BrowserRouter`, `admin/public/.htaccess` → `dist`), and `backend/public/setup.php` browser installer with `.env` docs (`DEPLOYMENT.md`, `backend/.env.example`). Verified earlier in this session: API e2e for contact/career/rate limits, admin clean-URL navigation in headless Chrome, setup.php install/auto actions, `npm run build` and `admin npm run build` pass. All work pushed as 15 commits (`7300788`..`f1a2e05`).
 - 2026-12-22 (8): **admin reload session fix + floating-label inputs** — added
   `admin/src/components/FloatingField.tsx` and wired every admin input/textarea/
   select (login/forgot/reset, posts filters, post form, categories + inline
