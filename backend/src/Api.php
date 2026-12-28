@@ -42,6 +42,19 @@ class Api
             }
         }
 
+        if (!empty($params['tag'])) {
+            $tags = array_values(array_filter(array_map('trim', explode(',', (string) $params['tag'])), 'strlen'));
+            if ($tags) {
+                $tagClauses = array();
+                foreach ($tags as $tag) {
+                    $escaped = str_replace(array('\\', '%', '_'), array('\\\\', '\\%', '\\_'), $tag);
+                    $tagClauses[] = "CONCAT(',', REPLACE(REPLACE(p.tags, ', ', ','), ' ,', ','), ',') LIKE ?";
+                    $args[] = '%,' . $escaped . ',%';
+                }
+                $where[] = '(' . implode(' OR ', $tagClauses) . ')';
+            }
+        }
+
         if (!empty($params['search'])) {
             $where[] = '(p.title LIKE ? OR p.excerpt LIKE ? OR p.content LIKE ? OR p.tags LIKE ?)';
             $like = '%' . $params['search'] . '%';

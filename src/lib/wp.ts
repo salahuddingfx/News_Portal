@@ -369,6 +369,52 @@ export async function getCategoryStories(
   return stories.length ? stories : null
 }
 
+/**
+ * Posts carrying any of the given tags (exact tag match, case-insensitive).
+ * Returns null when nothing matches so callers can use their own fallback.
+ */
+export async function getTagStories(
+  candidates: string[],
+  limit = 10
+): Promise<HomeStory[] | null> {
+  const raw = candidates.map((value) => value.trim()).filter(Boolean)
+  const wanted = candidates.map(normalizeTerm).filter(Boolean)
+  if (!raw.length) return null
+
+  const cms = await cmsFetch<CmsList>('/posts', {
+    tag: raw.join(','),
+    per_page: limit,
+  })
+  if (cms) {
+    const stories = cmsVisible(cms.items).map(cmsToStory)
+    return stories.length ? stories : null
+  }
+
+  const tags = await wpFetch<Array<{ id: number; name: string; slug: string }>>(
+    '/tags',
+    { per_page: 100, _fields: 'id,name,slug' },
+    3600
+  )
+  const ids = (tags || [])
+    .filter(
+      (tag) =>
+        wanted.includes(normalizeTerm(tag.name)) || wanted.includes(normalizeTerm(safeDecode(tag.slug)))
+    )
+    .map((tag) => tag.id)
+  if (!ids.length) return null
+
+  const posts = await wpFetch<WpPost[]>('/posts', {
+    _fields: LIST_FIELDS,
+    _embed: EMBED,
+    per_page: limit,
+    tags: ids.join(','),
+    orderby: 'date',
+    order: 'desc',
+  })
+  const stories = visible(posts).map(toStory)
+  return stories.length ? stories : null
+}
+
 /** Single article from the CMS; falls back to ARTICLE_DATA when unreachable. */
 export async function getArticleDetail(id: string): Promise<ArticleDetail | null> {
   const numericId = Number(id)

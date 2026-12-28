@@ -165,7 +165,7 @@ export function ArticleContent({ article }: { article: ArticleDetail }) {
                 {article.tags.map((tag) => (
                   <a
                     key={tag}
-                    href={`/topic/${encodeURIComponent(tag)}`}
+                    href={`/tag/${encodeURIComponent(tag)}`}
                     className="bg-[#e8e8e9] dark:bg-slate-500 rounded-[5px] py-1 px-3 text-[15px] hover:drop-shadow-md transition-all"
                   >
                     {tag}

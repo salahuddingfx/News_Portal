@@ -59,9 +59,20 @@ class UploadController
             mkdir($dir, 0775, true);
         }
         $name = date('Ymd-His') . '-' . bin2hex(random_bytes(4)) . '.' . $extMap[$mime];
-        $file->moveTo($dir . '/' . $name);
+        $target = $dir . '/' . $name;
+        $file->moveTo($target);
 
-        $relative = date('Y') . '/' . date('m') . '/' . $name;
+        // Reject files that are not real images (client-sent MIME is not trusted).
+        if ($mime !== 'image/svg+xml' && @getimagesize($target) === false) {
+            @unlink($target);
+            return json_response($response, array('error' => 'ফাইলটি একটি বৈধ ছবি নয়।'), 422);
+        }
+
+        // Raster uploads are stored as WebP (SVG and animated GIF stay as is).
+        $finalPath = \App\Media::convertToWebp($target, $mime);
+        $finalName = basename($finalPath);
+
+        $relative = date('Y') . '/' . date('m') . '/' . $finalName;
         $url = \App\Media::uploadPath($relative);
 
         return json_response($response, array('url' => $url), 201);

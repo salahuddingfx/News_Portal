@@ -7,7 +7,7 @@ import { AdBanner } from '@/components/home/AdBanner'
 import { ArticleSidebar } from '@/components/article/ArticleSidebar'
 import { ImageCard, type StoryLike } from '@/components/home/StoryBits'
 import { SITE_NAME, SITE_URL } from '@/lib/site'
-import { getCategoryStories, getLatestStories } from '@/lib/wp'
+import { getCategoryStories, getLatestStories, getTagStories } from '@/lib/wp'
 
 interface TopicPageProps {
   params: { slug: string }
@@ -62,10 +62,15 @@ export default async function TopicPage({ params }: TopicPageProps) {
   const fallbackTitle = TOPIC_DATA[decode(params.slug)]?.title || decode(params.slug)
   const title = category?.title || fallbackTitle
 
-  const [wpStories, latestAll] = await Promise.all([
+  const [categoryStories, latestAll] = await Promise.all([
     getCategoryStories([title, category?.slug || ''], 60),
     getLatestStories(16),
   ])
+  // Unknown topic names may be post tags (old tag links pointed to /topic/…).
+  const wpStories =
+    categoryStories || category
+      ? categoryStories
+      : await getTagStories([title], 60)
   const staticStories = category?.stories?.length ? category.stories : ALL_HOME_STORIES
   const stories: StoryLike[] = wpStories && wpStories.length ? wpStories : staticStories
 

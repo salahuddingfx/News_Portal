@@ -17,3 +17,8 @@ DirectoryIndex index.php index.html
 <FilesMatch "\.(env|sql|md|json|ini)$">
   Require all denied
 </FilesMatch>
+
+# Compress SVG ad creatives on the wire (GIF/video are already compressed).
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE image/svg+xml
+</IfModule>

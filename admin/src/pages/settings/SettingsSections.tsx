@@ -14,11 +14,27 @@ const ICON_OPTIONS = [
   { value: 'instagram', label: 'Instagram' },
 ]
 
-const AD_SLOTS: Array<{ key: string; label: string }> = [
-  { key: 'banner', label: 'টপ ব্যানার (সব পেজের উপরে)' },
-  { key: 'homeInline', label: 'হোম — ডান পাশের বড় বিজ্ঞাপন' },
-  { key: 'articleSidebar', label: 'আর্টিকেল সাইডবার (উপরের)' },
-  { key: 'sidebarBottom', label: 'আর্টিকেল সাইডবার (নিচের)' },
+const AD_SLOTS: Array<{ key: string; label: string; hint: string }> = [
+  {
+    key: 'banner',
+    label: 'টপ ব্যানার (হোম, টপিক, আর্টিকেল, ট্যাগ, লোকেশন ও সার্চ পেজের উপরে)',
+    hint: 'সাজেস্টেড সাইজ: ৯৭০×৯০ px। মোবাইলে উচ্চতা ৫৬ px, তাই গুরুত্বপূর্ণ লেখা মাঝখানে রাখুন। ছবি নিজে থেকে ফিট হবে, কাটবে না।',
+  },
+  {
+    key: 'homeInline',
+    label: 'হোম — ডান পাশের বিজ্ঞাপন (শুধু ডেস্কটপ)',
+    hint: 'সাজেস্টেড সাইজ: ৩০০×২৫০ px। মোবাইলে এই স্লট দেখায় না।',
+  },
+  {
+    key: 'articleSidebar',
+    label: 'আর্টিকেল, টপিক ও ট্যাগ পেজের সাইডবার (উপরের)',
+    hint: 'সাজেস্টেড সাইজ: ৩০০×২৫০ বা ৩৩৬×২৮০ px। প্রস্থ অনুযায়ী ছবি নিজে থেকে ছোট-বড় হবে; খুব লম্বা ছবি দিলে জায়গা বাড়বে। সার্চ পেজে এই স্লট দেখায় না।',
+  },
+  {
+    key: 'sidebarBottom',
+    label: 'টপিক ও ট্যাগ পেজের সাইডবার (নিচের)',
+    hint: 'সাজেস্টেড সাইজ: ৩০০×২৫০ px (বা ৭২৮×৯০ px)। আর্টিকেল ও সার্চ পেজে এই স্লট দেখায় না।',
+  },
 ]
 
 /* --------------------------- editor conversions --------------------------- */
@@ -270,7 +286,7 @@ export function VideoSection({ value, onChange }: { value: Bag; onChange: (v: Ba
   )
 }
 
-function AdSlotEditor({ slot, value, onChange }: { slot: { key: string; label: string }; value: Bag; onChange: (v: Bag) => void }) {
+function AdSlotEditor({ slot, value, onChange }: { slot: { key: string; label: string; hint: string }; value: Bag; onChange: (v: Bag) => void }) {
   const ad: Bag = value[slot.key] ?? { enabled: false, html: '', image: '', href: '' }
   const set = (k: string, v: unknown) => onChange({ ...value, [slot.key]: { ...ad, [k]: v } })
 
@@ -282,7 +298,8 @@ function AdSlotEditor({ slot, value, onChange }: { slot: { key: string; label: s
       >
         {slot.label}
       </Checkbox>
-      <FloatingField label="বিজ্ঞাপনের HTML কোড (AdSense ইত্যাদি)">
+      <span className="muted small">{slot.hint}</span>
+      <FloatingField label="বিজ্ঞাপনের HTML কোড (AdSense, অ্যানিমেটেড ভিডিও ইত্যাদি)">
         <textarea
           className="mono"
           rows={3}
@@ -291,7 +308,10 @@ function AdSlotEditor({ slot, value, onChange }: { slot: { key: string; label: s
           onChange={(e) => set('html', e.target.value)}
         />
       </FloatingField>
-      <span className="muted small">ছবির চেয়ে HTML কোড থাকলে সেটিই দেখানো হবে।</span>
+      <span className="muted small">
+        ছবির চেয়ে HTML কোড থাকলে সেটিই দেখানো হবে। ছবি: JPG/PNG/WEBP (স্বয়ংক্রিয়ভাবে WebP হয়), GIF ও SVG (অ্যানিমেশনসহ অপরিবর্তিত থাকে)।
+        ভিডিও (MP4) চাইলে HTML কোড ঘরে ওয়েব লিংকের ভিডিও এমবেড করুন।
+      </span>
       <FileUploader
         label="বিজ্ঞাপনের ছবি (HTML না থাকলে এটি দেখানো হবে)"
         value={ad.image ?? ''}
