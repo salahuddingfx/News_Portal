@@ -166,28 +166,15 @@ $app->get('/api/events', function (Request $request) {
 });
 
 $app->get('/api/health', function (Request $request, Response $response) {
-    $db = 'error';
-    $tables = 0;
-    try {
-        \App\Database::value('SELECT 1');
-        $db = 'ok';
-        $tables = (int) \App\Database::value('SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE()');
-    } catch (\Throwable $e) {
-        $db = 'error';
+    $data = \App\Health::data();
+    $params = $request->getQueryParams();
+    $wantsJson = (isset($params['format']) && strtolower((string) $params['format']) === 'json')
+        || stripos((string) $request->getHeaderLine('Accept'), 'text/html') === false;
+    if ($wantsJson) {
+        return json_response($response, \App\Health::payload($data), $data['ok'] ? 200 : 503);
     }
-    $uploadsDir = __DIR__ . '/uploads';
-    $uploads = (is_dir($uploadsDir) && is_writable($uploadsDir)) ? 'ok' : 'error';
-    $storageDir = __DIR__ . '/../storage';
-    $storage = (is_dir($storageDir) && is_writable($storageDir)) ? 'ok' : 'error';
-    $ok = ($db === 'ok' && $uploads === 'ok' && $storage === 'ok');
-    return json_response($response, array(
-        'status' => $ok ? 'ok' : 'error',
-        'db' => $db,
-        'uploads' => $uploads,
-        'storage' => $storage,
-        'tables' => $tables,
-        'time' => gmdate('c'),
-    ), $ok ? 200 : 503);
+    $response->getBody()->write(\App\Health::html($data));
+    return $response->withHeader('Content-Type', 'text/html; charset=utf-8')->withStatus($data['ok'] ? 200 : 503);
 });
 
 // Site settings consumed by the Next.js site (brand, nav, team, contact,

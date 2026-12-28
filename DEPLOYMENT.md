@@ -135,7 +135,8 @@ browser after upload:
 
 `https://api.focuscoxsbazar.com/api/health`
 
-Healthy answer (HTTP 200):
+In a browser this opens a styled status page (system checks, database row
+counts and endpoint checks). For monitors/curl use `?format=json` (HTTP 200):
 
 ```json
 {"status":"ok","db":"ok","uploads":"ok","storage":"ok","tables":12,"time":"..."}
