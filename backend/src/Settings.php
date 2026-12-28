@@ -9,7 +9,7 @@ namespace App;
 class Settings
 {
     /** Keys the admin panel is allowed to write. */
-    const KEYS = array('brand', 'nav', 'footer', 'contact', 'videos', 'ads', 'team');
+    const KEYS = array('brand', 'nav', 'footer', 'contact', 'videos', 'ads', 'team', 'about', 'career');
 
     /** @var array|null request-level cache */
     private static $cache = null;

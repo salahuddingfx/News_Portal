@@ -91,6 +91,32 @@ export interface VideoItem {
   title: string
 }
 
+export interface AboutSettings {
+  heading: string
+  paragraphs: string
+  tagline: string
+}
+
+export interface CareerOpening {
+  title: string
+  type: string
+  location: string
+  deadline: string
+  description: string
+  requirements: string
+}
+
+export interface CareerSettings {
+  heroTitle: string
+  heading: string
+  intro: string
+  openingsTitle: string
+  emptyOpenings: string
+  applyEmail: string
+  note: string
+  openings: CareerOpening[]
+}
+
 /** Raw shape as stored by the admin panel (every section optional). */
 export interface SiteSettings {
   brand?: Partial<BrandSettings>
@@ -100,6 +126,8 @@ export interface SiteSettings {
   videos?: { channelUrl?: string; items?: VideoItem[] }
   ads?: Partial<Record<AdSlotKey, Partial<AdSlot>>>
   team?: { groups?: TeamGroup[] }
+  about?: Partial<AboutSettings>
+  career?: Partial<CareerSettings>
 }
 
 /** Settings merged over the static defaults — what components consume. */
@@ -114,11 +142,32 @@ export interface MergedSettings {
   videos: { channelUrl: string; items: VideoItem[] }
   ads: Record<AdSlotKey, AdSlot>
   team: TeamGroup[]
+  about: AboutSettings
+  career: CareerSettings
 }
 
 /* -------------------------------- helpers -------------------------------- */
 
 const EMPTY_AD: AdSlot = { enabled: false, html: '', image: '', href: '' }
+
+export const DEFAULT_ABOUT: AboutSettings = {
+  heading: 'আমাদের সম্পর্কে',
+  paragraphs:
+    "ফোকাস কক্সবাজার (focuscoxsbazar.com) একটি জনপ্রিয় বাংলা অনলাইন নিউজ পোর্টাল। নির্ভীক, অনুসন্ধানী, তথ্যনির্ভর ও স্বাধীন সাংবাদিকতার অঙ্গীকার নিয়ে যাত্রা শুরু করেছে এই অনলাইন সংবাদমাধ্যম।\n\nআধুনিক প্রযুক্তির সর্বোচ্চ ব্যবহার করে ১০ মে ২০২৬ থেকে focuscoxsbazar.com দেশ-বিদেশের সর্বশেষ ও তাৎক্ষণিক সংবাদ পাঠকদের কাছে পৌঁছে দেওয়ার কাজ করে যাচ্ছে।\n\nএই নিউজ পোর্টালে থাকছে সর্বশেষ ও ব্রেকিং নিউজ, দেশ-বিদেশ, রাজনীতি, অর্থনীতি, বিনোদন, লাইফস্টাইল, বিশেষ প্রতিবেদন, সংস্কৃতি, শিক্ষা, তথ্যপ্রযুক্তি, স্বাস্থ্য, খেলাধুলা, কলাম ও ফিচারসহ বিভিন্ন বিষয়ের সংবাদ ও তথ্য।\n\nদেশের উদ্যমী ও তরুণ সাংবাদিকদের সমন্বয়ে গড়ে উঠেছে focuscoxsbazar.com News-এর দক্ষ ও মেধাবী সংবাদকর্মী দল। বস্তুনিষ্ঠ ও তথ্যভিত্তিক সংবাদ পরিবেশনের মাধ্যমে পাঠকদের কাছে সত্য ও গুরুত্বপূর্ণ তথ্য দ্রুত পৌঁছে দেওয়াই আমাদের লক্ষ্য।\n\nদেশের সীমানা পেরিয়ে বিশ্বের বিভিন্ন প্রান্তে ছড়িয়ে থাকা বাংলা ভাষাভাষী মানুষের সঙ্গে একটি তথ্যের সেতুবন্ধন তৈরি এবং অনলাইন সাংবাদিকতায় নতুন মাত্রা যোগ করার প্রত্যয়ে এগিয়ে যাচ্ছে focuscoxsbazar.com।\n\nতথ্যনির্ভর সংবাদ ও বস্তুনিষ্ঠ সাংবাদিকতার নির্ভরযোগ্য ঠিকানা—focuscoxsbazar.com।",
+  tagline: 'The Home of Meaningful News.',
+}
+
+export const DEFAULT_CAREER: CareerSettings = {
+  heroTitle: 'ক্যারিয়ার',
+  heading: 'সাফল্যের সহযাত্রী হতে চাইলে',
+  intro:
+    "কক্সবাজারের নির্ভরযোগ্য গণমাধ্যম The Focus Cox's Bazar। প্রতিশ্রুতিশীল, উদ্যমী ও সৃজনশীল তরুণরাই আমাদের শক্তি। সর্বোচ্চ পেশাদারিত্ব বজায় রেখে বস্তুনিষ্ঠ সংবাদ প্রকাশই আমাদের লক্ষ্য।\n\nসংবাদিকতায় ক্যারিয়ার গঠনে পরিশ্রম, মেধা ও সততার কোনো বিকল্প নেই। তেমনই একদল তরুণ সাংবাদিক নিয়ে The Focus Cox's Bazar কক্সবাজার ও দেশ-বিদেশের সংবাদ নিয়ে সাফল্যের সাথে এগিয়ে যাচ্ছে। চমৎকার কাজের পরিবেশ ও পেশাদারিত্ব বিবেচনায় কক্সবাজারের শীর্ষস্থানীয় অনলাইন গণমাধ্যমে পরিণত হয়েছে The Focus Cox's Bazar।\n\nপ্রতিভার বিকাশ সাধন ও চর্চার সুযোগ সৃষ্টির দায়িত্ব আমাদের। সিদ্ধান্ত আপনার। The Focus Cox's Bazar-এর সাফল্যের সঙ্গী হয়ে যারা অনেক দূর যেতে চান তারা যোগাযোগ করতে পারেন।",
+  openingsTitle: 'বর্তমান নিয়োগ বিজ্ঞপ্তি',
+  emptyOpenings: 'বর্তমানে কোনো পদ খালি নেই। ভবিষ্যতে নতুন সুযোগ এলে এখানে জানানো হবে।',
+  applyEmail: '',
+  note: '',
+  openings: [],
+}
 
 export function mergeSettings(raw?: SiteSettings | null): MergedSettings {
   const s: SiteSettings = raw ?? {}
@@ -171,6 +220,15 @@ export function mergeSettings(raw?: SiteSettings | null): MergedSettings {
     },
     ads,
     team: s.team?.groups ?? TEAM_GROUPS,
+    about: {
+      ...DEFAULT_ABOUT,
+      ...s.about,
+    },
+    career: {
+      ...DEFAULT_CAREER,
+      ...s.career,
+      openings: Array.isArray(s.career?.openings) ? (s.career?.openings as CareerOpening[]) : DEFAULT_CAREER.openings,
+    },
   }
 }
 
