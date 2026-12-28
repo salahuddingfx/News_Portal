@@ -6,6 +6,7 @@ use App\Auth;
 use App\Database;
 use App\Events;
 use App\Mailer;
+use App\RateLimit;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 
@@ -19,10 +20,22 @@ class AuthController
         $password = isset($body['password']) ? (string) $body['password'] : '';
         $remember = !empty($body['remember']);
 
+        // Brute-force guard: limit attempts per IP and per account name.
+        $ip = RateLimit::ip($request);
+        $idKey = 'login:id:' . strtolower(trim($username));
+        if (!RateLimit::hit('login:ip:' . $ip, 15, 900) || !RateLimit::hit($idKey, 8, 900)) {
+            return json_response(
+                $response,
+                array('error' => 'অনেকবার লগইন চেষ্টা হয়েছে — ১৫ মিনিট পরে আবার চেষ্টা করুন।'),
+                429
+            );
+        }
+
         $token = Auth::login($username, $password, $remember);
         if ($token === null) {
             return json_response($response, array('error' => 'ইউজারনেম বা পাসওয়ার্ড সঠিক নয়।'), 401);
         }
+        RateLimit::clear($idKey);
 
         $user = Auth::userFromToken($token);
         return json_response($response, array('token' => $token, 'user' => $user));
@@ -51,6 +64,15 @@ class AuthController
         $identifier = trim(isset($body['username'])
             ? (string) $body['username']
             : (isset($body['identifier']) ? (string) $body['identifier'] : ''));
+
+        // Limit reset requests per IP so the form cannot be used for mail spam.
+        if (!RateLimit::hit('forgot:ip:' . RateLimit::ip($request), 5, 900)) {
+            return json_response(
+                $response,
+                array('error' => 'অনেকবার অনুরোধ করা হয়েছে — কিছুক্ষণ পরে আবার চেষ্টা করুন।'),
+                429
+            );
+        }
 
         $generic = 'যদি এই তথ্যের সাথে মিলে যাওয়া কোনো সক্রিয় অ্যাকাউন্ট থাকে এবং তাতে ইমেইল সংরক্ষিত থাকে, পাসওয়ার্ড রিসেট লিংক পাঠানো হয়েছে।';
         if ($identifier === '') {
@@ -83,7 +105,7 @@ class AuthController
         );
 
         $adminUrl = rtrim((string) \App\Config::get('ADMIN_URL', 'https://admin.focuscoxsbazar.com/'), '/');
-        $link = $adminUrl . '/#/reset-password?token=' . $raw;
+        $link = $adminUrl . '/reset-password?token=' . $raw;
         $sent = Mailer::sendPasswordReset((string) $user['email'], (string) $user['display_name'], $link, 30);
         if (!$sent) {
             error_log('Password reset mail failed for user ' . $user['username']);
