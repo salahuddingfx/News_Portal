@@ -177,7 +177,7 @@ token → `401`; valid token without the required permission → `403`.
   permission, cannot be edited/deleted), **editor**, **author**.
 - `GET /api/admin/me` returns `permissions[]`; the React panel uses it to hide
   sidebar items and gate routes (`RequirePerm`).
-- Any signed-in user can open **প্রোফাইল ও নিরাপত্তা** (`#/profile`) from the
+- Any signed-in user can open **প্রোফাইল ও নিরাপত্তা** (`/profile`) from the
   topbar account dropdown to update their display name/username/email, upload a
   profile photo, or change their password (`POST /api/admin/profile`); changing
   the password keeps the current session and revokes every other token. The
@@ -186,7 +186,7 @@ token → `401`; valid token without the required permission → `403`.
   root-relative `/uploads/…` path in `users.avatar`) and appear in the topbar,
   account menu and user list (initial-letter fallback when none is set).
 - Login page has a custom **মনে রাখুন** (remember me) checkbox and **পাসওয়ার্ড
-  ভুলে গেছেন?** link (`#/forgot-password` → emailed `#/reset-password?token=…`).
+  ভুলে গেছেন?** link (`/forgot-password` → emailed `/reset-password?token=…`).
   Remembered logins use a 30-day persistent cookie + localStorage; unchecked
   logins use a session cookie + sessionStorage and a 12-hour server token. Add
   an email in Profile (or Users) so reset links can be delivered. Without email
@@ -197,9 +197,9 @@ token → `401`; valid token without the required permission → `403`.
 - Guard rails: cannot delete/deactivate yourself or change your own admin role;
   the last active admin can never be removed/demoted/deactivated; deactivating
   a user or resetting their password (by someone else) revokes their tokens.
-- Admin panel: **ব্যবহারকারী** (`#/users`) and **রোল ও অনুমতি** (`#/roles`)
+- Admin panel: **ব্যবহারকারী** (`/users`) and **রোল ও অনুমতি** (`/roles`)
   live under the collapsible "অ্যাডমিন" sidebar group. Settings are per-page
-  (`#/settings/brand`, `…/nav`, `…/footer`, `…/contact`, `…/videos`, `…/ads`,
+  (`/settings/brand`, `…/nav`, `…/footer`, `…/contact`, `…/videos`, `…/ads`,
   `…/team`) under the collapsible "সেটিংস" group. A sticky topbar shows the
   current date and signed-in account (profile menu + logout); at ≤900px the
   sidebar becomes an off-canvas drawer and tables/list editors collapse into
