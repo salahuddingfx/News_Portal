@@ -23,6 +23,7 @@ class Rbac
         'posts.delete' => 'খবর মুছে ফেলা / ট্র্যাশ',
         'categories.manage' => 'ক্যাটাগরি ব্যবস্থাপনা',
         'settings.manage' => 'সাইট সেটিংস ও আপলোড',
+        'contact.manage' => 'যোগাযোগ বার্তা ও চাকরির আবেদন দেখভাল',
         'users.manage' => 'ব্যবহারকারী ব্যবস্থাপনা',
         'roles.manage' => 'রোল ও অনুমতি ব্যবস্থাপনা',
     );

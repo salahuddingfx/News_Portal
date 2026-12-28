@@ -61,6 +61,105 @@ class Mailer
         );
     }
 
+    /**
+     * Notify the site's contact address about a new contact-form message.
+     * Returns false quietly when the recipient address is invalid.
+     */
+    public static function sendContactNotification($to, $name, $email, $subject, $message)
+    {
+        $to = trim((string) $to);
+        if ($to === '' || !filter_var($to, FILTER_VALIDATE_EMAIL)) {
+            return false;
+        }
+
+        $fromEmail = (string) Config::get('MAIL_FROM', 'no-reply@focuscoxsbazar.com');
+        $fromName = (string) Config::get('MAIL_FROM_NAME', "The Focus Cox's Bazar");
+        $safeName = htmlspecialchars((string) $name, ENT_QUOTES, 'UTF-8');
+        $safeEmail = htmlspecialchars((string) $email, ENT_QUOTES, 'UTF-8');
+        $safeSubject = htmlspecialchars((string) $subject !== '' ? (string) $subject : 'যোগাযোগ ফর্ম বার্তা', ENT_QUOTES, 'UTF-8');
+        $safeMessage = nl2br(htmlspecialchars((string) $message, ENT_QUOTES, 'UTF-8'));
+        $mailSubject = 'নতুন যোগাযোগ বার্তা — ' . $safeSubject;
+
+        $body = '<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"></head>'
+            . '<body style="margin:0;padding:24px;background:#f4f5f7;font-family:SolaimanLipi,Arial,sans-serif;color:#1f2430;">'
+            . '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e3e5ea;border-radius:12px;">'
+            . '<tr><td style="padding:26px 28px;">'
+            . '<div style="font-size:13px;color:#d12026;font-weight:700;">ফোকাস কক্সবাজার — যোগাযোগ ফর্ম</div>'
+            . '<h1 style="margin:10px 0 14px;font-size:20px;color:#2f343f;">' . $safeSubject . '</h1>'
+            . '<p style="margin:0 0 6px;font-size:14px;"><strong>প্রেরক:</strong> ' . $safeName . '</p>'
+            . '<p style="margin:0 0 18px;font-size:14px;"><strong>ইমেইল:</strong> <a href="mailto:' . $safeEmail . '">' . $safeEmail . '</a></p>'
+            . '<div style="border-top:1px solid #e3e5ea;padding-top:16px;font-size:15px;line-height:1.8;">' . $safeMessage . '</div>'
+            . '</td></tr></table></body></html>';
+
+        if (Config::get('MAIL_DRIVER', 'mail') === 'log') {
+            $dir = __DIR__ . '/../storage';
+            if (!is_dir($dir)) {
+                @mkdir($dir, 0775, true);
+            }
+            $entry = '[' . date('Y-m-d H:i:s') . "]\nTo: {$to}\nFrom: {$fromName} <{$fromEmail}>\nSubject: {$mailSubject}\nFrom visitor: {$name} <{$email}>\n{$message}\n\n";
+            return @file_put_contents($dir . '/mail.log', $entry, FILE_APPEND | LOCK_EX) !== false;
+        }
+
+        $headers = array(
+            'MIME-Version: 1.0',
+            'Content-Type: text/html; charset=UTF-8',
+            'From: ' . self::encodeHeader($fromName) . ' <' . $fromEmail . '>',
+            'Reply-To: ' . $email,
+        );
+        return @mail($to, self::encodeHeader($mailSubject), $body, implode("\r\n", $headers));
+    }
+
+    /**
+     * Notify the careers address about a new job application. The CV itself
+     * stays in the admin panel (private storage); this mail only summarises.
+     */
+    public static function sendCareerNotification($to, $jobTitle, $name, $email, $phone, $cover = '')
+    {
+        $to = trim((string) $to);
+        if ($to === '' || !filter_var($to, FILTER_VALIDATE_EMAIL)) {
+            return false;
+        }
+
+        $fromEmail = (string) Config::get('MAIL_FROM', 'no-reply@focuscoxsbazar.com');
+        $fromName = (string) Config::get('MAIL_FROM_NAME', "The Focus Cox's Bazar");
+        $safeJob = htmlspecialchars((string) $jobTitle, ENT_QUOTES, 'UTF-8');
+        $safeName = htmlspecialchars((string) $name, ENT_QUOTES, 'UTF-8');
+        $safeEmail = htmlspecialchars((string) $email, ENT_QUOTES, 'UTF-8');
+        $safePhone = htmlspecialchars((string) $phone, ENT_QUOTES, 'UTF-8');
+        $safeCover = nl2br(htmlspecialchars((string) $cover, ENT_QUOTES, 'UTF-8'));
+        $mailSubject = 'নতুন চাকরির আবেদন — ' . $safeJob;
+
+        $body = '<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"></head>'
+            . '<body style="margin:0;padding:24px;background:#f4f5f7;font-family:SolaimanLipi,Arial,sans-serif;color:#1f2430;">'
+            . '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e3e5ea;border-radius:12px;">'
+            . '<tr><td style="padding:26px 28px;">'
+            . '<div style="font-size:13px;color:#d12026;font-weight:700;">ফোকাস কক্সবাজার — ক্যারিয়ার আবেদন</div>'
+            . '<h1 style="margin:10px 0 14px;font-size:20px;color:#2f343f;">পদ: ' . $safeJob . '</h1>'
+            . '<p style="margin:0 0 6px;font-size:14px;"><strong>আবেদনকারী:</strong> ' . $safeName . '</p>'
+            . '<p style="margin:0 0 6px;font-size:14px;"><strong>ইমেইল:</strong> <a href="mailto:' . $safeEmail . '">' . $safeEmail . '</a></p>'
+            . '<p style="margin:0 0 18px;font-size:14px;"><strong>মোবাইল:</strong> ' . $safePhone . '</p>'
+            . ($safeCover !== '' ? '<div style="border-top:1px solid #e3e5ea;padding-top:16px;font-size:15px;line-height:1.8;">' . $safeCover . '</div>' : '')
+            . '<p style="margin:18px 0 0;font-size:13px;color:#6b7280;">সিভি (PDF) অ্যাডমিন প্যানেলের “চাকরির আবেদন” তালিকায় সংরক্ষিত আছে।</p>'
+            . '</td></tr></table></body></html>';
+
+        if (Config::get('MAIL_DRIVER', 'mail') === 'log') {
+            $dir = __DIR__ . '/../storage';
+            if (!is_dir($dir)) {
+                @mkdir($dir, 0775, true);
+            }
+            $entry = '[' . date('Y-m-d H:i:s') . "]\nTo: {$to}\nFrom: {$fromName} <{$fromEmail}>\nSubject: {$mailSubject}\nApplicant: {$name} <{$email}> / {$phone}\nPosition: {$jobTitle}\n{$cover}\n\n";
+            return @file_put_contents($dir . '/mail.log', $entry, FILE_APPEND | LOCK_EX) !== false;
+        }
+
+        $headers = array(
+            'MIME-Version: 1.0',
+            'Content-Type: text/html; charset=UTF-8',
+            'From: ' . self::encodeHeader($fromName) . ' <' . $fromEmail . '>',
+            'Reply-To: ' . $email,
+        );
+        return @mail($to, self::encodeHeader($mailSubject), $body, implode("\r\n", $headers));
+    }
+
     private static function encodeHeader($value)
     {
         if (function_exists('mb_encode_mimeheader')) {
