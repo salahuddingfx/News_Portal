@@ -157,7 +157,16 @@ export function Footer() {
         <NewsletterForm />
 
         <div className="border-t border-gray-200 dark:border-gray-800 mt-6 pt-4 text-center text-sm text-gray-500 dark:text-gray-400">
-          © ২০২৬ {brand.siteName}. সর্বস্বত্ব সংরক্ষিত।
+          <p>© ২০২৬ {brand.siteName}. সর্বস্বত্ব সংরক্ষিত।</p>
+          <p className="mt-1 text-xs">
+            Developed by{' '}
+            <Link
+              href="/developer"
+              className="font-semibold text-[#D12026] transition-colors hover:underline"
+            >
+              Salah Uddin Kader
+            </Link>
+          </p>
         </div>
       </div>
     </footer>
