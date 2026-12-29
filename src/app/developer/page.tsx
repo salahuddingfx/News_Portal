@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Image from 'next/image'
 import {
   ArrowUpRight,
   Code2,
@@ -148,8 +149,17 @@ export default function DeveloperPage() {
               </div>
             </div>
 
-            <div className="mx-auto flex h-36 w-36 shrink-0 items-center justify-center rounded-3xl border border-white/15 bg-gradient-to-br from-[#D12026] to-[#8f1418] text-4xl font-bold tracking-wide shadow-2xl lg:mx-0">
-              SK
+            <div className="mx-auto shrink-0 lg:mx-0">
+              <div className="relative h-40 w-40 overflow-hidden rounded-3xl border-2 border-white/20 bg-white/5 shadow-2xl sm:h-48 sm:w-48">
+                <Image
+                  src="/media/developer/salahuddin.jpg"
+                  alt={`${DEVELOPER.name} — ${DEVELOPER.role}`}
+                  fill
+                  priority
+                  sizes="(max-width: 640px) 160px, 192px"
+                  className="object-cover"
+                />
+              </div>
             </div>
           </div>
         </div>

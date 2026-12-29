@@ -156,9 +156,9 @@ export function Footer() {
 
         <NewsletterForm />
 
-        <div className="border-t border-gray-200 dark:border-gray-800 mt-6 pt-4 text-center text-sm text-gray-500 dark:text-gray-400">
+        <div className="border-t border-gray-200 dark:border-gray-800 mt-6 pt-4 flex flex-col items-center justify-between gap-2 text-center text-sm text-gray-500 dark:text-gray-400 sm:flex-row sm:text-left">
           <p>© ২০২৬ {brand.siteName}. সর্বস্বত্ব সংরক্ষিত।</p>
-          <p className="mt-1 text-xs">
+          <p className="text-xs">
             Developed by{' '}
             <Link
               href="/developer"
