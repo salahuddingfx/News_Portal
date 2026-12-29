@@ -1,23 +1,26 @@
+import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import Layout from './components/Layout'
 import RequirePerm from './components/RequirePerm'
 import { AuthProvider, useAuth } from './auth'
 import { LiveProvider } from './live'
-import CategoriesPage from './pages/CategoriesPage'
-import ContactMessagesPage from './pages/ContactMessagesPage'
-import JobApplicationsPage from './pages/JobApplicationsPage'
-import DashboardPage from './pages/DashboardPage'
-import ForgotPasswordPage from './pages/ForgotPasswordPage'
-import LoginPage from './pages/LoginPage'
-import PostFormPage from './pages/PostFormPage'
-import PostsPage from './pages/PostsPage'
-import ProfilePage from './pages/ProfilePage'
-import ResetPasswordPage from './pages/ResetPasswordPage'
-import RolesPage from './pages/RolesPage'
-import UsersPage from './pages/UsersPage'
-import SettingsLayout from './pages/settings/SettingsLayout'
-import SettingsRoute from './pages/settings/SettingsRoute'
 import { getToken } from './api'
+
+const CategoriesPage = lazy(() => import('./pages/CategoriesPage'))
+const ContactMessagesPage = lazy(() => import('./pages/ContactMessagesPage'))
+const JobApplicationsPage = lazy(() => import('./pages/JobApplicationsPage'))
+const NewsletterPage = lazy(() => import('./pages/NewsletterPage'))
+const DashboardPage = lazy(() => import('./pages/DashboardPage'))
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'))
+const LoginPage = lazy(() => import('./pages/LoginPage'))
+const PostFormPage = lazy(() => import('./pages/PostFormPage'))
+const PostsPage = lazy(() => import('./pages/PostsPage'))
+const ProfilePage = lazy(() => import('./pages/ProfilePage'))
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'))
+const RolesPage = lazy(() => import('./pages/RolesPage'))
+const UsersPage = lazy(() => import('./pages/UsersPage'))
+const SettingsLayout = lazy(() => import('./pages/settings/SettingsLayout'))
+const SettingsRoute = lazy(() => import('./pages/settings/SettingsRoute'))
 
 function RequireAuth({ children }: { children: JSX.Element }) {
   const location = useLocation()
@@ -47,7 +50,8 @@ function HomeRedirect() {
 
 export default function App() {
   return (
-    <Routes>
+    <Suspense fallback={<div className="loading">লোড হচ্ছে…</div>}>
+      <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
@@ -130,6 +134,14 @@ export default function App() {
             </RequirePerm>
           }
         />
+        <Route
+          path="/newsletter"
+          element={
+            <RequirePerm perm="contact.manage">
+              <NewsletterPage />
+            </RequirePerm>
+          }
+        />
         <Route path="/profile" element={<ProfilePage />} />
         <Route
           path="/users"
@@ -149,6 +161,7 @@ export default function App() {
         />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+      </Routes>
+    </Suspense>
   )
 }
