@@ -173,3 +173,16 @@ CREATE TABLE IF NOT EXISTS rate_limits (
   expires_at DATETIME NOT NULL,
   KEY idx_rate_expiry (expires_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Public newsletter subscribers + 1-click unsubscribe tokens.
+CREATE TABLE IF NOT EXISTS newsletter_subscribers (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  email VARCHAR(190) NOT NULL UNIQUE,
+  name VARCHAR(100) NOT NULL DEFAULT '',
+  status ENUM('active','unsubscribed') NOT NULL DEFAULT 'active',
+  unsubscribe_token VARCHAR(64) NOT NULL UNIQUE,
+  ip_hash CHAR(64) NOT NULL DEFAULT '',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  KEY idx_newsletter_status (status, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

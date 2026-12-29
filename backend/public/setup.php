@@ -114,6 +114,7 @@ function runInstall(): array
         'migrate-events.php',
         'migrate-contact-messages.php',
         'migrate-job-applications.php',
+        'migrate-newsletter.php',
         'migrate-rate-limit.php',
         'migrate-media-urls.php',
     );
