@@ -32,3 +32,10 @@ yarn-error.log*
 
 # TypeScript
 *.tsbuildinfo
+
+# deploy artifacts
+/backend-deploy.zip
+/focus_cms_ready.sql
+/focus_uploads.zip
+/admin-deploy.zip
+/backend-cors-fix.zip

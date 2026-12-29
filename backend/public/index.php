@@ -32,9 +32,6 @@ require __DIR__ . '/../vendor/autoload.php';
 
 Config::load(__DIR__ . '/../.env');
 
-// CORS for the admin SPA when it is served from another origin.
-$corsOrigin = Config::corsOrigin();
-
 $app = AppFactory::create();
 
 $app->addBodyParsingMiddleware();
@@ -69,17 +66,19 @@ $app->add(function (Request $request, $handler) {
 // paths must fall through to routing as 404, not 405), and all other API
 // responses get the headers — including 401/404.
 // ---------------------------------------------------------------------------
-$app->add(function (Request $request, $handler) use ($corsOrigin) {
+$app->add(function (Request $request, $handler) {
     $path = $request->getUri()->getPath();
     if (strpos($path, '/api/') !== 0) {
         return $handler->handle($request);
     }
+    // Single origin per response; echo the request Origin when it is allowlisted.
+    $corsOrigin = Config::corsOrigin($request->getHeaderLine('Origin'));
 
     if ($request->getMethod() === 'OPTIONS') {
         return (new \Slim\Psr7\Response(204))
             ->withHeader('Access-Control-Allow-Origin', $corsOrigin)
             ->withHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
-            ->withHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization')
+            ->withHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, Cache-Control, Last-Event-ID')
             ->withHeader('Vary', 'Origin');
     }
 
@@ -104,7 +103,7 @@ $app->add(function (Request $request, $handler) use ($corsOrigin) {
     return $response
         ->withHeader('Access-Control-Allow-Origin', $corsOrigin)
         ->withHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
-        ->withHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization')
+        ->withHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, Cache-Control, Last-Event-ID')
         ->withHeader('Vary', 'Origin')
         ->withHeader('Cache-Control', $cache);
 });

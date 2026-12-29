@@ -196,7 +196,7 @@ class Events
         @set_time_limit(0);
         ignore_user_abort(true);
 
-        $origin = Config::corsOrigin();
+        $origin = Config::corsOrigin(isset($_SERVER['HTTP_ORIGIN']) ? $_SERVER['HTTP_ORIGIN'] : '');
         if (!headers_sent()) {
             header('Content-Type: text/event-stream; charset=utf-8');
             header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');

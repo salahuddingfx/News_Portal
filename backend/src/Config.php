@@ -50,25 +50,45 @@ class Config
 
     /**
      * Browser origin allowed to call the API (CORS).
+     * CORS_ORIGIN may hold one origin or a comma-separated allowlist (e.g. the
+     * admin subdomain and the public site for SSE). The response must carry a
+     * single value, so pass the request's Origin header: when it matches an
+     * allowlisted entry, that origin is echoed; otherwise the first entry is
+     * returned (and the browser blocks it).
      * When CORS_ORIGIN is unset or "*", fall back to the admin panel's own
      * origin (from ADMIN_URL) instead of allowing every website. Server-side
      * callers (the Next.js site) are not affected by CORS.
      */
-    public static function corsOrigin()
+    public static function corsOrigin($requestOrigin = '')
     {
         $configured = trim((string) self::get('CORS_ORIGIN', ''));
+        $allowed = array();
         if ($configured !== '' && $configured !== '*') {
-            return $configured;
-        }
-        $adminUrl = (string) self::get('ADMIN_URL', '');
-        $parts = parse_url($adminUrl);
-        if (!empty($parts['scheme']) && !empty($parts['host'])) {
-            $origin = $parts['scheme'] . '://' . $parts['host'];
-            if (!empty($parts['port'])) {
-                $origin .= ':' . $parts['port'];
+            foreach (preg_split('/[,\s]+/', $configured) ?: array() as $entry) {
+                $entry = rtrim(trim($entry), '/');
+                if ($entry !== '') {
+                    $allowed[] = $entry;
+                }
             }
-            return $origin;
         }
-        return $configured !== '' ? $configured : '*';
+        if (!$allowed) {
+            $adminUrl = (string) self::get('ADMIN_URL', '');
+            $parts = parse_url($adminUrl);
+            if (!empty($parts['scheme']) && !empty($parts['host'])) {
+                $origin = $parts['scheme'] . '://' . $parts['host'];
+                if (!empty($parts['port'])) {
+                    $origin .= ':' . $parts['port'];
+                }
+                $allowed[] = $origin;
+            }
+        }
+        if (!$allowed) {
+            return $configured !== '' ? $configured : '*';
+        }
+        $requestOrigin = rtrim(trim((string) $requestOrigin), '/');
+        if ($requestOrigin !== '' && in_array($requestOrigin, $allowed, true)) {
+            return $requestOrigin;
+        }
+        return $allowed[0];
     }
 }
