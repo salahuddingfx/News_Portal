@@ -1,1 +1,0 @@
-import{j as e}from"./index-Do3zzSf4.js";function n({label:s,children:a,className:l=""}){return e.jsxs("label",{className:`fl-field${l?` ${l}`:""}`,children:[a,e.jsx("span",{className:"fl-label",children:s})]})}export{n as F};

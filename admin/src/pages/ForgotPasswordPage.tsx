@@ -95,10 +95,6 @@ export default function ForgotPasswordPage() {
             <ArrowLeft size={15} /> লগইনে ফিরে যান
           </Link>
         </div>
-        <p className="login-hint" style={{ marginTop: 12 }}>
-          ইমেইল সংরক্ষিত না থাকলে বা মেইল না পৌঁছালে অ্যাডমিনের সাথে যোগাযোগ করুন। সার্ভার থেকেও রিসেট করা যায়:{' '}
-          <span className="mono login-code">php bin/reset-password.php</span>
-        </p>
       </div>
     </div>
   )
