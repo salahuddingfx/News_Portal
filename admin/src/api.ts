@@ -545,6 +545,45 @@ export function deleteContactMessage(id: number) {
   })
 }
 
+/* ------------------------- newsletter ------------------------- */
+
+export type NewsletterStatus = 'active' | 'unsubscribed'
+
+export interface NewsletterSubscriber {
+  id: number
+  email: string
+  name: string
+  status: NewsletterStatus
+  createdAt: string
+  updatedAt: string
+}
+
+export interface NewsletterListData {
+  items: NewsletterSubscriber[]
+  counts: { all: number; active: number; unsubscribed: number }
+}
+
+export function listNewsletterSubscribers(status = '', q = '') {
+  const query = new URLSearchParams()
+  if (status) query.set('status', status)
+  if (q) query.set('q', q)
+  const qs = query.toString()
+  return request<NewsletterListData>(`/api/admin/newsletter${qs ? `?${qs}` : ''}`)
+}
+
+export function sendNewsletterUpdate(payload: { subject: string; intro: string; postIds: number[] }) {
+  return request<{ ok: boolean; sent: number; failed: number; total: number }>('/api/admin/newsletter/send', {
+    method: 'POST',
+    body: payload,
+  })
+}
+
+export function deleteNewsletterSubscriber(id: number) {
+  return request<{ ok: boolean }>(`/api/admin/newsletter/${id}/delete`, {
+    method: 'POST',
+  })
+}
+
 /* ------------------------- job applications ------------------------- */
 
 export type ApplicationStatus = 'new' | 'reviewed' | 'shortlisted' | 'rejected'

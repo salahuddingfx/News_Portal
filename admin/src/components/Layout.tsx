@@ -17,6 +17,7 @@ import {
   PanelBottom,
   Phone,
   PlusSquare,
+  Send,
   Settings,
   ShieldCheck,
   UserRound,
@@ -78,6 +79,7 @@ const GROUPS: NavGroup[] = [
     items: [
       { to: '/messages', label: 'যোগাযোগ বার্তা', perm: 'contact.manage', icon: Mail },
       { to: '/applications', label: 'চাকরির আবেদন', perm: 'contact.manage', icon: Briefcase },
+      { to: '/newsletter', label: 'নিউজলেটার', perm: 'contact.manage', icon: Send },
       { to: '/users', label: 'ব্যবহারকারী', perm: 'users.manage', icon: Users },
       { to: '/roles', label: 'রোল ও অনুমতি', perm: 'roles.manage', icon: ShieldCheck },
     ],
