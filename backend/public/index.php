@@ -8,6 +8,7 @@ use App\Admin\AuthController;
 use App\Admin\CategoryController;
 use App\Admin\ContactController;
 use App\Admin\DashboardController;
+use App\Admin\NewsletterController;
 use App\Admin\PostController;
 use App\Admin\RoleController;
 use App\Admin\SettingsController;
@@ -20,6 +21,7 @@ use App\Config;
 use App\Career;
 use App\Contact;
 use App\Events;
+use App\Newsletter;
 use App\RateLimit;
 use App\Settings;
 use Psr\Http\Message\ResponseInterface as Response;
@@ -141,6 +143,23 @@ $app->post('/api/contact', function (Request $request, Response $response) {
     return json_response($response, array('ok' => true), 201);
 });
 
+// Public newsletter subscription + 1-click unsubscribe.
+$app->post('/api/newsletter/subscribe', function (Request $request, Response $response) {
+    $body = $request->getParsedBody();
+    $result = Newsletter::subscribe($request, is_array($body) ? $body : array());
+    if (isset($result['error'])) {
+        return json_response($response, array('error' => $result['error']), isset($result['status']) ? (int) $result['status'] : 422);
+    }
+    return json_response($response, $result, 201);
+});
+
+$app->get('/api/newsletter/unsubscribe', function (Request $request, Response $response) {
+    $params = $request->getQueryParams();
+    $ok = Newsletter::unsubscribe(isset($params['token']) ? $params['token'] : '');
+    $response->getBody()->write(Newsletter::unsubscribeHtml($ok));
+    return $response->withHeader('Content-Type', 'text/html; charset=utf-8')->withStatus($ok ? 200 : 400);
+});
+
 // Career job application (called by the Next.js /api/career/apply proxy) —
 // accepts multipart/form-data with a PDF CV.
 $app->post('/api/career/apply', function (Request $request, Response $response) {
@@ -233,6 +252,11 @@ $app->get('/api/admin/applications', array(ApplicationController::class, 'index'
 $app->post('/api/admin/applications/{id:\d+}', array(ApplicationController::class, 'update'));
 $app->get('/api/admin/applications/{id:\d+}/cv', array(ApplicationController::class, 'downloadCv'));
 $app->post('/api/admin/applications/{id:\d+}/delete', array(ApplicationController::class, 'delete'));
+
+// Newsletter subscribers + news update broadcast.
+$app->get('/api/admin/newsletter', array(NewsletterController::class, 'index'));
+$app->post('/api/admin/newsletter/send', array(NewsletterController::class, 'send'));
+$app->post('/api/admin/newsletter/{id:\d+}/delete', array(NewsletterController::class, 'delete'));
 
 $app->get('/api/admin/roles', array(RoleController::class, 'index'));
 $app->post('/api/admin/roles', array(RoleController::class, 'store'));
