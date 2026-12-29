@@ -74,6 +74,13 @@ class Contact
             }
         }
 
+        // Send a confirmation email back to the visitor (non-fatal).
+        try {
+            Mailer::sendContactConfirmation($email, $name, $subject);
+        } catch (\Throwable $e) {
+            error_log('Contact confirmation mail failed: ' . $e->getMessage());
+        }
+
         return array('ok' => true, 'id' => $id);
     }
 
