@@ -6,6 +6,7 @@ import { Footer } from '@/components/Footer'
 import { ScrollToTop } from '@/components/ScrollToTop'
 import { VisitorTracker } from '@/components/VisitorTracker'
 import LiveUpdates from '@/components/LiveUpdates'
+import { DevToolsGuard } from '@/components/DevToolsGuard'
 import { SettingsProvider } from '@/components/SettingsProvider'
 import { SITE_URL, SITE_DESCRIPTION } from '@/lib/site'
 import { getHeadlines } from '@/lib/wp'
@@ -87,6 +88,7 @@ export default async function RootLayout({
         <ScrollToTop />
         <VisitorTracker />
         <LiveUpdates />
+        <DevToolsGuard />
       </body>
     </html>
   )

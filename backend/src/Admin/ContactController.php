@@ -2,6 +2,7 @@
 
 namespace App\Admin;
 
+use App\Crypto;
 use App\Database;
 use App\Events;
 use App\Rbac;
@@ -42,7 +43,7 @@ class ContactController
                 'name' => (string) $row['name'],
                 'email' => (string) $row['email'],
                 'subject' => (string) $row['subject'],
-                'message' => (string) $row['message'],
+                'message' => Crypto::decrypt((string) $row['message']),
                 'status' => (string) $row['status'],
                 'createdAt' => (string) $row['created_at'],
                 'updatedAt' => (string) $row['updated_at'],

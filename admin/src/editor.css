@@ -477,3 +477,20 @@
     animation: none;
   }
 }
+
+/* Dark-mode overrides for RichTextEditor toolbar groups and footer */
+html.dark .rte-group {
+  background: #1e2330;
+  border-color: #2e3445;
+}
+html.dark .rte-footer {
+  background: #13161f;
+  border-top-color: #272c3a;
+  color: #9aa3b5;
+}
+html.dark .rte-select,
+html.dark .rte-source {
+  background: #13161f;
+  border-color: #272c3a;
+  color: #eef1f7;
+}

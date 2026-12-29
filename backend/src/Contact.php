@@ -50,7 +50,7 @@ class Contact
         Database::query(
             'INSERT INTO contact_messages (name, email, subject, message, status, ip_hash)
              VALUES (?, ?, ?, ?, \'new\', ?)',
-            array($name, $email, $subject, $message, $ipHash)
+            array($name, $email, $subject, Crypto::encrypt($message), $ipHash)
         );
         $id = (int) Database::pdo()->lastInsertId();
 

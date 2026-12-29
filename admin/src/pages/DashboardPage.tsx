@@ -32,6 +32,7 @@ import {
 } from '../api'
 import { useAuth } from '../auth'
 import { useLiveEvents } from '../live'
+import { useTheme } from '../theme'
 
 const STATUS_LABEL: Record<string, string> = {
   publish: 'প্রকাশিত',
@@ -228,16 +229,24 @@ function HorizontalBars({
   height,
   color = '#D12026',
   title = 'ভিউ',
+  isDark = false,
 }: {
   rows: ChartRow[]
   height: number
   color?: string
   title?: string
+  isDark?: boolean
 }) {
-  const isSlate = color.toUpperCase() === '#2F343F'
-  const gradientEnd = isSlate ? '#6C7485' : '#F26A6F'
-  const cursorFill = isSlate ? 'rgba(47,52,63,0.07)' : 'rgba(209,32,38,0.07)'
-  const gradientId = `barGrad-${color.replace(/[^a-zA-Z0-9]/g, '')}`
+  const isSecondary = color.toUpperCase() !== '#D12026'
+  const barColor = isSecondary && isDark ? '#60a5fa' : color
+  const gradientEnd = isSecondary ? (isDark ? '#93c5fd' : '#6C7485') : '#F26A6F'
+  const cursorFill = isSecondary
+    ? isDark ? 'rgba(96,165,250,0.12)' : 'rgba(47,52,63,0.07)'
+    : isDark ? 'rgba(209,32,38,0.14)' : 'rgba(209,32,38,0.07)'
+  const gridStroke = isDark ? '#262b38' : '#eceef2'
+  const tickColor = isDark ? '#9aa3b5' : '#7b8491'
+  const catColor = isDark ? '#d7dce5' : '#3f4654'
+  const gradientId = `barGrad-${barColor.replace(/[^a-zA-Z0-9]/g, '')}-${isDark ? 'd' : 'l'}`
 
   return (
     <div className="chart-box" style={{ height }}>
@@ -250,15 +259,15 @@ function HorizontalBars({
         >
           <defs>
             <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor={color} stopOpacity={1} />
+              <stop offset="0%" stopColor={barColor} stopOpacity={1} />
               <stop offset="100%" stopColor={gradientEnd} stopOpacity={0.95} />
             </linearGradient>
           </defs>
-          <CartesianGrid strokeDasharray="4 6" stroke="#eceef2" horizontal={false} />
+          <CartesianGrid strokeDasharray="4 6" stroke={gridStroke} horizontal={false} />
           <XAxis
             type="number"
             allowDecimals={false}
-            tick={AXIS_TICK}
+            tick={{ fontSize: 12, fill: tickColor }}
             tickFormatter={(value) => num(Number(value))}
             tickMargin={8}
             tickLine={false}
@@ -268,7 +277,7 @@ function HorizontalBars({
             type="category"
             dataKey="label"
             width={140}
-            tick={{ fontSize: 12, fill: '#3f4654', fontWeight: 600 }}
+            tick={{ fontSize: 12, fill: catColor, fontWeight: 600 }}
             tickMargin={8}
             tickLine={false}
             axisLine={false}
@@ -335,6 +344,11 @@ function StatCard({
 
 export default function DashboardPage() {
   const { can } = useAuth()
+  const { isDark } = useTheme()
+  const visitorStroke = isDark ? '#60a5fa' : '#2F343F'
+  const gridStroke = isDark ? '#262b38' : '#eceef2'
+  const axisTick = { fontSize: 12, fill: isDark ? '#9aa3b5' : AXIS_TICK.fill }
+  const dotBg = isDark ? '#171a23' : '#fff'
   const [stats, setStats] = useState<DashboardStats | null>(null)
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null)
   const [days, setDays] = useState(14)
@@ -492,15 +506,15 @@ export default function DashboardPage() {
                       <stop offset="100%" stopColor="#D12026" stopOpacity={0.02} />
                     </linearGradient>
                     <linearGradient id="visitorsFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#2F343F" stopOpacity={0.24} />
-                      <stop offset="55%" stopColor="#2F343F" stopOpacity={0.08} />
-                      <stop offset="100%" stopColor="#2F343F" stopOpacity={0.015} />
+                      <stop offset="0%" stopColor={visitorStroke} stopOpacity={isDark ? 0.28 : 0.24} />
+                      <stop offset="55%" stopColor={visitorStroke} stopOpacity={0.08} />
+                      <stop offset="100%" stopColor={visitorStroke} stopOpacity={0.015} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="4 6" stroke="#eceef2" vertical={false} />
+                  <CartesianGrid strokeDasharray="4 6" stroke={gridStroke} vertical={false} />
                   <XAxis
                     dataKey="label"
-                    tick={AXIS_TICK}
+                    tick={axisTick}
                     tickMargin={10}
                     tickLine={false}
                     axisLine={false}
@@ -508,7 +522,7 @@ export default function DashboardPage() {
                   />
                   <YAxis
                     allowDecimals={false}
-                    tick={AXIS_TICK}
+                    tick={axisTick}
                     tickFormatter={(value) => num(Number(value))}
                     tickMargin={8}
                     tickLine={false}
@@ -533,18 +547,18 @@ export default function DashboardPage() {
                     strokeWidth={2.5}
                     fill="url(#viewsFill)"
                     dot={false}
-                    activeDot={{ r: 5, strokeWidth: 2, stroke: '#fff', fill: '#D12026' }}
+                    activeDot={{ r: 5, strokeWidth: 2, stroke: dotBg, fill: '#D12026' }}
                     animationDuration={800}
                   />
                   <Area
                     type="monotone"
                     dataKey="visitors"
                     name="ইউনিক ভিজিটর"
-                    stroke="#2F343F"
+                    stroke={visitorStroke}
                     strokeWidth={2}
                     fill="url(#visitorsFill)"
                     dot={false}
-                    activeDot={{ r: 5, strokeWidth: 2, stroke: '#fff', fill: '#2F343F' }}
+                    activeDot={{ r: 5, strokeWidth: 2, stroke: dotBg, fill: visitorStroke }}
                     animationDuration={800}
                   />
                 </AreaChart>
@@ -567,6 +581,7 @@ export default function DashboardPage() {
             <HorizontalBars
               rows={postRows}
               height={Math.max(190, postRows.length * 38 + 24)}
+              isDark={isDark}
             />
           )}
         </section>
@@ -610,6 +625,7 @@ export default function DashboardPage() {
             rows={locationRows}
             height={Math.max(190, locationRows.length * 38 + 24)}
             color="#2F343F"
+            isDark={isDark}
           />
         )}
       </section>

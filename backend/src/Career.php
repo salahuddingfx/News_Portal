@@ -119,7 +119,7 @@ class Career
             'INSERT INTO job_applications
                 (job_title, name, email, phone, cover_letter, cv_path, cv_name, cv_size, status, ip_hash)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, \'new\', ?)',
-            array($jobTitle, $name, $email, $phone, $cover, $relative, $originalName, $size, $ipHash)
+            array($jobTitle, $name, $email, $phone, Crypto::encrypt($cover), $relative, $originalName, $size, $ipHash)
         );
         $id = (int) Database::pdo()->lastInsertId();
 

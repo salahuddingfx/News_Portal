@@ -2,6 +2,7 @@
 
 namespace App\Admin;
 
+use App\Crypto;
 use App\Database;
 use App\Events;
 use App\Rbac;
@@ -46,7 +47,7 @@ class ApplicationController
                 'name' => (string) $row['name'],
                 'email' => (string) $row['email'],
                 'phone' => (string) $row['phone'],
-                'coverLetter' => (string) $row['cover_letter'],
+                'coverLetter' => Crypto::decrypt((string) $row['cover_letter']),
                 'cvName' => (string) $row['cv_name'],
                 'cvSize' => (int) $row['cv_size'],
                 'hasCv' => true,

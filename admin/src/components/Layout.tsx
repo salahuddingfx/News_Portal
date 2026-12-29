@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
   Briefcase,
@@ -12,6 +12,7 @@ import {
   Megaphone,
   Mail,
   Menu as MenuIcon,
+  Moon,
   Newspaper,
   Palette,
   PanelBottom,
@@ -20,6 +21,7 @@ import {
   Send,
   Settings,
   ShieldCheck,
+  Sun,
   UserRound,
   Users,
   Video,
@@ -30,6 +32,7 @@ import { logout, SITE_URL } from '../api'
 import UserAvatar from './UserAvatar'
 import { useAuth } from '../auth'
 import { useLiveEvents, useLiveStatus } from '../live'
+import { useTheme } from '../theme'
 
 interface NavItem {
   to: string
@@ -140,6 +143,7 @@ export default function Layout() {
   const location = useLocation()
   const { user, loading, authError, can, logout: doLogout, refresh: refreshUser } = useAuth()
   const liveStatus = useLiveStatus()
+  const { isDark, toggleTheme } = useTheme()
   const [open, setOpen] = useState<Record<string, boolean>>({ content: true })
   const [navOpen, setNavOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
@@ -371,6 +375,16 @@ export default function Layout() {
               <span className="topbar-date-short">{today.short}</span>
             </span>
 
+            <button
+              type="button"
+              className="theme-toggle-btn"
+              onClick={toggleTheme}
+              aria-label={isDark ? 'লাইট মোড চালু করুন' : 'ডার্ক মোড চালু করুন'}
+              title={isDark ? 'লাইট মোডে যান' : 'ডার্ক মোডে যান'}
+            >
+              {isDark ? <Sun size={16} /> : <Moon size={16} />}
+            </button>
+
             <div className="profile-wrap" ref={profileRef}>
               <button
                 type="button"
@@ -440,7 +454,22 @@ export default function Layout() {
         </header>
 
         <main className="main">
-          <Outlet />
+          <Suspense
+            fallback={
+              <div className="skeleton-page" aria-busy="true" aria-label="লোড হচ্ছে">
+                <div className="skeleton" style={{ height: 34, width: 210 }} />
+                <div className="skeleton-grid">
+                  <div className="skeleton" style={{ height: 92 }} />
+                  <div className="skeleton" style={{ height: 92 }} />
+                  <div className="skeleton" style={{ height: 92 }} />
+                  <div className="skeleton" style={{ height: 92 }} />
+                </div>
+                <div className="skeleton" style={{ height: 240 }} />
+              </div>
+            }
+          >
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>

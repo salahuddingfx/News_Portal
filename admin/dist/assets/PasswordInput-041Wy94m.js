@@ -1,0 +1,6 @@
+import{c as l,r as d,j as t}from"./index-BtHMZ0qP.js";import{E as x}from"./eye-8OYA-O0w.js";/**
+ * @license lucide-react v0.469.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */const h=l("EyeOff",[["path",{d:"M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49",key:"ct8e1f"}],["path",{d:"M14.084 14.158a3 3 0 0 1-4.242-4.242",key:"151rxh"}],["path",{d:"M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143",key:"13bj9a"}],["path",{d:"m2 2 20 20",key:"1ooewy"}]]);function f({value:s,onChange:r,placeholder:o,autoComplete:i,required:p,autoFocus:n}){const[e,c]=d.useState(!1);return t.jsxs("div",{className:`pw-wrap${s?" has-value":""}`,children:[t.jsx("input",{type:e?"text":"password",value:s,onChange:a=>r(a.target.value),placeholder:o??" ",autoComplete:i,required:p,autoFocus:n}),t.jsx("button",{type:"button",className:"pw-toggle",onClick:()=>c(a=>!a),"aria-label":e?"পাসওয়ার্ড লুকান":"পাসওয়ার্ড দেখান","aria-pressed":e,title:e?"পাসওয়ার্ড লুকান":"পাসওয়ার্ড দেখান",children:e?t.jsx(h,{size:17}):t.jsx(x,{size:17})})]})}export{f as P};

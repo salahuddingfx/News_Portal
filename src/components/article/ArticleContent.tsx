@@ -1,16 +1,42 @@
 'use client'
 
 import { useMemo, useState, type CSSProperties } from 'react'
-import Image from 'next/image'
 import { Facebook, Twitter, Link2, MessageCircle, Check } from 'lucide-react'
 import type { ArticleDetail } from '@/lib/articleData'
 import { SITE_FACEBOOK, SITE_URL } from '@/lib/site'
 import { estimateReadingMinutes, toBnNumber } from '@/lib/readingTime'
+import { ArticleImageSlider, type SlideImage } from './ArticleImageSlider'
+
+function collectArticleImages(leadSrc: string, leadAlt: string, bodyHtml: string): SlideImage[] {
+  const list: SlideImage[] = []
+  const seen = new Set<string>()
+  const push = (src: string, alt: string) => {
+    const clean = src.trim()
+    if (!clean || seen.has(clean)) return
+    seen.add(clean)
+    list.push({ src: clean, alt: alt.trim() || leadAlt })
+  }
+  if (leadSrc) push(leadSrc, leadAlt)
+  const imgRe = /<img\b[^>]*>/gi
+  let match: RegExpExecArray | null
+  while ((match = imgRe.exec(bodyHtml)) !== null) {
+    const tag = match[0]
+    const srcMatch = /\bsrc=(["'])([^"']+)\1/i.exec(tag)
+    if (!srcMatch) continue
+    const altMatch = /\balt=(["'])([^"']*)\1/i.exec(tag)
+    push(srcMatch[2], altMatch ? altMatch[2] : leadAlt)
+  }
+  return list
+}
 
 export function ArticleContent({ article }: { article: ArticleDetail }) {
   const [fontSize, setFontSize] = useState(1.2)
   const [copied, setCopied] = useState(false)
   const readingMinutes = useMemo(() => estimateReadingMinutes(article.body), [article.body])
+  const slideImages = useMemo(
+    () => collectArticleImages(article.image, article.alt, article.body),
+    [article.image, article.alt, article.body]
+  )
 
   const url = `${SITE_URL}/article/${article.id}`
   const enc = encodeURIComponent(url)
@@ -110,23 +136,7 @@ export function ArticleContent({ article }: { article: ArticleDetail }) {
           </div>
 
           <div className="py-2 max-md:pt-0">
-            <figure>
-              <div className="relative w-full aspect-video overflow-hidden rounded bg-gray-100 dark:bg-gray-800">
-                <Image
-                  src={article.image}
-                  alt={article.alt}
-                  fill
-                  priority
-                  sizes="(min-width: 1024px) 800px, 100vw"
-                  className="object-cover"
-                />
-              </div>
-              {article.caption && (
-                <figcaption className="flex items-center justify-center gap-3 mt-1 mb-4 text-sm text-gray-600 dark:text-gray-400">
-                  {article.caption}
-                </figcaption>
-              )}
-            </figure>
+            <ArticleImageSlider images={slideImages} caption={article.caption} />
 
             <article
               className="storyDetailFont custom-a-tag pTagGap dark:text-white"
