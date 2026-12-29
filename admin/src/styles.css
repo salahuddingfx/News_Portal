@@ -4751,3 +4751,10 @@ html.dark .cat-new-ic {
     order: -1;
   }
 }
+/* Floating fields inside stacked forms/modal fill the full width */
+.stack .fl-field,
+.cat-new-form .fl-field,
+.cat-modal .fl-field {
+  align-self: stretch;
+  width: 100%;
+}
