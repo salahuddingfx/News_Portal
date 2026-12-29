@@ -37,6 +37,9 @@ const uniquePatterns = remotePatterns.filter((p) => {
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Self-contained build for shared hosting / cPanel (Node.js app):
+  // `.next/standalone` contains server.js + the minimal node_modules.
+  output: 'standalone',
   // Security headers for every route (deployment hardening).
   async headers() {
     return [
