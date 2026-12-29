@@ -20,8 +20,7 @@ import { SITE_NAME } from '@/lib/site'
 
 const DEVELOPER = {
   name: 'Salah Uddin Kader',
-  nameBn: 'সালাহউদ্দিন কাদের',
-  role: 'ফুল-স্ট্যাক ডেভেলপার ও টেকনিক্যাল কনসালট্যান্ট',
+  role: 'Full-Stack Developer & Technical Consultant',
   username: 'salahuddingfx',
   email: 'info.salahuddindev@gmail.com',
   phone: '+8801851075537',
@@ -38,46 +37,46 @@ const SOCIALS = [
 
 const SKILLS = [
   {
-    title: 'ফ্রন্টএন্ড ডেভেলপমেন্ট',
-    description: 'Next.js, React, TypeScript, Tailwind CSS — দ্রুত, রেসপনসিভ ও SEO-বান্ধব ইন্টারফেস।',
+    title: 'Frontend Development',
+    description: 'Next.js, React, TypeScript and Tailwind CSS — fast, responsive and SEO-friendly interfaces.',
     Icon: Code2,
   },
   {
-    title: 'ব্যাকএন্ড ও API',
-    description: 'PHP, Slim Framework, REST API, মাল্টি-রোল অথেন্টিকেশন ও ডেটা ভ্যালিডেশন।',
+    title: 'Backend & API',
+    description: 'PHP, Slim Framework, REST APIs, multi-role authentication and data validation.',
     Icon: Server,
   },
   {
-    title: 'ডেটাবেস ডিজাইন',
-    description: 'MySQL, ডেটা মডেলিং, অপ্টিমাইজড কুয়েরি ও নিরাপদ মাইগ্রেশন।',
+    title: 'Database Design',
+    description: 'MySQL, data modelling, optimised queries and safe migrations.',
     Icon: Database,
   },
   {
-    title: 'CMS ও অ্যাডমিন প্যানেল',
-    description: 'কাস্টম অ্যাডমিন প্যানেল, রিচ টেক্সট এডিটর, মিডিয়া আপলোড ও রোল-বেসড পারমিশন।',
+    title: 'CMS & Admin Panel',
+    description: 'Custom admin panels, rich text editor, media uploads and role-based permissions.',
     Icon: Layers,
   },
   {
-    title: 'সার্ভার ও ডিপ্লয়মেন্ট',
-    description: 'cPanel, Linux সার্ভার, Node.js অ্যাপ, ডোমেইন, SSL ও প্রোডাকশন কনফিগারেশন।',
+    title: 'Server & Deployment',
+    description: 'cPanel, Linux servers, Node.js apps, domains, SSL and production configuration.',
     Icon: Globe,
   },
   {
-    title: 'লাইভ আপডেট ও পারফরম্যান্স',
-    description: 'SSE রিয়েল-টাইম আপডেট, অন-ডিমান্ড ISR ও ইমেজ অপ্টিমাইজেশন।',
+    title: 'Live Updates & Performance',
+    description: 'SSE real-time updates, on-demand ISR revalidation and image optimisation.',
     Icon: MessageCircle,
   },
 ]
 
 const PROJECT_HIGHLIGHTS = [
-  'The Focus Cox\'s Bazar-এর সম্পূর্ণ ওয়েবসাইট — Next.js ফ্রন্টএন্ড, PHP Slim API, React অ্যাডমিন প্যানেল ও MySQL ডেটাবেস।',
-  'রিয়েল-টাইম কনটেন্ট আপডেট (SSE), অন-ডিমান্ড ISR রিভ্যালিডেশন ও ইমেজ অপ্টিমাইজেশন।',
-  'নিরাপদ অ্যাডমিন সিস্টেম — রোল-বেসড পারমিশন, ইমেইল রিসেট, রেট লিমিটিং ও সিকিউর আপলোড।',
+  `The complete ${SITE_NAME} website — Next.js frontend, PHP Slim API, React admin panel and MySQL database.`,
+  'Real-time content updates (SSE), on-demand ISR revalidation and image optimisation.',
+  'Secure admin system — role-based permissions, email password reset, rate limiting and safe uploads.',
 ]
 
 export const metadata: Metadata = {
-  title: `ডেভেলপার | ${SITE_NAME}`,
-  description: `${DEVELOPER.name} (${DEVELOPER.username}) — ${SITE_NAME}-এর ডেভেলপার। যোগাযোগ, পোর্টফোলিও ও অভিজ্ঞতার বিবরণ।`,
+  title: `Developer | ${SITE_NAME}`,
+  description: `${DEVELOPER.name} (${DEVELOPER.username}) — developer of ${SITE_NAME}. Contact details, portfolio and experience.`,
 }
 
 export default function DeveloperPage() {
@@ -93,13 +92,13 @@ export default function DeveloperPage() {
             <div className="max-w-3xl">
               <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-semibold text-gray-200 backdrop-blur">
                 <Code2 className="h-3.5 w-3.5 text-[#ff8b8f]" aria-hidden="true" />
-                ডেভেলপার
+                Developer
               </span>
               <h1 className="mt-4 text-3xl font-bold leading-tight sm:text-4xl">{DEVELOPER.name}</h1>
-              <p className="mt-2 text-lg font-semibold text-[#ff8b8f]">{DEVELOPER.nameBn}</p>
+              <p className="mt-2 text-lg font-semibold text-[#ff8b8f]">{DEVELOPER.role}</p>
               <p className="mt-3 max-w-2xl text-sm leading-relaxed text-gray-300 sm:text-base">
-                {DEVELOPER.role} — একাধিক প্রযুক্তি ও প্ল্যাটফর্মে অভিজ্ঞ। ডিজাইন থেকে ব্যাকএন্ড,
-                ডেটাবেস থেকে ডিপ্লয়মেন্ট পর্যন্ত সম্পূর্ণ ওয়েব সল্যুশন তৈরিতে দক্ষ।
+                Experienced across multiple technologies and platforms. Skilled at building complete
+                web solutions — from design and backend to database and deployment.
               </p>
 
               <div className="mt-6 flex flex-wrap gap-2 text-xs font-medium text-gray-200">
@@ -116,7 +115,7 @@ export default function DeveloperPage() {
                   <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </a>
                 <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1.5">
-                  বাংলাদেশ
+                  Bangladesh
                 </span>
               </div>
 
@@ -128,14 +127,14 @@ export default function DeveloperPage() {
                   className="inline-flex items-center gap-2 rounded-lg bg-[#D12026] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#b01a1f]"
                 >
                   <Globe className="h-4 w-4" aria-hidden="true" />
-                  পোর্টফোলিও দেখুন
+                  View Portfolio
                 </a>
                 <a
                   href={`mailto:${DEVELOPER.email}`}
                   className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-white/5 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-white/10"
                 >
                   <Mail className="h-4 w-4" aria-hidden="true" />
-                  ইমেইল করুন
+                  Send Email
                 </a>
                 <a
                   href={`https://wa.me/${DEVELOPER.phone.replace(/\D/g, '')}`}
@@ -168,15 +167,15 @@ export default function DeveloperPage() {
       <div className="main-container py-8 sm:py-10">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           <section className="lg:col-span-2">
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#D12026]">পরিচিতি</p>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#D12026]">About</p>
             <h2 className="mt-1 text-2xl font-bold text-[#121212] dark:text-white">
-              অভিজ্ঞতা ও দক্ষতা
+              Experience & Expertise
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-gray-600 dark:text-gray-300 sm:text-base">
-              আমি সালাহউদ্দিন কাদের — মাল্টি-টেকনোলজি ডেভেলপার। ওয়েব অ্যাপ্লিকেশন, কনটেন্ট
-              ম্যানেজমেন্ট সিস্টেম, REST API, ই-কমার্স ও কাস্টম অ্যাডমিন প্যানেল নিয়ে দীর্ঘদিন ধরে
-              কাজ করছি। প্রজেক্টের প্রয়োজন অনুযায়ী সঠিক প্রযুক্তি বেছে নিয়ে দ্রুত, নিরাপদ ও
-              স্কেলেবল সমাধান দেওয়াই আমার কাজের ধরন।
+              I&apos;m Salah Uddin Kader, a multi-technology developer. I have worked for years on
+              web applications, content management systems, REST APIs, e-commerce and custom admin
+              panels. I pick the right technology for each project and focus on fast, secure and
+              scalable solutions.
             </p>
 
             <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -197,9 +196,9 @@ export default function DeveloperPage() {
             </div>
 
             <div className="mt-8">
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#D12026]">কাজ</p>
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#D12026]">Work</p>
               <h2 className="mt-1 text-2xl font-bold text-[#121212] dark:text-white">
-                {SITE_NAME}-এ আমার কাজ
+                My Work at {SITE_NAME}
               </h2>
               <ul className="mt-4 space-y-3">
                 {PROJECT_HIGHLIGHTS.map((item) => (
@@ -219,7 +218,7 @@ export default function DeveloperPage() {
 
           <aside className="space-y-4">
             <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-[#181818]">
-              <h2 className="text-lg font-bold text-[#121212] dark:text-white">যোগাযোগ</h2>
+              <h2 className="text-lg font-bold text-[#121212] dark:text-white">Contact</h2>
 
               <div className="mt-4 space-y-3">
                 <a
@@ -231,7 +230,7 @@ export default function DeveloperPage() {
                   </span>
                   <span className="min-w-0">
                     <span className="block text-[11px] font-semibold uppercase tracking-wide text-gray-400">
-                      ইমেইল
+                      Email
                     </span>
                     <span className="block break-all font-medium text-[#121212] dark:text-gray-200">
                       {DEVELOPER.email}
@@ -248,7 +247,7 @@ export default function DeveloperPage() {
                   </span>
                   <span className="min-w-0">
                     <span className="block text-[11px] font-semibold uppercase tracking-wide text-gray-400">
-                      ফোন
+                      Phone
                     </span>
                     <span className="block font-medium text-[#121212] dark:text-gray-200">
                       {DEVELOPER.phone}
@@ -267,7 +266,7 @@ export default function DeveloperPage() {
                   </span>
                   <span className="min-w-0">
                     <span className="block text-[11px] font-semibold uppercase tracking-wide text-gray-400">
-                      হোয়াটসঅ্যাপ
+                      WhatsApp
                     </span>
                     <span className="block font-medium text-[#121212] dark:text-gray-200">
                       {DEVELOPER.phone}
@@ -278,7 +277,7 @@ export default function DeveloperPage() {
             </div>
 
             <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-[#181818]">
-              <h2 className="text-lg font-bold text-[#121212] dark:text-white">সোশ্যাল ও পোর্টফোলিও</h2>
+              <h2 className="text-lg font-bold text-[#121212] dark:text-white">Socials & Portfolio</h2>
               <div className="mt-4 space-y-2">
                 <a
                   href={DEVELOPER.portfolio}
