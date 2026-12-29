@@ -199,7 +199,7 @@ NODE_ENV=production
 ### cPanel / shared hosting with "Setup Node.js App"
 
 1. cPanel → **Setup Node.js App** → create an app for `focuscoxsbazar.com`.
-2. Application root: the folder where you uploaded the Next project. Application startup file: use a small `server.js` or set the start command to `npm start` (Next's `next start`).
+2. Application root: the folder where you uploaded the Next project. Application startup file: `server.js` (included in the repo root for cPanel Phusion Passenger).
 3. Node version: 18 or newer (20 LTS recommended).
 4. Add the environment variables above in the app's Environment Variables section.
 5. Run `npm install` and `npm run build` in the app's terminal, then restart the app.
