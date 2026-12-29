@@ -4,6 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { SocialIcon } from './SocialIcons'
 import { useSiteSettings } from './SettingsProvider'
+import { NewsletterForm } from './NewsletterForm'
 
 function ContactBlock() {
   const { contact } = useSiteSettings()
@@ -133,7 +134,7 @@ export function Footer() {
                 <Link
                   key={`${link.name}-${index}`}
                   href={link.href}
-                  className="text-black dark:text-white text-[1rem] hover:text-blue-300 transition-colors py-0.5"
+                  className="text-black dark:text-white text-[1rem] hover:text-[#D12026] hover:translate-x-0.5 transition-all py-0.5"
                 >
                   {link.name}
                 </Link>
@@ -152,6 +153,8 @@ export function Footer() {
             <ContactBlock />
           </div>
         </div>
+
+        <NewsletterForm />
 
         <div className="border-t border-gray-200 dark:border-gray-800 mt-6 pt-4 text-center text-sm text-gray-500 dark:text-gray-400">
           © ২০২৬ {brand.siteName}. সর্বস্বত্ব সংরক্ষিত।
