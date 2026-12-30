@@ -52,6 +52,20 @@ export const viewport: Viewport = {
   themeColor: '#2F343F',
 }
 
+/**
+ * Public SSE stream URL derived from the runtime CMS_API_URL. Computing it on
+ * the server keeps production builds free of any baked localhost/dev URL.
+ */
+function cmsEventsUrl(): string {
+  const api = (process.env.CMS_API_URL || '').trim().replace(/\/+$/, '')
+  if (!api) return ''
+  try {
+    return `${new URL(api).origin}/api/events`
+  } catch {
+    return ''
+  }
+}
+
 export default async function RootLayout({
   children,
 }: Readonly<{
@@ -59,6 +73,7 @@ export default async function RootLayout({
 }>) {
   const headlines = await getHeadlines(5)
   const settings = await getSiteSettings()
+  const eventsUrl = cmsEventsUrl()
 
   return (
     <html lang="bn" className="scroll-smooth" suppressHydrationWarning>
@@ -87,7 +102,7 @@ export default async function RootLayout({
         </SettingsProvider>
         <ScrollToTop />
         <VisitorTracker />
-        <LiveUpdates />
+        <LiveUpdates url={eventsUrl} />
         <DevToolsGuard />
       </body>
     </html>

@@ -217,6 +217,10 @@ export function FooterSection({ value, onChange }: { value: Bag; onChange: (v: B
 
       <section style={{ marginTop: 18 }}>
         <h2>সোশ্যাল আইকন</h2>
+        <p className="muted small">
+          এখানে দেওয়া লিংক ফুটারের আইকন, “ফেসবুক পেজ” লিংক, যোগাযোগ পেজ ও আর্টিকেলের Facebook ফলো বাটনে ব্যবহার হবে।
+          Facebook লিংক এখানে বদলালে অন্য সেকশনেও অটোমেটিক সিঙ্ক হবে।
+        </p>
         <ListEditor
           rows={social.map((s) => ({
             name: s.name ?? '',

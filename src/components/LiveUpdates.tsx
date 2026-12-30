@@ -21,24 +21,17 @@ const LIVE_EVENTS = [
   'settings.updated',
 ]
 
-function eventsUrl() {
-  const configured = (process.env.NEXT_PUBLIC_CMS_EVENTS_URL || '').replace(/\/+$/, '')
-  if (configured) return configured
-  if (typeof window === 'undefined') return ''
-  const host = window.location.hostname
-  if (host === 'localhost' || host === '127.0.0.1') {
-    return 'http://127.0.0.1:8080/api/events'
-  }
-  return 'https://api.focuscoxsbazar.com/api/events'
-}
-
-export default function LiveUpdates() {
+/**
+ * `url` is computed on the server from the runtime CMS_API_URL (see
+ * src/app/layout.tsx) and passed down as a prop, so the client bundle never
+ * hardcodes localhost or a build-time API origin.
+ */
+export default function LiveUpdates({ url = '' }: { url?: string }) {
   const router = useRouter()
+  const eventsUrl = url.trim()
 
   useEffect(() => {
-    if (typeof window === 'undefined' || !('EventSource' in window)) return
-    const url = eventsUrl()
-    if (!url) return
+    if (!eventsUrl || typeof window === 'undefined' || !('EventSource' in window)) return
 
     let timer: ReturnType<typeof setTimeout> | null = null
     let source: EventSource | null = null
@@ -54,7 +47,7 @@ export default function LiveUpdates() {
 
     const connect = () => {
       if (stopped) return
-      source = new EventSource(url)
+      source = new EventSource(eventsUrl)
       for (const type of LIVE_EVENTS) {
         source.addEventListener(type, scheduleRefresh)
       }
@@ -78,7 +71,7 @@ export default function LiveUpdates() {
       if (timer) clearTimeout(timer)
       source?.close()
     }
-  }, [router])
+  }, [router, eventsUrl])
 
   return null
 }

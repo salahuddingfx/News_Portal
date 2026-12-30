@@ -22,6 +22,7 @@ import {
 import { TEAM_GROUPS, type TeamGroup } from './teamData'
 import { VIDEO_DATA, YOUTUBE_CHANNEL_URL } from './videoData'
 import { normalizeSettingsMedia } from './media'
+import { normalizeExternalUrl } from './url'
 
 /* --------------------------------- types --------------------------------- */
 
@@ -172,6 +173,24 @@ export const DEFAULT_CAREER: CareerSettings = {
 export function mergeSettings(raw?: SiteSettings | null): MergedSettings {
   const s: SiteSettings = raw ?? {}
 
+  // Social icons are the single source of truth for social links: normalise
+  // user-entered URLs (prepend https:// when missing) and drop empty/unsafe
+  // ones so no dead links render. The Facebook entry also drives the footer
+  // contact link, the contact page and the article follow button.
+  const rawSocial: SocialLink[] = s.footer?.social ?? FOOTER_DATA.social
+  const socialLinks: SocialLink[] = rawSocial
+    .filter((x) => x.enabled !== false)
+    .map((x) => ({ ...x, href: normalizeExternalUrl(x.href) }))
+    .filter((x) => x.href !== '')
+  const socialFacebook =
+    socialLinks.find((x) => x.icon === 'facebook' || /facebook/i.test(x.name || ''))?.href || ''
+  const brandFacebook =
+    socialFacebook || normalizeExternalUrl(s.brand?.facebook) || normalizeExternalUrl(SITE_FACEBOOK)
+  const contactFacebook =
+    socialFacebook ||
+    normalizeExternalUrl(s.contact?.facebook) ||
+    normalizeExternalUrl(FOOTER_DATA.contact.facebook)
+
   const brand: BrandSettings = {
     logoLight: '/media/logoLight.png',
     logoDark: '/media/logoDark.png',
@@ -181,8 +200,8 @@ export function mergeSettings(raw?: SiteSettings | null): MergedSettings {
     editor: SITE_EDITOR,
     email: SITE_EMAIL,
     careerEmail: SITE_CAREER_EMAIL,
-    facebook: SITE_FACEBOOK,
     ...s.brand,
+    facebook: brandFacebook,
   }
 
   const contact: ContactSettings = {
@@ -190,8 +209,8 @@ export function mergeSettings(raw?: SiteSettings | null): MergedSettings {
     phone: FOOTER_DATA.contact.phone,
     email: FOOTER_DATA.contact.email,
     careerEmail: SITE_CAREER_EMAIL,
-    facebook: FOOTER_DATA.contact.facebook,
     ...s.contact,
+    facebook: contactFacebook,
   }
 
   const ads: Record<AdSlotKey, AdSlot> = {
@@ -204,7 +223,6 @@ export function mergeSettings(raw?: SiteSettings | null): MergedSettings {
   const navCategories: NavCategory[] = s.nav?.categories ?? NAV_CATEGORIES
   const navMore: NavMoreItem[] = s.nav?.more ?? NAV_MORE
   const importantLinks: FooterLink[] = s.footer?.importantLinks ?? FOOTER_DATA.importantLinks
-  const socialLinks: SocialLink[] = s.footer?.social ?? FOOTER_DATA.social
 
   return {
     brand,
@@ -212,7 +230,7 @@ export function mergeSettings(raw?: SiteSettings | null): MergedSettings {
     navMore: navMore.filter((i) => i.enabled !== false),
     editors: s.footer?.editors ?? FOOTER_DATA.editors,
     importantLinks: importantLinks.filter((l) => l.enabled !== false),
-    social: socialLinks.filter((x) => x.enabled !== false),
+    social: socialLinks,
     contact,
     videos: {
       channelUrl: s.videos?.channelUrl ?? YOUTUBE_CHANNEL_URL,
