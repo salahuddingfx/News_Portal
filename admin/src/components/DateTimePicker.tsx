@@ -41,7 +41,7 @@ const SHORT_MONTHS = [
 const WEEKDAYS = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার']
 const SHORT_WEEKDAYS = ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহ', 'শুক্র', 'শনি']
 
-const HOURS = Array.from({ length: 24 }, (_, i) => i)
+const HOURS12 = Array.from({ length: 12 }, (_, i) => i + 1)
 const MINUTES = Array.from({ length: 60 }, (_, i) => i)
 
 function bnNum(input: string | number) {
@@ -175,6 +175,8 @@ export function DateTimePicker({ value, onChange }: DateTimePickerProps) {
   const selectedDate = parseDatePart(datePart)
   const selectedHour = /^\d{2}/.test(timePart) ? Number(timePart.slice(0, 2)) : null
   const selectedMinute = /^\d{2}:\d{2}$/.test(timePart) ? Number(timePart.slice(3, 5)) : null
+  const selectedMeridiem: 'am' | 'pm' = (selectedHour ?? 0) < 12 ? 'am' : 'pm'
+  const selectedHour12 = selectedHour === null ? null : selectedHour % 12 === 0 ? 12 : selectedHour % 12
 
   const cells = useMemo(
     () => buildCalendarCells(viewMonth.getFullYear(), viewMonth.getMonth()),
@@ -244,9 +246,18 @@ export function DateTimePicker({ value, onChange }: DateTimePickerProps) {
     setOpen(null)
   }
 
-  function pickHour(hour: number) {
+  function pickHour(hour12: number) {
     const minute = selectedMinute ?? new Date().getMinutes()
-    onChange(`${datePart || localDate(new Date())}T${pad(hour)}:${pad(minute)}`)
+    const hour24 = (hour12 % 12) + (selectedMeridiem === 'pm' ? 12 : 0)
+    onChange(`${datePart || localDate(new Date())}T${pad(hour24)}:${pad(minute)}`)
+  }
+
+  function pickMeridiem(meridiem: 'am' | 'pm') {
+    const minute = selectedMinute ?? new Date().getMinutes()
+    const base = selectedHour ?? new Date().getHours()
+    const hour12 = base % 12 === 0 ? 12 : base % 12
+    const hour24 = (hour12 % 12) + (meridiem === 'pm' ? 12 : 0)
+    onChange(`${datePart || localDate(new Date())}T${pad(hour24)}:${pad(minute)}`)
   }
 
   function pickMinute(minute: number) {
@@ -377,17 +388,17 @@ export function DateTimePicker({ value, onChange }: DateTimePickerProps) {
           <div className="dt-pop dt-time-pop" role="dialog" aria-label="সময় নির্বাচন">
             <div className="dt-cal-head">
               <span className="dt-cal-title">{timePart ? bnClock(timePart) : 'সময় বাছুন'}</span>
-              <span className="muted small">২৪ ঘণ্টা</span>
+              <span className="muted small">১২ ঘণ্টা (AM/PM)</span>
             </div>
             <div className="dt-time-cols">
               <div className="dt-time-col">
                 <span className="dt-col-label">ঘণ্টা</span>
                 <div className="dt-list" ref={hourListRef}>
-                  {HOURS.map((hour) => (
+                  {HOURS12.map((hour) => (
                     <button
                       key={hour}
                       type="button"
-                      className={`dt-opt${selectedHour === hour ? ' is-selected' : ''}`}
+                      className={`dt-opt${selectedHour12 === hour ? ' is-selected' : ''}`}
                       onClick={() => pickHour(hour)}
                     >
                       {bnNum(pad(hour))}
@@ -406,6 +417,21 @@ export function DateTimePicker({ value, onChange }: DateTimePickerProps) {
                       onClick={() => pickMinute(minute)}
                     >
                       {bnNum(pad(minute))}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="dt-time-col">
+                <span className="dt-col-label">AM/PM</span>
+                <div className="dt-list">
+                  {(['am', 'pm'] as const).map((meridiem) => (
+                    <button
+                      key={meridiem}
+                      type="button"
+                      className={`dt-opt${selectedMeridiem === meridiem ? ' is-selected' : ''}`}
+                      onClick={() => pickMeridiem(meridiem)}
+                    >
+                      {meridiem === 'am' ? 'AM' : 'PM'}
                     </button>
                   ))}
                 </div>

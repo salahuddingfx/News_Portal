@@ -705,12 +705,15 @@ export default function RichTextEditor({ value, onChange, placeholder }: Props) 
         ref={fileInputRef}
         type="file"
         accept="image/*"
+        multiple
         className="rte-file"
         style={{ display: 'none' }}
-        onChange={(event) => {
-          const file = event.target.files?.[0]
+        onChange={async (event) => {
+          const files = Array.from(event.target.files ?? [])
           event.target.value = ''
-          handleImageFile(file)
+          for (const file of files) {
+            await handleImageFile(file)
+          }
         }}
       />
 

@@ -4,6 +4,7 @@ import { useMemo, useState, type CSSProperties } from 'react'
 import { Facebook, Twitter, Link2, MessageCircle, Check } from 'lucide-react'
 import type { ArticleDetail } from '@/lib/articleData'
 import { SITE_FACEBOOK, SITE_URL } from '@/lib/site'
+import { useSiteSettings } from '@/components/SettingsProvider'
 import { estimateReadingMinutes, toBnNumber } from '@/lib/readingTime'
 import { ArticleImageSlider, type SlideImage } from './ArticleImageSlider'
 
@@ -30,6 +31,8 @@ function collectArticleImages(leadSrc: string, leadAlt: string, bodyHtml: string
 }
 
 export function ArticleContent({ article }: { article: ArticleDetail }) {
+  const { brand } = useSiteSettings()
+  const facebookUrl = brand.facebook || SITE_FACEBOOK
   const [fontSize, setFontSize] = useState(1.2)
   const [copied, setCopied] = useState(false)
   const readingMinutes = useMemo(() => estimateReadingMinutes(article.body), [article.body])
@@ -149,7 +152,7 @@ export function ArticleContent({ article }: { article: ArticleDetail }) {
                 <p className="text-[1.05rem] md:text-xl font-semibold min-w-0">আপডেট পেতে ফলো করুন</p>
                 <div className="flex items-center gap-2 md:gap-4 flex-shrink-0">
                   <a
-                    href={SITE_FACEBOOK}
+                    href={facebookUrl}
                     target="_blank"
                     rel="noreferrer"
                     title="ফেসবুক"

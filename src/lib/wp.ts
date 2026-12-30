@@ -207,6 +207,7 @@ function bnDate(iso: string) {
       day: 'numeric',
       month: 'long',
       year: 'numeric',
+      timeZone: 'Asia/Dhaka',
     })
   } catch {
     return ''
@@ -216,8 +217,14 @@ function bnDate(iso: string) {
 function bnClock(iso: string) {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return ''
-  const hours = date.getHours()
-  const minutes = date.getMinutes()
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: 'Asia/Dhaka',
+  }).formatToParts(date)
+  const hours = Number(parts.find((p) => p.type === 'hour')?.value ?? 0)
+  const minutes = Number(parts.find((p) => p.type === 'minute')?.value ?? 0)
   const period = hours < 12 ? 'এএম' : 'পিএম'
   const hour12 = hours % 12 || 12
   return `${toBnDigits(String(hour12))}:${toBnDigits(String(minutes).padStart(2, '0'))} ${period}`
