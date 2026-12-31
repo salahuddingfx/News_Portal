@@ -65,8 +65,15 @@ function ContactBlock() {
   )
 }
 
+const BN_DIGITS = '০১২৩৪৫৬৭৮৯'
+function toBnYear(year: number) {
+  return String(year).replace(/\d/g, (d) => BN_DIGITS[Number(d)])
+}
+
 export function Footer() {
   const { brand, editors, importantLinks, social } = useSiteSettings()
+  const currentYear = new Date().getFullYear()
+  const copyrightYear = currentYear > 2026 ? `২০২৬–${toBnYear(currentYear)}` : '২০২৬'
 
   return (
     <footer
@@ -161,7 +168,7 @@ export function Footer() {
         <NewsletterForm />
 
         <div className="border-t border-gray-200 dark:border-gray-800 mt-6 pt-4 text-center text-sm text-gray-500 dark:text-gray-400">
-          <p>© ২০২৬ {brand.siteName}. সর্বস্বত্ব সংরক্ষিত।</p>
+          <p>© {copyrightYear} {brand.siteName}. সর্বস্বত্ব সংরক্ষিত।</p>
           <span className="sr-only">
             Developed by <Link href="/developer">Salah Uddin Kader</Link>
           </span>
