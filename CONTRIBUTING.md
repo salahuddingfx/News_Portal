@@ -99,5 +99,6 @@ the body to explain the "why" when needed.
 
 ## License
 
-By contributing, you agree that your contributions are licensed under the
-[MIT License](LICENSE).
+This project is proprietary ([All Rights Reserved](LICENSE)). Contributions are
+accepted only from authorized team members and become the exclusive property of
+The Focus Cox's Bazar.

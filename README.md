@@ -7,7 +7,7 @@
 - API: https://api.focuscoxsbazar.com
 - Editor & Publisher: এইচএম ফরিদুল আলম শাহীন
 - Facebook: https://www.facebook.com/profile.php?id=61592006015417
-- License: [MIT](LICENSE)
+- License: [Proprietary — All Rights Reserved](LICENSE)
 
 ## Architecture
 
@@ -141,4 +141,4 @@ Step-by-step shared-hosting upload map and `.env` checklist:
 
 ## License
 
-[MIT](LICENSE) © 2026 The Focus Cox's Bazar
+[Proprietary — All Rights Reserved](LICENSE) © 2026-2027 The Focus Cox's Bazar

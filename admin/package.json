@@ -1,7 +1,7 @@
 {
   "name": "focus-admin",
   "private": true,
-  "license": "MIT",
+  "license": "UNLICENSED",
   "version": "1.0.0",
   "type": "module",
   "scripts": {
