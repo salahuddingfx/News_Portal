@@ -29,7 +29,8 @@ yarn-error.log*
 
 # Vercel
 .vercel
-
+*.sql
+*.zip
 # TypeScript
 *.tsbuildinfo
 
