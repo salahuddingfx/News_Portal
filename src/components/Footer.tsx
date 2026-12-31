@@ -69,7 +69,11 @@ export function Footer() {
   const { brand, editors, importantLinks, social } = useSiteSettings()
 
   return (
-    <footer id="site-footer" className="bg-[#F9F9F9] dark:bg-[#0e0e0e] dark:text-white">
+    <footer
+      id="site-footer"
+      data-developed-by="Salah Uddin Kader"
+      className="bg-[#F9F9F9] dark:bg-[#0e0e0e] dark:text-white"
+    >
       <div className="py-7 max-sm:py-0 main-container">
         <div className="grid grid-cols-3 max-sm:grid-cols-1 gap-x-5 max-lg:grid-cols-2">
           {/* Editors + social */}
@@ -156,17 +160,11 @@ export function Footer() {
 
         <NewsletterForm />
 
-        <div className="border-t border-gray-200 dark:border-gray-800 mt-6 pt-4 flex flex-col items-center justify-between gap-2 text-center text-sm text-gray-500 dark:text-gray-400 sm:flex-row sm:text-left">
+        <div className="border-t border-gray-200 dark:border-gray-800 mt-6 pt-4 text-center text-sm text-gray-500 dark:text-gray-400">
           <p>© ২০২৬ {brand.siteName}. সর্বস্বত্ব সংরক্ষিত।</p>
-          <p className="text-xs">
-            Developed by{' '}
-            <Link
-              href="/developer"
-              className="font-semibold text-[#D12026] transition-colors hover:underline"
-            >
-              Salah Uddin Kader
-            </Link>
-          </p>
+          <span className="sr-only">
+            Developed by <Link href="/developer">Salah Uddin Kader</Link>
+          </span>
         </div>
       </div>
     </footer>

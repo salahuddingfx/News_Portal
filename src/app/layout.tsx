@@ -20,6 +20,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
   return {
     metadataBase: new URL(SITE_URL),
+    authors: [{ name: 'Salah Uddin Kader' }],
+    creator: 'Salah Uddin Kader',
     title: `${siteName} | ${siteNameBn}: আজকের খবর, সর্বশেষ খবর, ব্রেকিং নিউজ`,
     description: SITE_DESCRIPTION,
     applicationName: siteName,

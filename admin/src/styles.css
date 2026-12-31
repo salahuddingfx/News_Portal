@@ -33,7 +33,7 @@ a:hover {
 
 /* Custom scrollbars — every vertical + horizontal scroll area in the admin */
 * {
-  --scroll-size: 10px;
+  --scroll-size: 5px;
   --scroll-track: #eef0f3;
   --scroll-thumb: #c4c9d2;
   --scroll-thumb-hover: #9aa2af;
@@ -49,7 +49,7 @@ a:hover {
 *::-webkit-scrollbar-thumb {
   background-color: var(--scroll-thumb);
   background-clip: content-box;
-  border: 2px solid transparent;
+  border: 1px solid transparent;
   border-radius: 999px;
 }
 *::-webkit-scrollbar-thumb:hover {

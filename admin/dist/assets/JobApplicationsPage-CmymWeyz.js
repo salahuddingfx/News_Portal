@@ -1,4 +1,4 @@
-import{c as I,r,h as L,u as M,j as e,P,M as k,B as F,E as B,i as S,k as W,m as R}from"./index-CV9myNyk.js";import{T as z}from"./trash-2-DTmfo6GI.js";import{F as H}from"./file-text-WMiqwapB.js";import{M as U}from"./mail-open-DlsrqqsO.js";/**
+import{c as I,r,h as L,u as M,j as e,P,M as k,B as F,E as B,i as S,k as W,m as R}from"./index-BrUTkqI6.js";import{T as z}from"./trash-2-BTQVGW-i.js";import{F as H}from"./file-text-Bl-wzIry.js";import{M as U}from"./mail-open-B8tWoPmc.js";/**
  * @license lucide-react v0.469.0 - ISC
  *
  * This source code is licensed under the ISC license.

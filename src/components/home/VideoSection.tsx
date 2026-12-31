@@ -1,13 +1,23 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import Image from 'next/image'
-import { Play, X, Youtube } from 'lucide-react'
-import { SectionHeading } from './SectionHeading'
+import { useEffect, useRef, useState } from 'react'
+import { ChevronRight, Play, X, Youtube } from 'lucide-react'
 import { useSiteSettings } from '../SettingsProvider'
+
+/** Extract a clean 11-char YouTube video ID from either an ID or a full URL. */
+function extractYoutubeId(raw: string): string {
+  const s = String(raw || '').trim()
+  if (!s) return ''
+  const urlMatch = /(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/))([A-Za-z0-9_-]{11})/.exec(s)
+  if (urlMatch) return urlMatch[1]
+  const clean = s.split(/[?&#/]/)[0]
+  return clean
+}
 
 export function VideoSection() {
   const [activeVideo, setActiveVideo] = useState<string | null>(null)
+  const [paused, setPaused] = useState(false)
+  const trackRef = useRef<HTMLDivElement>(null)
   const { videos } = useSiteSettings()
   const VIDEO_DATA = videos.items
   const YOUTUBE_CHANNEL_URL = videos.channelUrl
@@ -21,22 +31,55 @@ export function VideoSection() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [activeVideo])
 
+  // Gentle auto-scroll when there are multiple videos; pauses on hover/touch/modal.
+  useEffect(() => {
+    const el = trackRef.current
+    if (!el || VIDEO_DATA.length <= 1 || paused || activeVideo) return
+    let rafId = 0
+    let carry = 0
+    const step = () => {
+      if (el.scrollWidth > el.clientWidth + 4) {
+        carry += 0.45
+        if (carry >= 1) {
+          const px = Math.floor(carry)
+          carry -= px
+          if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 2) {
+            el.scrollLeft = 0
+          } else {
+            el.scrollLeft += px
+          }
+        }
+      }
+      rafId = window.requestAnimationFrame(step)
+    }
+    rafId = window.requestAnimationFrame(step)
+    return () => window.cancelAnimationFrame(rafId)
+  }, [VIDEO_DATA.length, paused, activeVideo])
+
   const hasVideos = VIDEO_DATA.length > 0
 
   return (
     <section className="section-padding">
       <div className="main-container">
-        {YOUTUBE_CHANNEL_URL ? (
-          <SectionHeading title="ভিডিও" href={YOUTUBE_CHANNEL_URL} />
-        ) : (
-          <div className="mb-[15px]">
+        <div className="mb-[15px]">
+          <div className="flex items-center justify-between gap-3">
             <h2 className="text-2xl font-bold text-black dark:text-white">ভিডিও</h2>
-            <div className="mt-1 flex items-baseline">
-              <div className="h-[2px] w-[50px] bg-[#D12026]" />
-              <div className="h-[1px] bg-[#E2E2E2] dark:bg-white w-full" />
-            </div>
+            {YOUTUBE_CHANNEL_URL && (
+              <a
+                href={YOUTUBE_CHANNEL_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-0.5 text-sm font-semibold text-black hover:text-[#D12026] dark:text-white dark:hover:text-[#ff7a7e] transition-colors"
+              >
+                আরও দেখুন <ChevronRight className="w-4 h-4" />
+              </a>
+            )}
           </div>
-        )}
+          <div className="mt-1 flex items-baseline">
+            <div className="h-[2px] w-[50px] bg-[#D12026]" />
+            <div className="h-[1px] bg-[#E2E2E2] dark:bg-white w-full" />
+          </div>
+        </div>
 
         {!hasVideos ? (
           <div className="rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-[#1a1a1a] px-6 py-10 text-center">
@@ -58,34 +101,45 @@ export function VideoSection() {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {VIDEO_DATA.map((video) => (
-                <button
-                  key={video.id}
-                  type="button"
-                  onClick={() => setActiveVideo(video.id)}
-                  className="group text-left"
-                  aria-label={`ভিডিও চালান: ${video.title}`}
-                >
-                  <div className="relative w-full rounded-md aspect-video overflow-hidden bg-gray-100 dark:bg-gray-800">
-                    <Image
-                      src={`https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`}
-                      alt={video.title}
-                      fill
-                      sizes="(min-width: 1024px) 420px, (min-width: 640px) 50vw, 100vw"
-                      className="object-cover transition-transform duration-300 group-hover:scale-105"
-                    />
-                    <span className="absolute inset-0 flex items-center justify-center bg-black/25 transition-colors group-hover:bg-black/40">
-                      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#D12026] text-white shadow-lg">
-                        <Play className="w-5 h-5 fill-current" />
+            <div
+              ref={trackRef}
+              onMouseEnter={() => setPaused(true)}
+              onMouseLeave={() => setPaused(false)}
+              onTouchStart={() => setPaused(true)}
+              onTouchEnd={() => setPaused(false)}
+              className="flex gap-3.5 overflow-x-auto scrollbar-hide pb-1"
+            >
+              {VIDEO_DATA.map((video, idx) => {
+                const ytId = extractYoutubeId(video.id)
+                if (!ytId) return null
+                return (
+                  <button
+                    key={`${ytId}-${idx}`}
+                    type="button"
+                    onClick={() => setActiveVideo(ytId)}
+                    className="group text-left shrink-0 w-[82%] sm:w-[48%] lg:w-[32.2%]"
+                    aria-label={`ভিডিও চালান: ${video.title}`}
+                  >
+                    <div className="relative w-full rounded-md aspect-video overflow-hidden bg-gray-100 dark:bg-gray-800">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={`https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`}
+                        alt={video.title}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+                      <span className="absolute inset-0 flex items-center justify-center bg-black/25 transition-colors group-hover:bg-black/40">
+                        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#D12026] text-white shadow-lg">
+                          <Play className="w-5 h-5 fill-current" />
+                        </span>
                       </span>
-                    </span>
-                  </div>
-                  <h3 className="rest-lead-story-title dark:text-white pt-2 group-hover:text-blue-800 dark:group-hover:text-blue-300 transition-colors line-clamp-2">
-                    {video.title}
-                  </h3>
-                </button>
-              ))}
+                    </div>
+                    <h3 className="rest-lead-story-title dark:text-white pt-2 group-hover:text-blue-800 dark:group-hover:text-blue-300 transition-colors line-clamp-2">
+                      {video.title}
+                    </h3>
+                  </button>
+                )
+              })}
             </div>
 
             {YOUTUBE_CHANNEL_URL && (
@@ -122,13 +176,13 @@ export function VideoSection() {
             >
               <X className="w-5 h-5" />
             </button>
-            <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-black">
+            <div className="aspect-video w-full overflow-hidden rounded-lg bg-black shadow-2xl">
               <iframe
-                src={`https://www.youtube-nocookie.com/embed/${activeVideo}?autoplay=1`}
-                title="YouTube ভিডিও"
+                src={`https://www.youtube.com/embed/${activeVideo}?autoplay=1`}
+                title="YouTube video player"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                 allowFullScreen
-                className="absolute inset-0 h-full w-full border-0"
+                className="w-full h-full"
               />
             </div>
           </div>
