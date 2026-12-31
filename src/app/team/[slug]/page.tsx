@@ -62,7 +62,7 @@ export default async function TeamDetailPage({ params }: TeamDetailProps) {
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-gray-200 transition-colors hover:text-white"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            আমাদের টিম
+            ফোকাস টিম
           </Link>
 
           <div className="mt-6 flex flex-col gap-5 sm:flex-row sm:items-center">

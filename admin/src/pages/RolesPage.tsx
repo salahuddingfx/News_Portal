@@ -183,7 +183,7 @@ export default function RolesPage() {
                       {role.isSystem ? (
                         <span className="badge badge-system">সিস্টেম</span>
                       ) : (
-                        <span className="badge badge-custom">কাস্টম</span>
+                        <span className="badge badge-custom">{role.name}</span>
                       )}
                     </td>
                     <td data-label="ব্যবহারকারী">{role.userCount}</td>

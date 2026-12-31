@@ -52,7 +52,7 @@ $defaults = array(
             array('name' => 'মেধাবৃত্তি', 'href' => '/topic/মেধাবৃত্তি', 'enabled' => true),
             array('name' => 'সব খবর', 'href' => '/topic/সব খবর', 'enabled' => true),
             array('name' => 'ফোকাস কক্সবাজার', 'href' => '/about', 'enabled' => true),
-            array('name' => 'আমাদের টিম', 'href' => '/team', 'enabled' => true),
+            array('name' => 'ফোকাস টিম', 'href' => '/team', 'enabled' => true),
             array('name' => 'ক্যারিয়ার', 'href' => '/career', 'enabled' => true),
             array('name' => 'যোগাযোগ', 'href' => '/contact', 'enabled' => true),
         ),
@@ -64,7 +64,7 @@ $defaults = array(
             array('name' => 'সম্পাদক ও প্রকাশক', 'value' => 'এইচএম ফরিদুল আলম শাহীন'),
         ),
         'importantLinks' => array(
-            array('name' => 'আমাদের টিম', 'href' => '/team', 'enabled' => true),
+            array('name' => 'ফোকাস টিম', 'href' => '/team', 'enabled' => true),
             array('name' => 'ক্যারিয়ার', 'href' => '/career', 'enabled' => true),
             array('name' => 'গোপনীয়তা নীতি', 'href' => '/static-page/privacy', 'enabled' => true),
             array('name' => 'আমাদের সম্পর্কে', 'href' => '/about', 'enabled' => true),

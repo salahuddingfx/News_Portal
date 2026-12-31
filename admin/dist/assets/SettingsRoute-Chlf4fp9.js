@@ -1,4 +1,4 @@
-import{c as P,j as e,r as C,ac as q,T as H,ad as $}from"./index-CPxQHu4V.js";import{useSettings as V}from"./SettingsLayout-DiUltVXT.js";import{C as U}from"./Checkbox-5amICaUC.js";import{F as N}from"./FloatingField-PDHKfUzH.js";import{F as M}from"./FileUploader-CzCZ9IX-.js";import{P as L}from"./plus-D16zAbFg.js";import{T as I}from"./trash-2-C6vR4N1x.js";import{A as Y}from"./arrow-left-DatvJtok.js";import"./uploadLimits-BKdXR_Kd.js";/**
+import{c as P,j as e,r as C,ac as q,T as H,ad as $}from"./index-Chcl9ixX.js";import{useSettings as V}from"./SettingsLayout-CR7GDudE.js";import{C as U}from"./Checkbox-DfLHKaIt.js";import{F as N}from"./FloatingField-g19QMSDI.js";import{F as M}from"./FileUploader-DOQpeIKa.js";import{P as L}from"./plus-DcqS7EE_.js";import{T as I}from"./trash-2-D5csGKJJ.js";import{A as Y}from"./arrow-left-DLe-wULD.js";import"./uploadLimits-BKdXR_Kd.js";/**
  * @license lucide-react v0.469.0 - ISC
  *
  * This source code is licensed under the ISC license.

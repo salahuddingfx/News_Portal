@@ -86,7 +86,7 @@ export const NAV_MORE = [
     "href": "/about"
   },
   {
-    "name": "আমাদের টিম",
+    "name": "ফোকাস টিম",
     "href": "/team"
   },
   {
@@ -201,7 +201,7 @@ export const FOOTER_DATA = {
   },
   "importantLinks": [
     {
-      "name": "আমাদের টিম",
+      "name": "ফোকাস টিম",
       "href": "/team"
     },
     {
