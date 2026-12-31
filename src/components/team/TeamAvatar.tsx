@@ -8,11 +8,11 @@ export function TeamAvatar({ member, featured }: { member: TeamMember; featured:
       <Image
         src={member.image}
         alt={member.name}
-        width={160}
-        height={160}
-        sizes="(min-width: 640px) 96px, 80px"
-        className={`shrink-0 rounded-2xl object-cover shadow-lg shadow-[#D12026]/15 ${
-          featured ? 'h-24 w-24' : 'h-20 w-20'
+        width={224}
+        height={224}
+        sizes="(min-width: 640px) 112px, 96px"
+        className={`shrink-0 rounded-2xl object-cover object-top ring-1 ring-black/10 dark:ring-white/15 shadow-lg shadow-[#D12026]/15 ${
+          featured ? 'h-24 w-24 sm:h-28 sm:w-28' : 'h-20 w-20 sm:h-24 sm:w-24'
         }`}
       />
     )

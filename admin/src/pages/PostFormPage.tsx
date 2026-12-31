@@ -4,6 +4,7 @@ import { ArrowLeft, Minus, Plus } from 'lucide-react'
 import {
   createPost,
   getPost,
+  getSettings,
   listCategories,
   updatePost,
   type CategoryItem,
@@ -11,6 +12,11 @@ import {
   type PostInput,
   type PostStatus,
 } from '../api'
+
+interface TeamAuthorOption {
+  name: string
+  role: string
+}
 import { FileUploader } from '../components/FileUploader'
 import FloatingField from '../components/FloatingField'
 import { DateTimePicker } from '../components/DateTimePicker'
@@ -43,6 +49,8 @@ export default function PostFormPage() {
 
   const [form, setForm] = useState<PostInput>(EMPTY)
   const [categories, setCategories] = useState<CategoryItem[]>([])
+  const [authors, setAuthors] = useState<TeamAuthorOption[]>([])
+  const [customAuthor, setCustomAuthor] = useState(false)
   const [post, setPost] = useState<PostDetail | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -53,6 +61,23 @@ export default function PostFormPage() {
     listCategories()
       .then((data) => setCategories(data.items))
       .catch((err) => setError(err.message))
+
+    getSettings()
+      .then((settings) => {
+        const team = settings.team as { groups?: Array<{ members?: Array<{ name?: string; role?: string }> }> } | undefined
+        const list: TeamAuthorOption[] = []
+        const seen = new Set<string>()
+        for (const group of team?.groups ?? []) {
+          for (const m of group.members ?? []) {
+            const name = (m.name || '').trim()
+            if (!name || seen.has(name)) continue
+            seen.add(name)
+            list.push({ name, role: (m.role || '').trim() })
+          }
+        }
+        setAuthors(list)
+      })
+      .catch(() => {})
   }, [])
 
   useEffect(() => {
@@ -223,14 +248,39 @@ export default function PostFormPage() {
           />
         </FloatingField>
 
-        <FloatingField label="লেখক">
-          <input
-            type="text"
-            value={form.author}
-            onChange={(e) => set('author', e.target.value)}
-            placeholder=" "
-          />
-        </FloatingField>
+        <div style={{ display: 'grid', gap: 10 }}>
+          <FloatingField label="লেখক">
+            <select
+              value={customAuthor || (form.author && !authors.some((a) => a.name === form.author)) ? '__custom__' : form.author}
+              onChange={(e) => {
+                if (e.target.value === '__custom__') {
+                  setCustomAuthor(true)
+                } else {
+                  setCustomAuthor(false)
+                  set('author', e.target.value)
+                }
+              }}
+            >
+              <option value="">— টিম থেকে লেখক বাছুন —</option>
+              {authors.map((a) => (
+                <option key={a.name} value={a.name}>
+                  {a.name}{a.role ? ` (${a.role})` : ''}
+                </option>
+              ))}
+              <option value="__custom__">অন্যান্য / নিজে লিখুন…</option>
+            </select>
+          </FloatingField>
+          {(customAuthor || (form.author && !authors.some((a) => a.name === form.author))) && (
+            <FloatingField label="কাস্টম লেখকের নাম">
+              <input
+                type="text"
+                value={form.author}
+                onChange={(e) => set('author', e.target.value)}
+                placeholder=" "
+              />
+            </FloatingField>
+          )}
+        </div>
 
         <div className="field">
           <span className="field-label">প্রকাশের সময়</span>

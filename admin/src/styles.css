@@ -4758,3 +4758,23 @@ html.dark .cat-new-ic {
   align-self: stretch;
   width: 100%;
 }
+
+html.dark .dt-list {
+  background: #13161f;
+  border-color: #272c3a;
+}
+html.dark .dt-day.is-outside {
+  color: #5b6478;
+}
+html.dark .dt-sheet {
+  background: #171a23;
+  border-color: #272c3a;
+}
+
+/* 3-column Hour | Minute | AM/PM time picker */
+.dt-time-pop {
+  width: min(330px, calc(100vw - 32px));
+}
+.dt-time-cols {
+  grid-template-columns: 1fr 1fr 0.85fr;
+}

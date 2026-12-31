@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Mail, Send, Trash2 } from 'lucide-react'
+import { CheckCircle2, Mail, Send, Trash2, Users, UserX } from 'lucide-react'
 import {
   deleteNewsletterSubscriber,
   listNewsletterSubscribers,
@@ -124,25 +124,48 @@ export default function NewsletterPage() {
   }
 
   return (
-    <div className="page-stack">
-      <div className="page-head">
+    <>
+      <header className="page-head">
         <div>
           <h1>নিউজলেটার</h1>
-          <p className="muted">
-            সক্রিয়: {counts.active} · আনসাবস্ক্রাইবড: {counts.unsubscribed} · মোট: {counts.all}
+          <p className="muted small" style={{ margin: 0 }}>
+            সাবস্ক্রাইবারদের কাছে সরাসরি সংবাদ আপডেট পাঠান ও তালিকা পরিচালনা করুন।
           </p>
+        </div>
+      </header>
+
+      <div className="stat-grid" style={{ marginBottom: 20 }}>
+        <div className="stat stat-accent">
+          <span className="stat-ic"><Users size={18} /></span>
+          <span className="stat-num">{counts.all}</span>
+          <span className="stat-label">মোট সাবস্ক্রাইবার</span>
+        </div>
+        <div className="stat">
+          <span className="stat-ic"><CheckCircle2 size={18} /></span>
+          <span className="stat-num">{counts.active}</span>
+          <span className="stat-label">সক্রিয়</span>
+        </div>
+        <div className="stat">
+          <span className="stat-ic"><UserX size={18} /></span>
+          <span className="stat-num">{counts.unsubscribed}</span>
+          <span className="stat-label">আনসাবস্ক্রাইবড</span>
         </div>
       </div>
 
       {/* Send newsletter update */}
-      <form className="card" onSubmit={handleSend} style={{ display: 'grid', gap: 14 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Mail size={18} />
-          <h2 style={{ margin: 0, fontSize: 17 }}>সংবাদ আপডেট পাঠান</h2>
+      <form className="panel" onSubmit={handleSend} style={{ display: 'grid', gap: 14 }}>
+        <div className="panel-head" style={{ marginBottom: 2 }}>
+          <div>
+            <h2>সংবাদ আপডেট পাঠান</h2>
+            <p className="muted small" style={{ margin: 0 }}>
+              সক্রিয় সব সাবস্ক্রাইবারের ইমেইলে একসাথে নিউজলেটার পৌঁছে যাবে।
+            </p>
+          </div>
+          <Mail size={18} className="muted" />
         </div>
 
         {sendFlash && (
-          <div className={`flash ${sendFlash.kind === 'ok' ? 'flash-success' : 'flash-error'}`}>
+          <div className={`flash ${sendFlash.kind === 'ok' ? 'flash-ok' : 'flash-error'}`}>
             {sendFlash.text}
           </div>
         )}
@@ -167,20 +190,18 @@ export default function NewsletterPage() {
         </FloatingField>
 
         {posts.length > 0 && (
-          <div>
-            <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>
-              খবর যুক্ত করুন (ঐচ্ছিক — নির্বাচিত {selectedPostIds.length} টি):
+          <div className="panel" style={{ margin: 0, padding: 14 }}>
+            <div style={{ fontSize: 13.5, fontWeight: 700, marginBottom: 10 }}>
+              খবর যুক্ত করুন (ঐচ্ছিক — নির্বাচিত {selectedPostIds.length} টি)
             </div>
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
-                gap: 8,
-                maxHeight: 210,
+                gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))',
+                gap: 10,
+                maxHeight: 220,
                 overflowY: 'auto',
-                padding: 10,
-                border: '1px solid var(--border)',
-                borderRadius: 10,
+                paddingRight: 4,
               }}
             >
               {posts.map((post) => (
@@ -189,14 +210,14 @@ export default function NewsletterPage() {
                   checked={selectedPostIds.includes(post.id)}
                   onChange={(checked) => togglePost(post.id, checked)}
                 >
-                  <span style={{ fontSize: 13, lineHeight: 1.4 }}>{post.title}</span>
+                  <span style={{ fontSize: 13, lineHeight: 1.45 }}>{post.title}</span>
                 </Checkbox>
               ))}
             </div>
           </div>
         )}
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+        <div className="form-actions" style={{ justifyContent: 'flex-end', marginTop: 4 }}>
           <button type="submit" className="btn btn-primary" disabled={sending || counts.active === 0}>
             <Send size={15} />
             <span>{sending ? 'পাঠানো হচ্ছে…' : `${counts.active} জন সক্রিয় সাবস্ক্রাইবারকে পাঠান`}</span>
@@ -205,30 +226,32 @@ export default function NewsletterPage() {
       </form>
 
       {/* Subscribers list */}
-      <div className="card" style={{ display: 'grid', gap: 12 }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+      <section className="panel">
+        <div className="panel-head">
+          <h2>সাবস্ক্রাইবার তালিকা</h2>
+          <span className="muted small">{items.length} টি ফলাফল</span>
+        </div>
+
+        <div className="filters" style={{ marginBottom: 14 }}>
+          <FloatingField label="ইমেইল বা নাম খুঁজুন">
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder=" "
+            />
+          </FloatingField>
+          <div className="range-chips" style={{ marginLeft: 'auto' }}>
             {(['', 'active', 'unsubscribed'] as const).map((st) => (
               <button
                 key={st || 'all'}
                 type="button"
-                className={`btn ${filter === st ? 'btn-primary' : 'btn-ghost'}`}
+                className={`chip${filter === st ? ' is-active' : ''}`}
                 onClick={() => setFilter(st)}
               >
                 {st === '' ? `সব (${counts.all})` : `${STATUS_LABEL[st]} (${counts[st]})`}
               </button>
             ))}
-          </div>
-
-          <div style={{ minWidth: 220 }}>
-            <FloatingField label="ইমেইল বা নাম খুঁজুন">
-              <input
-                type="search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder=" "
-              />
-            </FloatingField>
           </div>
         </div>
 
@@ -236,46 +259,53 @@ export default function NewsletterPage() {
 
         {loading ? (
           <div className="loading">লোড হচ্ছে…</div>
-        ) : items.length === 0 ? (
-          <p className="muted" style={{ margin: 0 }}>কোনো সাবস্ক্রাইবার পাওয়া যায়নি।</p>
         ) : (
           <div className="table-wrap">
-            <table>
+            <table className="table">
               <thead>
                 <tr>
                   <th>ইমেইল</th>
                   <th>নাম</th>
                   <th>অবস্থা</th>
                   <th>তারিখ</th>
-                  <th style={{ width: 70 }}>মুছুন</th>
+                  <th className="cell-actions">অ্যাকশন</th>
                 </tr>
               </thead>
               <tbody>
-                {items.map((item) => (
-                  <tr key={item.id}>
-                    <td data-label="ইমেইল">{item.email}</td>
-                    <td data-label="নাম">{item.name || '—'}</td>
-                    <td data-label="অবস্থা">
-                      <span className={STATUS_BADGE[item.status]}>{STATUS_LABEL[item.status]}</span>
-                    </td>
-                    <td data-label="তারিখ">{formatDate(item.createdAt)}</td>
-                    <td data-label="মুছুন">
-                      <button
-                        type="button"
-                        className="btn btn-ghost"
-                        aria-label="সাবস্ক্রাইবার মুছুন"
-                        onClick={() => handleDelete(item.id)}
-                      >
-                        <Trash2 size={15} />
-                      </button>
+                {items.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="empty">
+                      কোনো সাবস্ক্রাইবার পাওয়া যায়নি।
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  items.map((item) => (
+                    <tr key={item.id}>
+                      <td className="cell-title" data-label="ইমেইল">{item.email}</td>
+                      <td data-label="নাম">{item.name || '—'}</td>
+                      <td data-label="অবস্থা">
+                        <span className={STATUS_BADGE[item.status]}>{STATUS_LABEL[item.status]}</span>
+                      </td>
+                      <td className="muted" data-label="তারিখ">{formatDate(item.createdAt)}</td>
+                      <td className="cell-actions" data-label="অ্যাকশন">
+                        <button
+                          type="button"
+                          className="link-btn danger"
+                          aria-label="সাবস্ক্রাইবার মুছুন"
+                          onClick={() => handleDelete(item.id)}
+                        >
+                          <Trash2 size={14} />
+                          মুছুন
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
         )}
-      </div>
-    </div>
+      </section>
+    </>
   )
 }

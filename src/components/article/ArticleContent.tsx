@@ -1,6 +1,8 @@
 'use client'
 
 import { useMemo, useState, type CSSProperties } from 'react'
+import Image from 'next/image'
+import Link from 'next/link'
 import { Facebook, Twitter, Link2, MessageCircle, Check } from 'lucide-react'
 import type { ArticleDetail } from '@/lib/articleData'
 import { SITE_FACEBOOK, SITE_URL } from '@/lib/site'
@@ -35,11 +37,21 @@ export function ArticleContent({ article }: { article: ArticleDetail }) {
   const facebookUrl = brand.facebook || SITE_FACEBOOK
   const [fontSize, setFontSize] = useState(1.2)
   const [copied, setCopied] = useState(false)
+  const { team } = useSiteSettings()
   const readingMinutes = useMemo(() => estimateReadingMinutes(article.body), [article.body])
   const slideImages = useMemo(
     () => collectArticleImages(article.image, article.alt, article.body),
     [article.image, article.alt, article.body]
   )
+  const authorMember = useMemo(() => {
+    const target = article.author.trim()
+    if (!target) return null
+    for (const group of team) {
+      const found = group.members.find((m) => m.name.trim() === target)
+      if (found) return found
+    }
+    return null
+  }, [team, article.author])
 
   const url = `${SITE_URL}/article/${article.id}`
   const enc = encodeURIComponent(url)
@@ -61,15 +73,44 @@ export function ArticleContent({ article }: { article: ArticleDetail }) {
             <h1 className="story-title mt-0 dark:text-white">{article.title}</h1>
           </div>
 
-          <span className="text-[1rem] font-bold dark:text-white">
-            {article.authorUrl ? (
-              <a href={article.authorUrl} className="text-[#D12026] hover:underline">
-                {article.author}
-              </a>
-            ) : (
-              article.author
-            )}
-          </span>
+          {authorMember ? (
+            <div className="my-0.5 flex items-center gap-2">
+              {authorMember.image && (
+                <Image
+                  src={authorMember.image}
+                  alt={authorMember.name}
+                  width={28}
+                  height={28}
+                  className="h-7 w-7 shrink-0 rounded-full object-cover object-top ring-1 ring-gray-200 dark:ring-gray-700"
+                />
+              )}
+              <div className="flex flex-wrap items-baseline gap-x-1.5 min-w-0 text-sm">
+                {authorMember.slug ? (
+                  <Link
+                    href={`/team/${encodeURIComponent(authorMember.slug)}`}
+                    className="font-bold text-[#D12026] hover:underline"
+                  >
+                    {authorMember.name}
+                  </Link>
+                ) : (
+                  <span className="font-bold dark:text-white">{authorMember.name}</span>
+                )}
+                {authorMember.role && (
+                  <span className="text-xs text-gray-500 dark:text-gray-400">· {authorMember.role}</span>
+                )}
+              </div>
+            </div>
+          ) : (
+            <span className="text-[1rem] font-bold dark:text-white">
+              {article.authorUrl ? (
+                <a href={article.authorUrl} className="text-[#D12026] hover:underline">
+                  {article.author}
+                </a>
+              ) : (
+                article.author
+              )}
+            </span>
+          )}
 
           <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[1rem] text-gray-700 dark:text-gray-300">
@@ -188,28 +229,52 @@ export function ArticleContent({ article }: { article: ArticleDetail }) {
             )}
 
             <div className="mt-8 flex items-start gap-3 rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-900/40">
-              <div
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#D12026] text-xl font-bold text-white"
-                aria-hidden="true"
-              >
-                {article.author.trim().charAt(0) || 'ফ'}
-              </div>
+              {authorMember?.image ? (
+                <Image
+                  src={authorMember.image}
+                  alt={authorMember.name}
+                  width={56}
+                  height={56}
+                  className="h-14 w-14 shrink-0 rounded-full object-cover object-top ring-2 ring-[#D12026]/20"
+                />
+              ) : (
+                <div
+                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#D12026] text-xl font-bold text-white"
+                  aria-hidden="true"
+                >
+                  {article.author.trim().charAt(0) || 'ফ'}
+                </div>
+              )}
               <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                  লেখক
-                </p>
-                {article.authorUrl ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                    লেখক
+                  </p>
+                  {authorMember?.role && (
+                    <span className="rounded-full bg-[#D12026]/10 px-2 py-0.5 text-[11px] font-semibold text-[#D12026] dark:bg-[#D12026]/20 dark:text-[#ff8b8f]">
+                      {authorMember.role}
+                    </span>
+                  )}
+                </div>
+                {authorMember?.slug ? (
+                  <Link
+                    href={`/team/${encodeURIComponent(authorMember.slug)}`}
+                    className="mt-0.5 inline-block font-bold text-[#D12026] hover:underline dark:text-[#ff7a7e]"
+                  >
+                    {authorMember.name}
+                  </Link>
+                ) : article.authorUrl ? (
                   <a
                     href={article.authorUrl}
-                    className="font-bold text-[#D12026] hover:underline dark:text-[#ff7a7e]"
+                    className="mt-0.5 inline-block font-bold text-[#D12026] hover:underline dark:text-[#ff7a7e]"
                   >
                     {article.author}
                   </a>
                 ) : (
-                  <p className="font-bold text-[#121212] dark:text-white">{article.author}</p>
+                  <p className="mt-0.5 font-bold text-[#121212] dark:text-white">{article.author}</p>
                 )}
                 <p className="mt-1 text-sm leading-relaxed text-gray-600 dark:text-gray-300">
-                  কক্সবাজার ও দেশ-বিদেশের নির্ভরযোগ্য সংবাদ পরিবেশনে নিয়োজিত।
+                  {authorMember?.bio || 'কক্সবাজার ও দেশ-বিদেশের নির্ভরযোগ্য সংবাদ পরিবেশনে নিয়োজিত।'}
                 </p>
               </div>
             </div>
