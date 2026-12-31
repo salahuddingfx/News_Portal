@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { ArrowDown, ArrowRightLeft, ArrowUp, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Plus, Trash2 } from 'lucide-react'
 import Checkbox from '../../components/Checkbox'
 import FloatingField from '../../components/FloatingField'
 import ListEditor, { type Col } from '../../components/settings/ListEditor'
@@ -362,7 +362,12 @@ export function AdsSection({ value, onChange }: { value: Bag; onChange: (v: Bag)
 
 export function TeamSection({ value, onChange }: { value: Bag; onChange: (v: Bag) => void }) {
   const groups: Bag[] = Array.isArray(value.groups) ? value.groups : []
-  const [moveState, setMoveState] = useState<Record<number, { memberIdx: number; targetGroup: number }>>({})
+  const [activeGroup, setActiveGroup] = useState(0)
+  const [memberPage, setMemberPage] = useState(0)
+  const PAGE_SIZE = 4
+
+  const safeGroupIdx = groups.length === 0 ? 0 : Math.min(activeGroup, groups.length - 1)
+  const group = groups[safeGroupIdx]
 
   function setGroup(index: number, next: Bag) {
     onChange({ ...value, groups: groups.map((g, i) => (i === index ? next : g)) })
@@ -374,6 +379,7 @@ export function TeamSection({ value, onChange }: { value: Bag; onChange: (v: Bag
     const [picked] = next.splice(from, 1)
     next.splice(to, 0, picked)
     onChange({ ...value, groups: next })
+    setActiveGroup(to)
   }
 
   function moveMember(fromGroup: number, memberIdx: number, toGroup: number) {
@@ -390,153 +396,299 @@ export function TeamSection({ value, onChange }: { value: Bag; onChange: (v: Bag
     onChange({ ...value, groups: next })
   }
 
-  const memberCols: Col[] = [
-    { key: 'name', label: 'নাম' },
-    { key: 'role', label: 'পদবি' },
-    { key: 'slug', label: 'স্লাগ (URL)', placeholder: 'hm-faridul-alam-shahin' },
-    { key: 'image', label: 'ছবি', type: 'image' },
-    { key: 'bio', label: 'জীবনী', type: 'textarea' },
-  ]
+  function moveMemberWithin(groupIdx: number, from: number, to: number) {
+    const members: Bag[] = Array.isArray(groups[groupIdx]?.members) ? [...groups[groupIdx].members] : []
+    if (to < 0 || to >= members.length || from === to) return
+    const [picked] = members.splice(from, 1)
+    members.splice(to, 0, picked)
+    setGroup(groupIdx, { ...groups[groupIdx], members })
+  }
+
+  function updateMember(groupIdx: number, memberIdx: number, patch: Bag) {
+    const members: Bag[] = Array.isArray(groups[groupIdx]?.members) ? groups[groupIdx].members : []
+    setGroup(groupIdx, {
+      ...groups[groupIdx],
+      members: members.map((m, i) => (i === memberIdx ? { ...m, ...patch } : m)),
+    })
+  }
+
+  function removeMember(groupIdx: number, memberIdx: number) {
+    const members: Bag[] = Array.isArray(groups[groupIdx]?.members) ? groups[groupIdx].members : []
+    setGroup(groupIdx, {
+      ...groups[groupIdx],
+      members: members.filter((_, i) => i !== memberIdx),
+    })
+  }
+
+  const members: Bag[] = group && Array.isArray(group.members) ? group.members : []
+  const totalPages = Math.max(1, Math.ceil(members.length / PAGE_SIZE))
+  const safePage = Math.min(memberPage, totalPages - 1)
+  const visibleMembers = members.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE)
 
   return (
     <div className="stack">
-      {groups.map((group, gi) => {
-        const members: Bag[] = Array.isArray(group.members) ? group.members : []
-        const mv = moveState[gi] ?? {
-          memberIdx: 0,
-          targetGroup: gi === 0 ? 1 : 0,
-        }
-        return (
-          <section key={gi} className="panel" style={{ marginBottom: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12 }}>
-              <strong style={{ fontSize: 15 }}>
-                গ্রুপ {gi + 1}: {group.title || 'নামহীন গ্রুপ'} ({members.length} জন)
-              </strong>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <button
-                  type="button"
-                  className="btn btn-ghost"
-                  disabled={gi === 0}
-                  title="গ্রুপ উপরে নিন"
-                  onClick={() => moveGroup(gi, gi - 1)}
-                >
-                  <ArrowUp size={14} />
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-ghost"
-                  disabled={gi === groups.length - 1}
-                  title="গ্রুপ নিচে নিন"
-                  onClick={() => moveGroup(gi, gi + 1)}
-                >
-                  <ArrowDown size={14} />
-                </button>
-                <button
-                  type="button"
-                  className="link-btn danger"
-                  onClick={() => onChange({ ...value, groups: groups.filter((_, i) => i !== gi) })}
-                >
-                  <Trash2 size={14} />
-                  গ্রুপ মুছুন
-                </button>
-              </div>
-            </div>
+      {/* Group pagination / tabs bar */}
+      <div
+        className="panel"
+        style={{
+          marginBottom: 0,
+          padding: '12px 16px',
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 10,
+        }}
+      >
+        <div className="range-chips" style={{ flexWrap: 'wrap' }}>
+          {groups.map((g, gi) => (
+            <button
+              key={gi}
+              type="button"
+              className={`chip${gi === safeGroupIdx ? ' is-active' : ''}`}
+              onClick={() => {
+                setActiveGroup(gi)
+                setMemberPage(0)
+              }}
+            >
+              {gi + 1}. {g.title || 'নামহীন গ্রুপ'} ({Array.isArray(g.members) ? g.members.length : 0})
+            </button>
+          ))}
+        </div>
 
-            <div className="form-grid" style={{ marginBottom: 10 }}>
-              <Text label="গ্রুপের শিরোনাম" value={group.title ?? ''} onChange={(v) => setGroup(gi, { ...group, title: v })} />
-              <Text label="ছোট শিরোনাম (ঐচ্ছিক)" value={group.subtitle ?? ''} onChange={(v) => setGroup(gi, { ...group, subtitle: v })} />
-            </div>
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={() => {
+            const nextIdx = groups.length
+            onChange({ ...value, groups: [...groups, { title: 'নতুন গ্রুপ', subtitle: '', members: [] }] })
+            setActiveGroup(nextIdx)
+            setMemberPage(0)
+          }}
+        >
+          <Plus size={15} />
+          নতুন গ্রুপ
+        </button>
+      </div>
 
-            <ListEditor
-              rows={members}
-              cols={memberCols}
-              addLabel="সদস্য যোগ"
-              onChange={(rows) => setGroup(gi, { ...group, members: rows })}
-              onAdd={() =>
-                setGroup(gi, {
-                  ...group,
-                  members: [
-                    ...members,
-                    { slug: `member-${Date.now()}`, name: '', role: '', image: '', bio: '' },
-                  ],
-                })
-              }
-            />
-
-            {groups.length > 1 && members.length > 0 && (
-              <div
-                style={{
-                  marginTop: 12,
-                  paddingTop: 12,
-                  borderTop: '1px solid var(--line)',
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  alignItems: 'center',
-                  gap: 8,
+      {!group ? (
+        <div className="panel empty">কোনো টিম গ্রুপ নেই — “নতুন গ্রুপ” বোতামে ক্লিক করে শুরু করুন।</div>
+      ) : (
+        <section className="panel" style={{ marginBottom: 0, display: 'grid', gap: 16 }}>
+          {/* Group header & controls */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+            <h2 style={{ margin: 0 }}>
+              গ্রুপ {safeGroupIdx + 1}: {group.title || 'নামহীন গ্রুপ'} ({members.length} জন)
+            </h2>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                disabled={safeGroupIdx === 0}
+                title="গ্রুপ আগে নিন"
+                onClick={() => moveGroup(safeGroupIdx, safeGroupIdx - 1)}
+              >
+                <ArrowUp size={14} />
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                disabled={safeGroupIdx === groups.length - 1}
+                title="গ্রুপ পরে নিন"
+                onClick={() => moveGroup(safeGroupIdx, safeGroupIdx + 1)}
+              >
+                <ArrowDown size={14} />
+              </button>
+              <button
+                type="button"
+                className="link-btn danger"
+                onClick={() => {
+                  onChange({ ...value, groups: groups.filter((_, i) => i !== safeGroupIdx) })
+                  setActiveGroup(Math.max(0, safeGroupIdx - 1))
+                  setMemberPage(0)
                 }}
               >
-                <span className="muted small" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                  <ArrowRightLeft size={14} /> সদস্য অন্য গ্রুপে নিন:
-                </span>
-                <select
-                  value={Math.min(mv.memberIdx, members.length - 1)}
-                  onChange={(e) =>
-                    setMoveState((prev) => ({
-                      ...prev,
-                      [gi]: { ...mv, memberIdx: Number(e.target.value) },
-                    }))
-                  }
-                  style={{ maxWidth: 240 }}
-                >
-                  {members.map((m, mi) => (
-                    <option key={mi} value={mi}>
-                      {m.name || `সদস্য ${mi + 1}`}
-                    </option>
-                  ))}
-                </select>
-                <span className="muted small">→</span>
-                <select
-                  value={mv.targetGroup === gi ? (gi === 0 ? 1 : 0) : mv.targetGroup}
-                  onChange={(e) =>
-                    setMoveState((prev) => ({
-                      ...prev,
-                      [gi]: { ...mv, targetGroup: Number(e.target.value) },
-                    }))
-                  }
-                  style={{ maxWidth: 240 }}
-                >
-                  {groups.map((tg, ti) =>
-                    ti === gi ? null : (
-                      <option key={ti} value={ti}>
-                        {tg.title || `গ্রুপ ${ti + 1}`}
-                      </option>
-                    )
-                  )}
-                </select>
+                <Trash2 size={14} />
+                গ্রুপ মুছুন
+              </button>
+            </div>
+          </div>
+
+          <div className="form-grid">
+            <Text
+              label="গ্রুপের শিরোনাম"
+              value={group.title ?? ''}
+              onChange={(v) => setGroup(safeGroupIdx, { ...group, title: v })}
+            />
+            <Text
+              label="ছোট শিরোনাম (ঐচ্ছিক)"
+              value={group.subtitle ?? ''}
+              onChange={(v) => setGroup(safeGroupIdx, { ...group, subtitle: v })}
+            />
+          </div>
+
+          {/* Member cards grid (zero horizontal overflow) */}
+          {members.length === 0 ? (
+            <div className="empty" style={{ border: '1px dashed var(--line)', borderRadius: 12 }}>
+              এই গ্রুপে এখনো কোনো সদস্য নেই।
+            </div>
+          ) : (
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+                gap: 14,
+              }}
+            >
+              {visibleMembers.map((m, localIdx) => {
+                const mi = safePage * PAGE_SIZE + localIdx
+                return (
+                  <div
+                    key={mi}
+                    className="panel"
+                    style={{
+                      marginBottom: 0,
+                      padding: 14,
+                      display: 'grid',
+                      gap: 12,
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                      <strong style={{ fontSize: 14 }}>
+                        #{mi + 1} {m.name || 'নতুন সদস্য'}
+                      </strong>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                        <button
+                          type="button"
+                          className="btn btn-ghost"
+                          style={{ padding: '5px 8px' }}
+                          disabled={mi === 0}
+                          title="উপরে নিন"
+                          onClick={() => moveMemberWithin(safeGroupIdx, mi, mi - 1)}
+                        >
+                          <ArrowUp size={13} />
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-ghost"
+                          style={{ padding: '5px 8px' }}
+                          disabled={mi === members.length - 1}
+                          title="নিচে নিন"
+                          onClick={() => moveMemberWithin(safeGroupIdx, mi, mi + 1)}
+                        >
+                          <ArrowDown size={13} />
+                        </button>
+                        <button
+                          type="button"
+                          className="link-btn danger"
+                          onClick={() => removeMember(safeGroupIdx, mi)}
+                        >
+                          <Trash2 size={13} />
+                          মুছুন
+                        </button>
+                      </div>
+                    </div>
+
+                    <FileUploader
+                      label="ছবি"
+                      compact
+                      value={m.image ?? ''}
+                      onChange={(url) => updateMember(safeGroupIdx, mi, { image: url })}
+                    />
+
+                    <div className="form-grid" style={{ gap: 10 }}>
+                      <Text
+                        label="নাম"
+                        value={m.name ?? ''}
+                        onChange={(v) => updateMember(safeGroupIdx, mi, { name: v })}
+                      />
+                      <Text
+                        label="পদবি"
+                        value={m.role ?? ''}
+                        onChange={(v) => updateMember(safeGroupIdx, mi, { role: v })}
+                      />
+                      <Text
+                        label="স্লাগ (URL)"
+                        placeholder="hm-faridul-alam-shahin"
+                        value={m.slug ?? ''}
+                        onChange={(v) => updateMember(safeGroupIdx, mi, { slug: v })}
+                      />
+                      {groups.length > 1 && (
+                        <FloatingField label="গ্রুপ পরিবর্তন">
+                          <select
+                            value={safeGroupIdx}
+                            onChange={(e) => moveMember(safeGroupIdx, mi, Number(e.target.value))}
+                          >
+                            {groups.map((tg, ti) => (
+                              <option key={ti} value={ti}>
+                                {tg.title || `গ্রুপ ${ti + 1}`}
+                              </option>
+                            ))}
+                          </select>
+                        </FloatingField>
+                      )}
+                    </div>
+
+                    <FloatingField label="জীবনী">
+                      <textarea
+                        rows={2}
+                        value={m.bio ?? ''}
+                        placeholder=" "
+                        onChange={(e) => updateMember(safeGroupIdx, mi, { bio: e.target.value })}
+                      />
+                    </FloatingField>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+
+          {/* Member pagination + Add member footer */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => {
+                const nextMembers = [
+                  ...members,
+                  { slug: `member-${Date.now()}`, name: '', role: '', image: '', bio: '' },
+                ]
+                setGroup(safeGroupIdx, { ...group, members: nextMembers })
+                setMemberPage(Math.floor((nextMembers.length - 1) / PAGE_SIZE))
+              }}
+            >
+              <Plus size={15} />
+              এই গ্রুপে সদস্য যোগ করুন
+            </button>
+
+            {totalPages > 1 && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <button
                   type="button"
                   className="btn btn-ghost"
-                  onClick={() => {
-                    const mIdx = Math.min(mv.memberIdx, members.length - 1)
-                    const tIdx = mv.targetGroup === gi ? (gi === 0 ? 1 : 0) : mv.targetGroup
-                    moveMember(gi, mIdx, tIdx)
-                  }}
+                  disabled={safePage === 0}
+                  onClick={() => setMemberPage((p) => Math.max(0, p - 1))}
                 >
-                  গ্রুপে নিন
+                  <ArrowLeft size={14} />
+                  আগের
+                </button>
+                <span className="muted small">
+                  পৃষ্ঠা {safePage + 1} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  disabled={safePage >= totalPages - 1}
+                  onClick={() => setMemberPage((p) => Math.min(totalPages - 1, p + 1))}
+                >
+                  পরের
+                  <ArrowRight size={14} />
                 </button>
               </div>
             )}
-          </section>
-        )
-      })}
-
-      <button
-        type="button"
-        className="btn"
-        onClick={() => onChange({ ...value, groups: [...groups, { title: 'নতুন গ্রুপ', subtitle: '', members: [] }] })}
-      >
-        + নতুন গ্রুপ যোগ করুন
-      </button>
+          </div>
+        </section>
+      )}
     </div>
   )
 }
