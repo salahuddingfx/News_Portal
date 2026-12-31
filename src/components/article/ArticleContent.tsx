@@ -273,9 +273,11 @@ export function ArticleContent({ article }: { article: ArticleDetail }) {
                 ) : (
                   <p className="mt-0.5 font-bold text-[#121212] dark:text-white">{article.author}</p>
                 )}
-                <p className="mt-1 text-sm leading-relaxed text-gray-600 dark:text-gray-300">
-                  {authorMember?.bio || 'কক্সবাজার ও দেশ-বিদেশের নির্ভরযোগ্য সংবাদ পরিবেশনে নিয়োজিত।'}
-                </p>
+                {authorMember?.bio && (
+                  <p className="mt-1 text-sm leading-relaxed text-gray-600 dark:text-gray-300">
+                    {authorMember.bio}
+                  </p>
+                )}
               </div>
             </div>
           </div>
