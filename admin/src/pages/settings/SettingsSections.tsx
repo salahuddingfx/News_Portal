@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+import { ArrowDown, ArrowRightLeft, ArrowUp, Trash2 } from 'lucide-react'
 import Checkbox from '../../components/Checkbox'
 import FloatingField from '../../components/FloatingField'
 import ListEditor, { type Col } from '../../components/settings/ListEditor'
@@ -361,9 +362,32 @@ export function AdsSection({ value, onChange }: { value: Bag; onChange: (v: Bag)
 
 export function TeamSection({ value, onChange }: { value: Bag; onChange: (v: Bag) => void }) {
   const groups: Bag[] = Array.isArray(value.groups) ? value.groups : []
+  const [moveState, setMoveState] = useState<Record<number, { memberIdx: number; targetGroup: number }>>({})
 
   function setGroup(index: number, next: Bag) {
     onChange({ ...value, groups: groups.map((g, i) => (i === index ? next : g)) })
+  }
+
+  function moveGroup(from: number, to: number) {
+    if (to < 0 || to >= groups.length || from === to) return
+    const next = [...groups]
+    const [picked] = next.splice(from, 1)
+    next.splice(to, 0, picked)
+    onChange({ ...value, groups: next })
+  }
+
+  function moveMember(fromGroup: number, memberIdx: number, toGroup: number) {
+    if (fromGroup === toGroup || toGroup < 0 || toGroup >= groups.length) return
+    const srcMembers: Bag[] = Array.isArray(groups[fromGroup]?.members) ? [...groups[fromGroup].members] : []
+    if (memberIdx < 0 || memberIdx >= srcMembers.length) return
+    const [member] = srcMembers.splice(memberIdx, 1)
+    const dstMembers: Bag[] = Array.isArray(groups[toGroup]?.members) ? [...groups[toGroup].members, member] : [member]
+    const next = groups.map((g, i) => {
+      if (i === fromGroup) return { ...g, members: srcMembers }
+      if (i === toGroup) return { ...g, members: dstMembers }
+      return g
+    })
+    onChange({ ...value, groups: next })
   }
 
   const memberCols: Col[] = [
@@ -376,38 +400,135 @@ export function TeamSection({ value, onChange }: { value: Bag; onChange: (v: Bag
 
   return (
     <div className="stack">
-      {groups.map((group, gi) => (
-        <section key={gi} className="panel" style={{ marginBottom: 0 }}>
-          <div className="form-grid" style={{ marginBottom: 10 }}>
-            <Text label="গ্রুপের শিরোনাম" value={group.title ?? ''} onChange={(v) => setGroup(gi, { ...group, title: v })} />
-            <Text label="ছোট শিরোনাম (ঐচ্ছিক)" value={group.subtitle ?? ''} onChange={(v) => setGroup(gi, { ...group, subtitle: v })} />
-          </div>
-          <ListEditor
-            rows={Array.isArray(group.members) ? group.members : []}
-            cols={memberCols}
-            addLabel="সদস্য যোগ"
-            onChange={(rows) => setGroup(gi, { ...group, members: rows })}
-            onAdd={() =>
-              setGroup(gi, {
-                ...group,
-                members: [
-                  ...(Array.isArray(group.members) ? group.members : []),
-                  { slug: `member-${Date.now()}`, name: '', role: '', image: '', bio: '' },
-                ],
-              })
-            }
-          />
-          <div style={{ marginTop: 10, textAlign: 'right' }}>
-            <button
-              type="button"
-              className="link-btn danger"
-              onClick={() => onChange({ ...value, groups: groups.filter((_, i) => i !== gi) })}
-            >
-              এই গ্রুপ মুছুন
-            </button>
-          </div>
-        </section>
-      ))}
+      {groups.map((group, gi) => {
+        const members: Bag[] = Array.isArray(group.members) ? group.members : []
+        const mv = moveState[gi] ?? {
+          memberIdx: 0,
+          targetGroup: gi === 0 ? 1 : 0,
+        }
+        return (
+          <section key={gi} className="panel" style={{ marginBottom: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12 }}>
+              <strong style={{ fontSize: 15 }}>
+                গ্রুপ {gi + 1}: {group.title || 'নামহীন গ্রুপ'} ({members.length} জন)
+              </strong>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  disabled={gi === 0}
+                  title="গ্রুপ উপরে নিন"
+                  onClick={() => moveGroup(gi, gi - 1)}
+                >
+                  <ArrowUp size={14} />
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  disabled={gi === groups.length - 1}
+                  title="গ্রুপ নিচে নিন"
+                  onClick={() => moveGroup(gi, gi + 1)}
+                >
+                  <ArrowDown size={14} />
+                </button>
+                <button
+                  type="button"
+                  className="link-btn danger"
+                  onClick={() => onChange({ ...value, groups: groups.filter((_, i) => i !== gi) })}
+                >
+                  <Trash2 size={14} />
+                  গ্রুপ মুছুন
+                </button>
+              </div>
+            </div>
+
+            <div className="form-grid" style={{ marginBottom: 10 }}>
+              <Text label="গ্রুপের শিরোনাম" value={group.title ?? ''} onChange={(v) => setGroup(gi, { ...group, title: v })} />
+              <Text label="ছোট শিরোনাম (ঐচ্ছিক)" value={group.subtitle ?? ''} onChange={(v) => setGroup(gi, { ...group, subtitle: v })} />
+            </div>
+
+            <ListEditor
+              rows={members}
+              cols={memberCols}
+              addLabel="সদস্য যোগ"
+              onChange={(rows) => setGroup(gi, { ...group, members: rows })}
+              onAdd={() =>
+                setGroup(gi, {
+                  ...group,
+                  members: [
+                    ...members,
+                    { slug: `member-${Date.now()}`, name: '', role: '', image: '', bio: '' },
+                  ],
+                })
+              }
+            />
+
+            {groups.length > 1 && members.length > 0 && (
+              <div
+                style={{
+                  marginTop: 12,
+                  paddingTop: 12,
+                  borderTop: '1px solid var(--line)',
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  gap: 8,
+                }}
+              >
+                <span className="muted small" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                  <ArrowRightLeft size={14} /> সদস্য অন্য গ্রুপে নিন:
+                </span>
+                <select
+                  value={Math.min(mv.memberIdx, members.length - 1)}
+                  onChange={(e) =>
+                    setMoveState((prev) => ({
+                      ...prev,
+                      [gi]: { ...mv, memberIdx: Number(e.target.value) },
+                    }))
+                  }
+                  style={{ maxWidth: 240 }}
+                >
+                  {members.map((m, mi) => (
+                    <option key={mi} value={mi}>
+                      {m.name || `সদস্য ${mi + 1}`}
+                    </option>
+                  ))}
+                </select>
+                <span className="muted small">→</span>
+                <select
+                  value={mv.targetGroup === gi ? (gi === 0 ? 1 : 0) : mv.targetGroup}
+                  onChange={(e) =>
+                    setMoveState((prev) => ({
+                      ...prev,
+                      [gi]: { ...mv, targetGroup: Number(e.target.value) },
+                    }))
+                  }
+                  style={{ maxWidth: 240 }}
+                >
+                  {groups.map((tg, ti) =>
+                    ti === gi ? null : (
+                      <option key={ti} value={ti}>
+                        {tg.title || `গ্রুপ ${ti + 1}`}
+                      </option>
+                    )
+                  )}
+                </select>
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  onClick={() => {
+                    const mIdx = Math.min(mv.memberIdx, members.length - 1)
+                    const tIdx = mv.targetGroup === gi ? (gi === 0 ? 1 : 0) : mv.targetGroup
+                    moveMember(gi, mIdx, tIdx)
+                  }}
+                >
+                  গ্রুপে নিন
+                </button>
+              </div>
+            )}
+          </section>
+        )
+      })}
 
       <button
         type="button"
