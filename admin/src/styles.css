@@ -4778,3 +4778,31 @@ html.dark .dt-sheet {
 .dt-time-cols {
   grid-template-columns: 1fr 1fr 0.85fr;
 }
+
+/* Clean, uncluttered mobile topbar */
+@media (max-width: 560px) {
+  .topbar {
+    padding: 8px 10px;
+    gap: 8px;
+  }
+  .topbar-date {
+    display: none;
+  }
+  .topbar-right {
+    gap: 6px;
+  }
+  .theme-toggle-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+  }
+  .live-pill {
+    padding: 4px 6px;
+  }
+  .profile-btn {
+    padding: 3px 6px 3px 4px;
+  }
+  .profile-meta {
+    display: none;
+  }
+}
