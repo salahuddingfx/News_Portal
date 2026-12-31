@@ -35,6 +35,7 @@ const uniquePatterns = remotePatterns.filter((p) => {
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  output: 'standalone',
   reactStrictMode: true,
   poweredByHeader: false,
   // Self-contained build for shared hosting / cPanel (Node.js app):
