@@ -33,6 +33,7 @@ import {
 import { useAuth } from '../auth'
 import { useLiveEvents } from '../live'
 import { useTheme } from '../theme'
+import PageSkeleton from '../components/PageSkeleton'
 
 const STATUS_LABEL: Record<string, string> = {
   publish: 'প্রকাশিত',
@@ -396,7 +397,7 @@ export default function DashboardPage() {
     }
   }, [days, liveTick])
 
-  if (loading) return <div className="loading">লোড হচ্ছে…</div>
+  if (loading) return <PageSkeleton />
   if (!stats) return <div className="flash flash-error">{error || 'ড্যাশবোর্ড লোড করা যায়নি।'}</div>
 
   const { recent } = stats

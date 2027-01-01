@@ -10,6 +10,7 @@ import {
   type PostItem,
 } from '../api'
 import Checkbox from '../components/Checkbox'
+import PageSkeleton from '../components/PageSkeleton'
 import FloatingField from '../components/FloatingField'
 import { useLiveEvents } from '../live'
 import { useToast } from '../toast'
@@ -262,7 +263,7 @@ export default function NewsletterPage() {
         {error && <div className="flash flash-error">{error}</div>}
 
         {loading ? (
-          <div className="loading">লোড হচ্ছে…</div>
+          <PageSkeleton />
         ) : (
           <div className="table-wrap">
             <table className="table">

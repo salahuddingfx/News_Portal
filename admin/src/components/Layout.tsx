@@ -31,6 +31,7 @@ import {
 } from 'lucide-react'
 import { logout, SITE_URL } from '../api'
 import UserAvatar from './UserAvatar'
+import PageSkeleton from './PageSkeleton'
 import { useAuth } from '../auth'
 import { useLiveEvents, useLiveStatus } from '../live'
 import { useTheme } from '../theme'
@@ -225,7 +226,7 @@ export default function Layout() {
     }
   }
 
-  if (loading) return <div className="loading">লোড হচ্ছে…</div>
+  if (loading) return <PageSkeleton />
   if (authError) {
     return (
       <div className="login-wrap">
@@ -459,20 +460,7 @@ export default function Layout() {
         </header>
 
         <main className="main">
-          <Suspense
-            fallback={
-              <div className="skeleton-page" aria-busy="true" aria-label="লোড হচ্ছে">
-                <div className="skeleton" style={{ height: 34, width: 210 }} />
-                <div className="skeleton-grid">
-                  <div className="skeleton" style={{ height: 92 }} />
-                  <div className="skeleton" style={{ height: 92 }} />
-                  <div className="skeleton" style={{ height: 92 }} />
-                  <div className="skeleton" style={{ height: 92 }} />
-                </div>
-                <div className="skeleton" style={{ height: 240 }} />
-              </div>
-            }
-          >
+          <Suspense fallback={<PageSkeleton />}>
             <Outlet />
           </Suspense>
         </main>

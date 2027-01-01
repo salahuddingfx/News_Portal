@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import Layout from './components/Layout'
+import PageSkeleton from './components/PageSkeleton'
 import RequirePerm from './components/RequirePerm'
 import { AuthProvider, useAuth } from './auth'
 import { LiveProvider } from './live'
@@ -29,25 +30,10 @@ function RequireAuth({ children }: { children: JSX.Element }) {
   return children
 }
 
-function AdminSkeleton() {
-  return (
-    <div className="skeleton-page" aria-busy="true" aria-label="লোড হচ্ছে">
-      <div className="skeleton" style={{ height: 34, width: 210 }} />
-      <div className="skeleton-grid">
-        <div className="skeleton" style={{ height: 92 }} />
-        <div className="skeleton" style={{ height: 92 }} />
-        <div className="skeleton" style={{ height: 92 }} />
-        <div className="skeleton" style={{ height: 92 }} />
-      </div>
-      <div className="skeleton" style={{ height: 240 }} />
-    </div>
-  )
-}
-
 /** Sends the signed-in user to the first page their role can access. */
 function HomeRedirect() {
   const { user, loading, can } = useAuth()
-  if (loading) return <AdminSkeleton />
+  if (loading) return <PageSkeleton />
   if (!user) return null
   if (can('dashboard.view')) return <Navigate to="/dashboard" replace />
   if (can('posts.view')) return <Navigate to="/posts" replace />
@@ -66,7 +52,7 @@ function HomeRedirect() {
 
 export default function App() {
   return (
-    <Suspense fallback={<AdminSkeleton />}>
+    <Suspense fallback={<PageSkeleton />}>
       <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />

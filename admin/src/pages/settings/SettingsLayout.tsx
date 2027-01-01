@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Outlet, useOutletContext } from 'react-router-dom'
 import { getSettings, type SettingsBag } from '../../api'
 import { useLiveEvents } from '../../live'
+import PageSkeleton from '../../components/PageSkeleton'
 
 export interface SettingsContextValue {
   settings: SettingsBag
@@ -33,7 +34,7 @@ export default function SettingsLayout() {
   useLiveEvents(['settings.*'], () => load(true))
 
   if (error) return <div className="flash flash-error">{error}</div>
-  if (!settings) return <div className="loading">লোড হচ্ছে…</div>
+  if (!settings) return <PageSkeleton />
   return <Outlet context={{ settings } satisfies SettingsContextValue} />
 }
 

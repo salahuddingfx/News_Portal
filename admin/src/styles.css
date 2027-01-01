@@ -1020,12 +1020,6 @@ textarea.mono {
   margin: 0 2px;
 }
 
-.loading {
-  color: var(--muted);
-  padding: 30px 0;
-  text-align: center;
-}
-
 /* ---------------------------- File uploader ---------------------------- */
 .fu {
   display: flex;
@@ -3547,24 +3541,6 @@ label,
 }
 
 /* Loading spinner */
-.loading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  color: var(--muted);
-  padding: 40px 0;
-  font-size: 14px;
-}
-.loading::before {
-  content: '';
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  border: 2px solid #dfe3ea;
-  border-top-color: var(--red);
-  animation: admin-spin 0.7s linear infinite;
-}
 @keyframes admin-spin {
   to {
     transform: rotate(360deg);
@@ -3735,8 +3711,7 @@ label,
   .stat,
   .btn,
   .table tbody tr,
-  .sidebar,
-  .loading::before {
+  .sidebar {
     transition: none;
     animation: none;
   }

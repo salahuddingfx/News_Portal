@@ -19,6 +19,7 @@ interface TeamAuthorOption {
 }
 import { FileUploader } from '../components/FileUploader'
 import FloatingField from '../components/FloatingField'
+import PageSkeleton from '../components/PageSkeleton'
 import { DateTimePicker } from '../components/DateTimePicker'
 import RichTextEditor from '../components/RichTextEditor'
 import { useToast } from '../toast'
@@ -139,7 +140,7 @@ export default function PostFormPage() {
     }
   }
 
-  if (loading) return <div className="loading">লোড হচ্ছে…</div>
+  if (loading) return <PageSkeleton />
 
   // আপলোড করা নতুন ছবি না থাকলে বিদ্যমান ছবি দেখানো হয়
   const currentImage = form.image_url || (post?.image ?? '')
