@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { deletePost, listPosts, publicImageUrl, type PostItem } from '../api'
 import FloatingField from '../components/FloatingField'
 import { useLiveEvents } from '../live'
+import { useToast } from '../toast'
 
 const STATUS_LABEL: Record<string, string> = {
   publish: 'প্রকাশিত',
@@ -11,6 +12,7 @@ const STATUS_LABEL: Record<string, string> = {
 }
 
 export default function PostsPage() {
+  const toast = useToast()
   const [items, setItems] = useState<PostItem[]>([])
   const [status, setStatus] = useState('')
   const [query, setQuery] = useState('')
@@ -47,9 +49,12 @@ export default function PostsPage() {
     if (!window.confirm(message)) return
     try {
       await deletePost(post.id, permanent)
+      toast.success(permanent ? 'খবরটি স্থায়ীভাবে মুছে ফেলা হয়েছে।' : 'খবরটি ট্র্যাশে পাঠানো হয়েছে।')
       load()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'ডিলিট ব্যর্থ হয়েছে।')
+      const message = err instanceof Error ? err.message : 'ডিলিট ব্যর্থ হয়েছে।'
+      setError(message)
+      toast.error(message)
     }
   }
 

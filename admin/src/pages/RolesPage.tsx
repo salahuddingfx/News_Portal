@@ -10,6 +10,7 @@ import {
   type RoleItem,
 } from '../api'
 import { useLiveEvents } from '../live'
+import { useToast } from '../toast'
 
 interface Draft {
   name: string
@@ -20,6 +21,7 @@ interface Draft {
 const EMPTY: Draft = { name: '', description: '', permissions: [] }
 
 export default function RolesPage() {
+  const toast = useToast()
   const [roles, setRoles] = useState<RoleItem[]>([])
   const [catalog, setCatalog] = useState<PermissionDef[]>([])
   const [loading, setLoading] = useState(true)
@@ -46,7 +48,9 @@ export default function RolesPage() {
   useLiveEvents(['role.*', 'user.*'], () => load(true))
 
   function fail(err: unknown) {
-    setError(err instanceof Error ? err.message : 'কাজটি সম্পন্ন হয়নি।')
+    const message = err instanceof Error ? err.message : 'কাজটি সম্পন্ন হয়নি।'
+    setError(message)
+    toast.error(message)
   }
 
   function resetForm() {
@@ -70,6 +74,7 @@ export default function RolesPage() {
 
     if (!draft.name.trim()) {
       setError('রোলের নাম দিন।')
+      toast.error('রোলের নাম দিন।')
       return
     }
 
@@ -87,9 +92,11 @@ export default function RolesPage() {
       if (editingId === null) {
         await createRole(payload)
         setFlash('নতুন রোল তৈরি হয়েছে।')
+        toast.success('নতুন রোল তৈরি হয়েছে।')
       } else {
         await updateRole(editingId, payload)
         setFlash('রোল আপডেট হয়েছে।')
+        toast.success('রোল আপডেট হয়েছে।')
       }
       resetForm()
       load()
@@ -121,6 +128,7 @@ export default function RolesPage() {
       await deleteRole(role.id)
       if (editingId === role.id) resetForm()
       setFlash('রোল মুছে ফেলা হয়েছে।')
+      toast.success('রোল মুছে ফেলা হয়েছে।')
       load()
     } catch (err) {
       fail(err)

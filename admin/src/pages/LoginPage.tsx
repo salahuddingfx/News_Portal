@@ -4,10 +4,12 @@ import { login } from '../api'
 import Checkbox from '../components/Checkbox'
 import FloatingField from '../components/FloatingField'
 import PasswordInput from '../components/PasswordInput'
+import { useToast } from '../toast'
 
 export default function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
+  const toast = useToast()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [remember, setRemember] = useState(true)
@@ -23,9 +25,12 @@ export default function LoginPage() {
     setBusy(true)
     try {
       await login(username, password, remember)
+      toast.success('লগইন সফল হয়েছে।')
       navigate(state?.from?.pathname || '/', { replace: true })
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'লগইন ব্যর্থ হয়েছে।')
+      const message = err instanceof Error ? err.message : 'লগইন ব্যর্থ হয়েছে।'
+      setError(message)
+      toast.error(message)
     } finally {
       setBusy(false)
     }

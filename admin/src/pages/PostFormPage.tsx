@@ -21,6 +21,7 @@ import { FileUploader } from '../components/FileUploader'
 import FloatingField from '../components/FloatingField'
 import { DateTimePicker } from '../components/DateTimePicker'
 import RichTextEditor from '../components/RichTextEditor'
+import { useToast } from '../toast'
 
 const EMPTY: PostInput = {
   title: '',
@@ -46,6 +47,7 @@ export default function PostFormPage() {
   const { id } = useParams()
   const postId = id ? Number(id) : null
   const navigate = useNavigate()
+  const toast = useToast()
 
   const [form, setForm] = useState<PostInput>(EMPTY)
   const [categories, setCategories] = useState<CategoryItem[]>([])
@@ -114,6 +116,7 @@ export default function PostFormPage() {
       .trim()
     if (!plain) {
       setError('খবরের পূর্ণ লেখা লিখুন।')
+      toast.error('খবরের পূর্ণ লেখা লিখুন।')
       return
     }
     setBusy(true)
@@ -121,12 +124,16 @@ export default function PostFormPage() {
     try {
       if (postId) {
         await updatePost(postId, form)
+        toast.success('খবরটি আপডেট হয়েছে।')
       } else {
         await createPost(form)
+        toast.success('নতুন খবর সংরক্ষণ হয়েছে।')
       }
       navigate('/posts')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'সংরক্ষণ ব্যর্থ হয়েছে।')
+      const message = err instanceof Error ? err.message : 'সংরক্ষণ ব্যর্থ হয়েছে।'
+      setError(message)
+      toast.error(message)
     } finally {
       setBusy(false)
     }

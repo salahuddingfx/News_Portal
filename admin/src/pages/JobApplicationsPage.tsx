@@ -9,6 +9,7 @@ import {
   type ApplicationStatus,
 } from '../api'
 import { useLiveEvents } from '../live'
+import { useToast } from '../toast'
 
 const STATUS_LABEL: Record<ApplicationStatus, string> = {
   new: 'নতুন',
@@ -49,6 +50,7 @@ function formatSize(bytes: number): string {
 }
 
 export default function JobApplicationsPage() {
+  const toast = useToast()
   const [items, setItems] = useState<ApplicationItem[]>([])
   const [counts, setCounts] = useState({ all: 0, new: 0, reviewed: 0, shortlisted: 0, rejected: 0 })
   const [filter, setFilter] = useState<'' | ApplicationStatus>('')
@@ -93,9 +95,12 @@ export default function JobApplicationsPage() {
   async function setStatus(app: ApplicationItem, status: ApplicationStatus) {
     try {
       await updateApplication(app.id, status)
+      toast.success(`অবস্থা “${STATUS_LABEL[status]}” করা হয়েছে।`)
       load(true)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'অবস্থা পরিবর্তন ব্যর্থ হয়েছে।')
+      const text = err instanceof Error ? err.message : 'অবস্থা পরিবর্তন ব্যর্থ হয়েছে।'
+      setError(text)
+      toast.error(text)
     }
   }
 
@@ -104,9 +109,12 @@ export default function JobApplicationsPage() {
     try {
       await deleteApplication(app.id)
       if (selectedId === app.id) setSelectedId(null)
+      toast.success('আবেদনটি মুছে ফেলা হয়েছে।')
       load(true)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'ডিলিট ব্যর্থ হয়েছে।')
+      const text = err instanceof Error ? err.message : 'ডিলিট ব্যর্থ হয়েছে।'
+      setError(text)
+      toast.error(text)
     }
   }
 
@@ -115,8 +123,11 @@ export default function JobApplicationsPage() {
     setError('')
     try {
       await downloadApplicationCv(app.id, app.cvName || `cv-${app.id}.pdf`)
+      toast.success('সিভি ডাউনলোড শুরু হয়েছে।')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'সিভি ডাউনলোড করা যায়নি।')
+      const text = err instanceof Error ? err.message : 'সিভি ডাউনলোড করা যায়নি।'
+      setError(text)
+      toast.error(text)
     } finally {
       setDownloading(false)
     }

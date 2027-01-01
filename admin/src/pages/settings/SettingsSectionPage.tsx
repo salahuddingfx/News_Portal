@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { saveSetting } from '../../api'
+import { useToast } from '../../toast'
 import { useSettings } from './SettingsLayout'
 import {
   AboutSection,
@@ -71,6 +72,7 @@ export const SECTION_KEYS = Object.keys(SECTIONS) as SectionKey[]
 
 export default function SettingsSectionPage({ section }: { section: SectionKey }) {
   const { settings } = useSettings()
+  const toast = useToast()
   const meta = SECTIONS[section]
   const [value, setValue] = useState<Bag>(() => ((settings[section] as Bag) ?? {}))
   const baseline = useRef(JSON.stringify(settings[section] ?? {}))
@@ -100,8 +102,11 @@ export default function SettingsSectionPage({ section }: { section: SectionKey }
       await saveSetting(section, value)
       baseline.current = JSON.stringify(value)
       setFlash('সংরক্ষিত হয়েছে — সাইটে অটোমেটিক আপডেট হয়ে যাবে।')
+      toast.success('সেটিংস সংরক্ষিত হয়েছে।')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'সংরক্ষণ ব্যর্থ হয়েছে।')
+      const message = err instanceof Error ? err.message : 'সংরক্ষণ ব্যর্থ হয়েছে।'
+      setError(message)
+      toast.error(message)
     } finally {
       setBusy(false)
     }

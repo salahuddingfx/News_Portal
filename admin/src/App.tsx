@@ -15,6 +15,7 @@ const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'))
 const LoginPage = lazy(() => import('./pages/LoginPage'))
 const PostFormPage = lazy(() => import('./pages/PostFormPage'))
 const PostsPage = lazy(() => import('./pages/PostsPage'))
+const TrashPage = lazy(() => import('./pages/TrashPage'))
 const ProfilePage = lazy(() => import('./pages/ProfilePage'))
 const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'))
 const RolesPage = lazy(() => import('./pages/RolesPage'))
@@ -95,6 +96,14 @@ export default function App() {
           element={
             <RequirePerm perm="posts.view">
               <PostsPage />
+            </RequirePerm>
+          }
+        />
+        <Route
+          path="/trash"
+          element={
+            <RequirePerm perm="posts.view">
+              <TrashPage />
             </RequirePerm>
           }
         />

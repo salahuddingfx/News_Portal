@@ -12,6 +12,7 @@ import {
 import Checkbox from '../components/Checkbox'
 import FloatingField from '../components/FloatingField'
 import { useLiveEvents } from '../live'
+import { useToast } from '../toast'
 
 const STATUS_LABEL: Record<NewsletterStatus, string> = {
   active: 'সক্রিয়',
@@ -34,6 +35,7 @@ function formatDate(value: string): string {
 }
 
 export default function NewsletterPage() {
+  const toast = useToast()
   const [items, setItems] = useState<NewsletterSubscriber[]>([])
   const [counts, setCounts] = useState({ all: 0, active: 0, unsubscribed: 0 })
   const [filter, setFilter] = useState<'' | NewsletterStatus>('')
@@ -87,6 +89,7 @@ export default function NewsletterPage() {
     setSendFlash(null)
     if (counts.active === 0) {
       setSendFlash({ kind: 'err', text: 'কোনো সক্রিয় সাবস্ক্রাইবার নেই।' })
+      toast.error('কোনো সক্রিয় সাবস্ক্রাইবার নেই।')
       return
     }
     setSending(true)
@@ -96,18 +99,16 @@ export default function NewsletterPage() {
         intro: intro.trim(),
         postIds: selectedPostIds,
       })
-      setSendFlash({
-        kind: 'ok',
-        text: `সফলভাবে ${res.sent} জন সাবস্ক্রাইবারকে নিউজলেটার পাঠানো হয়েছে${res.failed ? ` (${res.failed} টি ব্যর্থ)` : ''}।`,
-      })
+      const sentText = `সফলভাবে ${res.sent} জন সাবস্ক্রাইবারকে নিউজলেটার পাঠানো হয়েছে${res.failed ? ` (${res.failed} টি ব্যর্থ)` : ''}।`
+      setSendFlash({ kind: 'ok', text: sentText })
+      toast.success(sentText)
       setSubject('')
       setIntro('')
       setSelectedPostIds([])
     } catch (err) {
-      setSendFlash({
-        kind: 'err',
-        text: err instanceof Error ? err.message : 'নিউজলেটার পাঠানো যায়নি।',
-      })
+      const text = err instanceof Error ? err.message : 'নিউজলেটার পাঠানো যায়নি।'
+      setSendFlash({ kind: 'err', text })
+      toast.error(text)
     } finally {
       setSending(false)
     }
@@ -117,9 +118,12 @@ export default function NewsletterPage() {
     if (!window.confirm('এই সাবস্ক্রাইবারকে তালিকা থেকে মুছে ফেলবেন?')) return
     try {
       await deleteNewsletterSubscriber(id)
+      toast.success('সাবস্ক্রাইবার মুছে ফেলা হয়েছে।')
       loadSubscribers(true)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'মুছে ফেলা যায়নি।')
+      const text = err instanceof Error ? err.message : 'মুছে ফেলা যায়নি।'
+      setError(text)
+      toast.error(text)
     }
   }
 

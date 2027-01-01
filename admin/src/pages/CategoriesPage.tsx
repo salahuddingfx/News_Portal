@@ -9,6 +9,7 @@ import {
 } from '../api'
 import FloatingField from '../components/FloatingField'
 import { useLiveEvents } from '../live'
+import { useToast } from '../toast'
 
 interface Draft {
   name: string
@@ -19,6 +20,7 @@ interface Draft {
 const EMPTY_DRAFT: Draft = { name: '', meta_title: '', meta_description: '' }
 
 export default function CategoriesPage() {
+  const toast = useToast()
   const [items, setItems] = useState<CategoryItem[]>([])
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT)
   const [editingId, setEditingId] = useState<number | null>(null)
@@ -58,7 +60,9 @@ export default function CategoriesPage() {
   }, [editingId])
 
   function fail(err: unknown) {
-    setError(err instanceof Error ? err.message : 'কাজটি সম্পন্ন হয়নি।')
+    const message = err instanceof Error ? err.message : 'কাজটি সম্পন্ন হয়নি।'
+    setError(message)
+    toast.error(message)
   }
 
   async function handleCreate(event: FormEvent) {
@@ -69,6 +73,7 @@ export default function CategoriesPage() {
       await createCategory(draft)
       setDraft(EMPTY_DRAFT)
       setFlash('ক্যাটাগরি যোগ হয়েছে।')
+      toast.success('ক্যাটাগরি যোগ হয়েছে।')
       load()
     } catch (err) {
       fail(err)
@@ -99,6 +104,7 @@ export default function CategoriesPage() {
       await updateCategory(editingId, editDraft)
       setEditingId(null)
       setFlash('ক্যাটাগরি আপডেট হয়েছে।')
+      toast.success('ক্যাটাগরি আপডেট হয়েছে।')
       load()
     } catch (err) {
       fail(err)
@@ -114,6 +120,7 @@ export default function CategoriesPage() {
     try {
       await deleteCategory(cat.id)
       setFlash('ক্যাটাগরি মুছে ফেলা হয়েছে।')
+      toast.success('ক্যাটাগরি মুছে ফেলা হয়েছে।')
       load()
     } catch (err) {
       fail(err)

@@ -4,8 +4,10 @@ import { ArrowLeft, CheckCircle2, KeyRound } from 'lucide-react'
 import { resetPassword } from '../api'
 import FloatingField from '../components/FloatingField'
 import PasswordInput from '../components/PasswordInput'
+import { useToast } from '../toast'
 
 export default function ResetPasswordPage() {
+  const toast = useToast()
   const [params] = useSearchParams()
   const token = (params.get('token') || '').trim()
   const [password, setPassword] = useState('')
@@ -19,10 +21,12 @@ export default function ResetPasswordPage() {
     setError('')
     if (password.length < 6) {
       setError('নতুন পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে।')
+      toast.error('নতুন পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে।')
       return
     }
     if (password !== confirm) {
       setError('নতুন পাসওয়ার্ড দুই জায়গায় একই হতে হবে।')
+      toast.error('নতুন পাসওয়ার্ড দুই জায়গায় একই হতে হবে।')
       return
     }
     setBusy(true)
@@ -31,8 +35,11 @@ export default function ResetPasswordPage() {
       setDone(true)
       setPassword('')
       setConfirm('')
+      toast.success('পাসওয়ার্ড রিসেট হয়েছে।')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'পাসওয়ার্ড রিসেট করা যায়নি।')
+      const message = err instanceof Error ? err.message : 'পাসওয়ার্ড রিসেট করা যায়নি।'
+      setError(message)
+      toast.error(message)
     } finally {
       setBusy(false)
     }

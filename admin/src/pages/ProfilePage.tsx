@@ -7,6 +7,7 @@ import AvatarUploader from '../components/AvatarUploader'
 import FloatingField from '../components/FloatingField'
 import PasswordInput from '../components/PasswordInput'
 import UserAvatar from '../components/UserAvatar'
+import { useToast } from '../toast'
 
 const PERM_LABELS: Record<string, string> = {
   'dashboard.view': 'ড্যাশবোর্ড দেখা',
@@ -49,6 +50,7 @@ function formatWhen(value?: string | null) {
 
 export default function ProfilePage() {
   const { user, refresh } = useAuth()
+  const toast = useToast()
   const [username, setUsername] = useState(user?.username ?? '')
   const [displayName, setDisplayName] = useState(user?.displayName ?? '')
   const [email, setEmail] = useState(user?.email ?? '')
@@ -73,6 +75,7 @@ export default function ProfilePage() {
     const cleanUsername = username.trim()
     if (cleanUsername.length < 3) {
       setError('ইউজারনেম অন্তত ৩ অক্ষরের হতে হবে।')
+      toast.error('ইউজারনেম অন্তত ৩ অক্ষরের হতে হবে।')
       return
     }
 
@@ -80,14 +83,17 @@ export default function ProfilePage() {
     if (wantsPassword) {
       if (!currentPassword) {
         setError('পাসওয়ার্ড বদলাতে বর্তমান পাসওয়ার্ড দিন।')
+        toast.error('পাসওয়ার্ড বদলাতে বর্তমান পাসওয়ার্ড দিন।')
         return
       }
       if (newPassword.length < 6) {
         setError('নতুন পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে।')
+        toast.error('নতুন পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে।')
         return
       }
       if (newPassword !== confirmPassword) {
         setError('নতুন পাসওয়ার্ড দুই জায়গায় একই হতে হবে।')
+        toast.error('নতুন পাসওয়ার্ড দুই জায়গায় একই হতে হবে।')
         return
       }
     }
@@ -111,13 +117,15 @@ export default function ProfilePage() {
       setNewPassword('')
       setConfirmPassword('')
       await refresh()
-      setFlash(
-        res.passwordChanged
-          ? 'প্রোফাইল ও পাসওয়ার্ড আপডেট হয়েছে — অন্য ডিভাইসের সেশন বন্ধ হয়েছে।'
-          : 'প্রোফাইল আপডেট হয়েছে।'
-      )
+      const successMessage = res.passwordChanged
+        ? 'প্রোফাইল ও পাসওয়ার্ড আপডেট হয়েছে — অন্য ডিভাইসের সেশন বন্ধ হয়েছে।'
+        : 'প্রোফাইল আপডেট হয়েছে।'
+      setFlash(successMessage)
+      toast.success(successMessage)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'প্রোফাইল আপডেট ব্যর্থ হয়েছে।')
+      const message = err instanceof Error ? err.message : 'প্রোফাইল আপডেট ব্যর্থ হয়েছে।'
+      setError(message)
+      toast.error(message)
     } finally {
       setBusy(false)
     }

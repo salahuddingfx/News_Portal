@@ -225,6 +225,7 @@ $app->get('/api/admin/posts/{id:\d+}', array(PostController::class, 'show'));
 $app->post('/api/admin/posts', array(PostController::class, 'store'));
 $app->post('/api/admin/posts/{id:\d+}', array(PostController::class, 'update'));
 $app->post('/api/admin/posts/{id:\d+}/delete', array(PostController::class, 'delete'));
+$app->post('/api/admin/posts/{id:\d+}/restore', array(PostController::class, 'restore'));
 
 $app->get('/api/admin/categories', array(CategoryController::class, 'index'));
 $app->post('/api/admin/categories', array(CategoryController::class, 'store'));

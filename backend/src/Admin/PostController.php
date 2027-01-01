@@ -210,6 +210,33 @@ class PostController
         return json_response($response, array('ok' => true, 'trashed' => true));
     }
 
+    /** Restores a trashed post as a draft (safe: it never auto-publishes). */
+    public function restore(Request $request, Response $response, $args): Response
+    {
+        if (($deny = Rbac::deny($request, $response, 'posts.edit')) !== null) {
+            return $deny;
+        }
+        $post = Database::one(
+            'SELECT id, wp_id, title, status FROM posts WHERE id = ?',
+            array((int) $args['id'])
+        );
+        if (!$post) {
+            return json_response($response, array('error' => 'খবর পাওয়া যায়নি।'), 404);
+        }
+        if ($post['status'] !== 'trash') {
+            return json_response($response, array('error' => 'এই খবরটি ট্র্যাশে নেই।'), 422);
+        }
+
+        Database::query("UPDATE posts SET status = 'draft' WHERE id = ?", array((int) $args['id']));
+        Events::emit('post.updated', 'post', (string) $post['wp_id'], array(
+            'id' => (int) $post['id'],
+            'wpId' => (int) $post['wp_id'],
+            'title' => (string) $post['title'],
+            'status' => 'draft',
+        ));
+        return json_response($response, array('ok' => true, 'restored' => true, 'status' => 'draft'));
+    }
+
     /* ------------------------------ helpers ------------------------------ */
 
     private function serialize($row)

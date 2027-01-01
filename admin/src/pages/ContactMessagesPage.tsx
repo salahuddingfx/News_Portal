@@ -8,6 +8,7 @@ import {
   type ContactStatus,
 } from '../api'
 import { useLiveEvents } from '../live'
+import { useToast } from '../toast'
 
 const STATUS_LABEL: Record<ContactStatus, string> = {
   new: 'নতুন',
@@ -39,6 +40,7 @@ function formatDateTime(value: string): string {
 }
 
 export default function ContactMessagesPage() {
+  const toast = useToast()
   const [items, setItems] = useState<ContactMessageItem[]>([])
   const [counts, setCounts] = useState({ all: 0, new: 0, read: 0, replied: 0 })
   const [filter, setFilter] = useState<'' | ContactStatus>('')
@@ -82,9 +84,12 @@ export default function ContactMessagesPage() {
   async function setStatus(message: ContactMessageItem, status: ContactStatus) {
     try {
       await updateContactMessage(message.id, status)
+      toast.success(status === 'replied' ? 'উত্তর দেওয়া হয়েছে হিসেবে চিহ্নিত হয়েছে।' : status === 'new' ? 'নতুন হিসেবে রাখা হয়েছে।' : 'অবস্থা আপডেট হয়েছে।')
       load(true)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'অবস্থা পরিবর্তন ব্যর্থ হয়েছে।')
+      const text = err instanceof Error ? err.message : 'অবস্থা পরিবর্তন ব্যর্থ হয়েছে।'
+      setError(text)
+      toast.error(text)
     }
   }
 
@@ -93,9 +98,12 @@ export default function ContactMessagesPage() {
     try {
       await deleteContactMessage(message.id)
       if (selectedId === message.id) setSelectedId(null)
+      toast.success('বার্তাটি মুছে ফেলা হয়েছে।')
       load(true)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'ডিলিট ব্যর্থ হয়েছে।')
+      const text = err instanceof Error ? err.message : 'ডিলিট ব্যর্থ হয়েছে।'
+      setError(text)
+      toast.error(text)
     }
   }
 

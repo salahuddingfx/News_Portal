@@ -22,6 +22,7 @@ import {
   Settings,
   ShieldCheck,
   Sun,
+  Trash2,
   UserRound,
   Users,
   Video,
@@ -33,6 +34,7 @@ import UserAvatar from './UserAvatar'
 import { useAuth } from '../auth'
 import { useLiveEvents, useLiveStatus } from '../live'
 import { useTheme } from '../theme'
+import { useToast } from '../toast'
 
 interface NavItem {
   to: string
@@ -57,6 +59,7 @@ const GROUPS: NavGroup[] = [
       { to: '/posts', label: 'খবর তালিকা', perm: 'posts.view', icon: Newspaper },
       { to: '/posts/new', label: 'নতুন খবর', perm: 'posts.create', icon: PlusSquare },
       { to: '/categories', label: 'ক্যাটাগরি', perm: 'categories.manage', icon: FolderTree },
+      { to: '/trash', label: 'ট্র্যাশ', perm: 'posts.view', icon: Trash2 },
     ],
   },
   {
@@ -144,6 +147,7 @@ export default function Layout() {
   const { user, loading, authError, can, logout: doLogout, refresh: refreshUser } = useAuth()
   const liveStatus = useLiveStatus()
   const { isDark, toggleTheme } = useTheme()
+  const toast = useToast()
   const [open, setOpen] = useState<Record<string, boolean>>({ content: true })
   const [navOpen, setNavOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
@@ -216,6 +220,7 @@ export default function Layout() {
     try {
       await logout()
     } finally {
+      toast.info('লগআউট হয়েছে।')
       doLogout()
     }
   }

@@ -394,6 +394,13 @@ export function deletePost(id: number, permanent = false) {
   })
 }
 
+/** Moves a trashed post back to draft status. */
+export function restorePost(id: number) {
+  return request<{ ok: boolean; restored: boolean; status: PostStatus }>(`/api/admin/posts/${id}/restore`, {
+    method: 'POST',
+  })
+}
+
 /* ----------------------------- categories ----------------------------- */
 
 export const listCategories = () => request<{ items: CategoryItem[] }>('/api/admin/categories')

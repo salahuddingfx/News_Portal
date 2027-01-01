@@ -3,8 +3,10 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft, MailCheck, RotateCcw } from 'lucide-react'
 import { forgotPassword } from '../api'
 import FloatingField from '../components/FloatingField'
+import { useToast } from '../toast'
 
 export default function ForgotPasswordPage() {
+  const toast = useToast()
   const [identifier, setIdentifier] = useState('')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -18,15 +20,20 @@ export default function ForgotPasswordPage() {
     const value = identifier.trim()
     if (!value) {
       setError('ইউজারনেম বা ইমেইল দিন।')
+      toast.error('ইউজারনেম বা ইমেইল দিন।')
       return
     }
     setBusy(true)
     try {
       const res = await forgotPassword(value)
       setSentTo(value)
-      setMessage(res.message || 'রিসেট লিংক পাঠানো হয়েছে।')
+      const text = res.message || 'রিসেট লিংক পাঠানো হয়েছে।'
+      setMessage(text)
+      toast.success(text)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'অনুরোধ পাঠানো যায়নি।')
+      const message = err instanceof Error ? err.message : 'অনুরোধ পাঠানো যায়নি।'
+      setError(message)
+      toast.error(message)
     } finally {
       setBusy(false)
     }

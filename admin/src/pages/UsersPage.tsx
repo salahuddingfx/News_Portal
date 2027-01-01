@@ -14,6 +14,7 @@ import FloatingField from '../components/FloatingField'
 import PasswordInput from '../components/PasswordInput'
 import UserAvatar from '../components/UserAvatar'
 import { useLiveEvents } from '../live'
+import { useToast } from '../toast'
 
 interface Draft {
   username: string
@@ -44,6 +45,7 @@ function formatDate(value: string | null) {
 }
 
 export default function UsersPage() {
+  const toast = useToast()
   const [users, setUsers] = useState<UserItem[]>([])
   const [roles, setRoles] = useState<RoleItem[]>([])
   const [loading, setLoading] = useState(true)
@@ -78,7 +80,9 @@ export default function UsersPage() {
   }
 
   function fail(err: unknown) {
-    setError(err instanceof Error ? err.message : 'কাজটি সম্পন্ন হয়নি।')
+    const message = err instanceof Error ? err.message : 'কাজটি সম্পন্ন হয়নি।'
+    setError(message)
+    toast.error(message)
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -89,18 +93,22 @@ export default function UsersPage() {
     const username = draft.username.trim()
     if (!username) {
       setError('ইউজারনেম দিন।')
+      toast.error('ইউজারনেম দিন।')
       return
     }
     if (editingId === null && draft.password.length < 6) {
       setError('পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে।')
+      toast.error('পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে।')
       return
     }
     if (draft.password !== '' && draft.password.length < 6) {
       setError('পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে।')
+      toast.error('পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে।')
       return
     }
     if (draft.roleId === '') {
       setError('একটি রোল নির্বাচন করুন।')
+      toast.error('একটি রোল নির্বাচন করুন।')
       return
     }
 
@@ -117,6 +125,7 @@ export default function UsersPage() {
           is_active: draft.isActive,
         })
         setFlash('নতুন ব্যবহারকারী যোগ হয়েছে।')
+        toast.success('নতুন ব্যবহারকারী যোগ হয়েছে।')
       } else {
         await updateUser(editingId, {
           username,
@@ -128,6 +137,7 @@ export default function UsersPage() {
           ...(draft.password ? { password: draft.password } : {}),
         })
         setFlash('ব্যবহারকারীর তথ্য আপডেট হয়েছে।')
+        toast.success('ব্যবহারকারীর তথ্য আপডেট হয়েছে।')
       }
       resetForm()
       load()
@@ -164,6 +174,7 @@ export default function UsersPage() {
       await deleteUser(item.id)
       if (editingId === item.id) resetForm()
       setFlash('ব্যবহারকারী মুছে ফেলা হয়েছে।')
+      toast.success('ব্যবহারকারী মুছে ফেলা হয়েছে।')
       load()
     } catch (err) {
       fail(err)
